@@ -5,7 +5,7 @@ Models are immutable so that no check can change the data it is judging.
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from functools import cache
 from itertools import pairwise
@@ -61,6 +61,14 @@ class Shift(_FrozenModel):
     def _require_end_after_start(self) -> Self:
         if self.end <= self.start:
             raise ValueError("shift end must be after shift start")
+        return self
+
+    @model_validator(mode="after")
+    def _require_break_shorter_than_shift(self) -> Self:
+        # Compared as minutes because a huge proposed break would overflow timedelta.
+        shift_minutes = (self.end - self.start) / timedelta(minutes=1)
+        if self.unpaid_break_minutes >= shift_minutes:
+            raise ValueError("unpaid break must be shorter than the shift")
         return self
 
 

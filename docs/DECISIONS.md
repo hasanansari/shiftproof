@@ -7,7 +7,7 @@
 5. A shift may start the instant another ends: back-to-back shifts do not overlap.
 6. Time zone names must appear in the IANA list: lookup by name alone ignores case on some filesystems.
 7. No `tzdata` dependency, to keep runtime dependencies minimal: a system without a time zone database, such as Windows, is not supported yet.
-8. `unpaid_break_minutes` is only checked to be non-negative: a break longer than its shift is left until working time is defined by the rules.
+8. An unpaid break must be shorter than its shift: a longer one would give zero or negative working time and could hide hours.
 9. `Severity`, `Finding`, `Rule` and the registry live in `model.py`: they are domain types and the module is still small.
 10. Findings sort by business date, employee, rule and span, then serialised form: ties can never depend on which rule ran first.
 11. Jurisdiction configuration is a read-only mapping for now: its schema will be designed with the first rules.

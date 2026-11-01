@@ -69,6 +69,27 @@ def test_bad_shift_field_is_rejected(extra: dict[str, int], message: str) -> Non
         Shift.model_validate(payload | extra)
 
 
+def day_shift_with_break(minutes: int) -> Shift:
+    return Shift.model_validate(
+        {
+            "employee_id": "e1",
+            "start": "2026-03-02T09:00Z",
+            "end": "2026-03-02T17:00Z",
+            "unpaid_break_minutes": minutes,
+        }
+    )
+
+
+@pytest.mark.parametrize("minutes", [480, 481, 10**30])
+def test_break_not_shorter_than_the_shift_is_rejected(minutes: int) -> None:
+    with pytest.raises(ValidationError, match="shorter than the shift"):
+        day_shift_with_break(minutes)
+
+
+def test_break_one_minute_shorter_than_the_shift_is_accepted() -> None:
+    assert day_shift_with_break(479).unpaid_break_minutes == 479
+
+
 def test_shift_for_unknown_employee_is_rejected() -> None:
     stray = shift("2026-03-02T09:00+00:00", "2026-03-02T17:00+00:00", "ghost")
     with pytest.raises(ValidationError, match="unknown employees"):
