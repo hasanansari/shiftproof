@@ -1,0 +1,123 @@
+"""Domain types shared by every rule.
+
+Models are immutable so that no check can change the data it is judging.
+"""
+
+from collections import Counter
+from collections.abc import Iterable
+from datetime import date, datetime
+from enum import StrEnum
+from functools import cache
+from itertools import pairwise
+from operator import attrgetter
+from typing import Annotated, Self
+from zoneinfo import ZoneInfo, available_timezones
+
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
+
+
+def _pin_utc_offset(moment: datetime) -> datetime:
+    # Python compares and subtracts datetimes that share a zone by wall clock,
+    # which miscounts hours across a clock change. Fixed offsets avoid that.
+    return datetime.fromisoformat(moment.isoformat())
+
+
+Instant = Annotated[AwareDatetime, AfterValidator(_pin_utc_offset)]
+
+_iana_timezone_names = cache(available_timezones)
+
+
+class _FrozenModel(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class Jurisdiction(StrEnum):
+    GB = "GB"
+    IE = "IE"
+
+
+class Employee(_FrozenModel):
+    id: str
+    date_of_birth: date
+    jurisdiction: Jurisdiction
+    opted_out_of_48h_limit: bool = False
+
+
+class Shift(_FrozenModel):
+    employee_id: str
+    start: Instant
+    end: Instant
+    unpaid_break_minutes: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def _require_end_after_start(self) -> Self:
+        if self.end <= self.start:
+            raise ValueError("shift end must be after shift start")
+        return self
+
+
+def _repeated(values: Iterable[str]) -> list[str]:
+    return sorted(value for value, count in Counter(values).items() if count > 1)
+
+
+def _reject_duplicate_ids(employees: Iterable[Employee]) -> None:
+    duplicates = _repeated(employee.id for employee in employees)
+    if duplicates:
+        raise ValueError(f"duplicate employee ids: {duplicates}")
+
+
+def _reject_unknown_employees(
+    shifts: Iterable[Shift], employees: Iterable[Employee]
+) -> None:
+    known = {employee.id for employee in employees}
+    unknown = sorted({shift.employee_id for shift in shifts} - known)
+    if unknown:
+        raise ValueError(f"shifts name unknown employees: {unknown}")
+
+
+def _reject_overlapping_shifts(shifts: Iterable[Shift]) -> None:
+    ordered = sorted(shifts, key=attrgetter("employee_id", "start"))
+    for earlier, later in pairwise(ordered):
+        if earlier.employee_id == later.employee_id and later.start < earlier.end:
+            raise ValueError(
+                f"overlapping shifts for employee {later.employee_id!r}: "
+                f"one starts at {later.start.isoformat()} "
+                f"before another ends at {earlier.end.isoformat()}"
+            )
+
+
+class Rota(_FrozenModel):
+    id: str
+    timezone: str = "Europe/London"
+    employees: tuple[Employee, ...]
+    shifts: tuple[Shift, ...]
+
+    @field_validator("timezone")
+    @classmethod
+    def _require_iana_name(cls, name: str) -> str:
+        # ZoneInfo alone accepts wrong-case names on case-insensitive filesystems.
+        if name not in _iana_timezone_names():
+            raise ValueError(f"unknown IANA timezone: {name!r}")
+        return name
+
+    @model_validator(mode="after")
+    def _check_employees_and_shifts(self) -> Self:
+        _reject_duplicate_ids(self.employees)
+        _reject_unknown_employees(self.shifts, self.employees)
+        _reject_overlapping_shifts(self.shifts)
+        return self
+
+    def business_date(self, shift: Shift) -> date:
+        """Return the local date, in the rota timezone, on which the shift starts.
+
+        A shift that runs past midnight belongs entirely to the day it began.
+        """
+        return shift.start.astimezone(ZoneInfo(self.timezone)).date()
