@@ -4,13 +4,13 @@ Models are immutable so that no check can change the data it is judging.
 """
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import date, datetime
 from enum import StrEnum
 from functools import cache
 from itertools import pairwise
 from operator import attrgetter
-from typing import Annotated, Self
+from typing import Annotated, Protocol, Self, TypeAlias, TypeVar
 from zoneinfo import ZoneInfo, available_timezones
 
 from pydantic import (
@@ -121,3 +121,60 @@ class Rota(_FrozenModel):
         A shift that runs past midnight belongs entirely to the day it began.
         """
         return shift.start.astimezone(ZoneInfo(self.timezone)).date()
+
+
+class Severity(StrEnum):
+    VIOLATION = "VIOLATION"
+    NEEDS_REVIEW = "NEEDS_REVIEW"
+
+
+class Finding(_FrozenModel):
+    rule_id: str
+    severity: Severity
+    employee_id: str
+    business_date: date
+    span_start: Instant
+    span_end: Instant
+    message: str
+    citation: str
+
+    def sort_key(self) -> tuple[date, str, str, datetime, datetime, str]:
+        """Order by day, then employee, then rule, then span.
+
+        The serialised form breaks any remaining tie, so sorted findings come out
+        identical whatever order the rules produced them in.
+        """
+        return (
+            self.business_date,
+            self.employee_id,
+            self.rule_id,
+            self.span_start,
+            self.span_end,
+            self.model_dump_json(),
+        )
+
+
+JurisdictionConfig: TypeAlias = Mapping[str, object]
+
+
+class Rule(Protocol):
+    def check(
+        self, rota: Rota, jurisdiction_config: JurisdictionConfig
+    ) -> list[Finding]:
+        """Return every finding this rule raises for the rota."""
+        ...
+
+
+_RuleType = TypeVar("_RuleType", bound=Rule)
+
+_registry: list[Rule] = []
+
+
+def register_rule(rule_class: type[_RuleType]) -> type[_RuleType]:
+    """Class decorator that adds one instance of the rule to the registry."""
+    _registry.append(rule_class())
+    return rule_class
+
+
+def registered_rules() -> tuple[Rule, ...]:
+    return tuple(_registry)
