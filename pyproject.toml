@@ -2,6 +2,7 @@
 name = "shiftproof"
 version = "0.1.0"
 description = "Deterministic, code-scored eval harness for LLM shift-scheduling agents"
+readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
