@@ -4,7 +4,7 @@ A deterministic, code-scored eval harness for LLM shift-scheduling agents.
 
 ## Status
 
-Early development. The domain types, dated Great Britain working-time parameters with their sources, the finding and rule interfaces and a small command line exist. Some parameters are marked UNVERIFIED, see [LEGAL_SOURCES.md](LEGAL_SOURCES.md). There are no legal rules, agents or generators yet, so shiftproof cannot check or score a rota.
+Early development. The domain types, dated Great Britain working-time parameters with their sources, a small command line and one rule, daily rest, exist. Some parameters are marked UNVERIFIED, see [LEGAL_SOURCES.md](LEGAL_SOURCES.md). What the rule assumes and leaves out is in [ASSUMPTIONS.md](ASSUMPTIONS.md). The rule can be called from Python, but no command runs it on a rota yet. There are no agents, generators or scoring.
 
 ## What and why
 

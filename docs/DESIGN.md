@@ -1,6 +1,6 @@
 # Design
 
-This is how shiftproof is meant to work. Only the types and interfaces exist so far.
+This is how shiftproof is meant to work. The types, the interfaces and one rule exist so far.
 
 ## Agents propose, code decides
 
@@ -14,7 +14,7 @@ A shift belongs to one business date: the local date, in the rota's time zone, o
 
 ## Rules
 
-A rule takes a rota and a jurisdiction's configuration and returns findings. A decorator registers it. Each finding is either a violation or a case that needs review, and carries a citation. No rules are written yet.
+A rule takes a rota and a jurisdiction's configuration and returns findings. A decorator registers it. Each finding is either a violation or a case that needs review, and carries a citation. Daily rest is the only rule so far.
 
 ## Jurisdictions
 
