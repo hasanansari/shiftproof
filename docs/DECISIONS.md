@@ -15,3 +15,4 @@
 13. Ruff caps McCabe complexity at 4: functions stay small enough to review.
 14. Pre-commit hooks call the locked tools through `uv run`: hooks and CI use the same versions.
 15. Ruff also runs PLR, RET and PERF, capping arguments at 5, branches at 5, returns at 3 and statements at 15: size limits are enforced by tooling. Tests may compare against literal values.
+16. The rule protocol and registry moved to `rules/registry.py`, replacing 9: rules depend on configuration, and `model.py` importing it was circular.

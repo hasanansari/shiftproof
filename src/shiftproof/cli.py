@@ -5,7 +5,7 @@ from typing import Annotated
 import typer
 
 from shiftproof import __version__
-from shiftproof.model import registered_rules
+from shiftproof.rules.registry import registered_rules
 
 app = typer.Typer(add_completion=False)
 

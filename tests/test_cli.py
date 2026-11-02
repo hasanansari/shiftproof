@@ -2,7 +2,7 @@ from typer.testing import CliRunner
 
 from shiftproof import __version__
 from shiftproof.cli import app
-from shiftproof.model import registered_rules
+from shiftproof.rules.registry import registered_rules
 
 runner = CliRunner()
 

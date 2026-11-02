@@ -5,15 +5,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from shiftproof import model
-from shiftproof.model import (
-    Finding,
-    JurisdictionConfig,
-    Rota,
-    Severity,
-    register_rule,
-    registered_rules,
-)
+from shiftproof.model import Finding, Severity
 
 BASE = Finding(
     rule_id="rule-b",
@@ -78,22 +70,3 @@ def test_findings_sort_by_day_then_employee_then_rule() -> None:
 def test_finding_is_immutable() -> None:
     with pytest.raises(ValidationError, match="frozen"):
         BASE.message = "edited"  # type: ignore[misc]  # the write is under test
-
-
-@pytest.fixture
-def empty_registry(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(model, "_registry", [])
-
-
-@pytest.mark.usefixtures("empty_registry")
-def test_register_rule_adds_a_usable_instance() -> None:
-    @register_rule
-    class NeverFinds:
-        def check(
-            self, rota: Rota, jurisdiction_config: JurisdictionConfig
-        ) -> list[Finding]:
-            return []
-
-    (rule,) = registered_rules()
-    assert isinstance(rule, NeverFinds)
-    assert rule.check(Rota(id="r1", employees=(), shifts=()), {}) == []

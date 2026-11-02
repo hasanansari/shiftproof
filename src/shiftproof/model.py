@@ -4,13 +4,13 @@ Models are immutable so that no check can change the data it is judging.
 """
 
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 from functools import cache
 from itertools import pairwise
 from operator import attrgetter
-from typing import Annotated, Protocol, Self, TypeAlias, TypeVar
+from typing import Annotated, Self
 from zoneinfo import ZoneInfo, available_timezones
 
 from pydantic import (
@@ -147,9 +147,7 @@ class Finding(FrozenModel):
     citation: str
 
     def sort_key(self) -> tuple[date, str, str, datetime, datetime, str]:
-        """Order by day, then employee, then rule, then span.
-
-        The serialised form breaks any remaining tie, so sorted findings come out
+        """The serialised form breaks any remaining tie, so sorted findings come out
         identical whatever order the rules produced them in.
         """
         return (
@@ -160,29 +158,3 @@ class Finding(FrozenModel):
             self.span_end,
             self.model_dump_json(),
         )
-
-
-JurisdictionConfig: TypeAlias = Mapping[str, object]
-
-
-class Rule(Protocol):
-    def check(
-        self, rota: Rota, jurisdiction_config: JurisdictionConfig
-    ) -> list[Finding]:
-        """Return every finding this rule raises for the rota."""
-        ...
-
-
-_RuleType = TypeVar("_RuleType", bound=Rule)
-
-_registry: list[Rule] = []
-
-
-def register_rule(rule_class: type[_RuleType]) -> type[_RuleType]:
-    """Class decorator that adds one instance of the rule to the registry."""
-    _registry.append(rule_class())
-    return rule_class
-
-
-def registered_rules() -> tuple[Rule, ...]:
-    return tuple(_registry)
