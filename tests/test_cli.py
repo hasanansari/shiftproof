@@ -1,8 +1,11 @@
+import subprocess
+import sys
 from datetime import date
+from pkgutil import iter_modules
 
 from typer.testing import CliRunner
 
-from shiftproof import __version__
+from shiftproof import __version__, rules
 from shiftproof.cli import app
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.render import render_config
@@ -24,6 +27,17 @@ def test_info_prints_the_version_and_rule_count() -> None:
     assert result.stdout == (
         f"version: {__version__}\nregistered rules: {len(registered_rules())}\n"
     )
+
+
+def test_info_counts_every_rule_module() -> None:
+    modules = {module.name for module in iter_modules(rules.__path__)}
+    rule_modules = modules - {"registry", "support"}
+    # A fresh process, because a rule that any test imports is registered in this one.
+    code = "from shiftproof.cli import app; app(['info'])"
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    )
+    assert f"registered rules: {len(rule_modules)}\n" in result.stdout
 
 
 def test_config_prints_the_resolved_parameters() -> None:

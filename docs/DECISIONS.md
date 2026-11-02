@@ -29,3 +29,9 @@
 27. `config` prints the resolved model as YAML: no formatting code per parameter group.
 28. `--as-of` is required: output never depends on the day the command runs.
 29. The model runner will be `shiftproof.runner`, the only package that may import `inspect_ai`.
+30. Daily rest looks at the 24 hours from every shift start and merges failing windows that overlap: a short rest can sit in several windows but is reported once. The reading of the law is in A6 to A10.
+31. Daily rest windows that only touch stay separate, because a window excludes its end: a 14 hour shift at the same time every day gives one finding per day.
+32. A CHILD is skipped shift by shift, not for the whole rota: an employee who reaches the minimum working age part way through is judged from that day.
+33. A merged finding takes its date, required hours and severity from its first window: if the worker turns 18 inside it, that window is the stricter one.
+34. A daily rest finding for a young worker is NEEDS_REVIEW while the age bands are UNVERIFIED, because a wrong band could undo it. An adult's is not affected, because adults need the least rest.
+35. `rules/__init__.py` imports every rule module: rules register on import, and one left out would never run.
