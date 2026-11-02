@@ -35,7 +35,7 @@ Instant = Annotated[AwareDatetime, AfterValidator(_pin_utc_offset)]
 _iana_timezone_names = cache(available_timezones)
 
 
-class _FrozenModel(BaseModel):
+class FrozenModel(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
@@ -44,14 +44,14 @@ class Jurisdiction(StrEnum):
     IE = "IE"
 
 
-class Employee(_FrozenModel):
+class Employee(FrozenModel):
     id: str
     date_of_birth: date
     jurisdiction: Jurisdiction
     opted_out_of_48h_limit: bool = False
 
 
-class Shift(_FrozenModel):
+class Shift(FrozenModel):
     employee_id: str
     start: Instant
     end: Instant
@@ -102,7 +102,7 @@ def _reject_overlapping_shifts(shifts: Iterable[Shift]) -> None:
             )
 
 
-class Rota(_FrozenModel):
+class Rota(FrozenModel):
     id: str
     timezone: str = "Europe/London"
     employees: tuple[Employee, ...]
@@ -136,7 +136,7 @@ class Severity(StrEnum):
     NEEDS_REVIEW = "NEEDS_REVIEW"
 
 
-class Finding(_FrozenModel):
+class Finding(FrozenModel):
     rule_id: str
     severity: Severity
     employee_id: str
