@@ -1,5 +1,3 @@
-"""Ages and the worker classes that follow from them."""
-
 from datetime import date
 from enum import StrEnum
 

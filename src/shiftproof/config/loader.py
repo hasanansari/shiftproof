@@ -1,5 +1,3 @@
-"""Reads jurisdiction files and passes their text to the pure config modules."""
-
 from datetime import date
 from importlib import resources
 from pathlib import Path

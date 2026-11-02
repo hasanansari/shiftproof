@@ -1,5 +1,3 @@
-"""The rule interface and the registry of rules."""
-
 from typing import Protocol, TypeVar
 
 from shiftproof.config.resolve import ResolvedConfig

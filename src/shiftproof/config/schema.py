@@ -1,8 +1,3 @@
-"""Shape of a jurisdiction file.
-
-Every group of legal parameters is a list of dated entries, each with its own source.
-"""
-
 from datetime import date
 from enum import StrEnum
 from typing import Generic, Self, TypeVar

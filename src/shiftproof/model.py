@@ -1,7 +1,4 @@
-"""Domain types shared by every rule.
-
-Models are immutable so that no check can change the data it is judging.
-"""
+"""Models are immutable so that no check can change the data it is judging."""
 
 from collections import Counter
 from collections.abc import Iterable
@@ -124,10 +121,7 @@ class Rota(FrozenModel):
         return self
 
     def business_date(self, shift: Shift) -> date:
-        """Return the local date, in the rota timezone, on which the shift starts.
-
-        A shift that runs past midnight belongs entirely to the day it began.
-        """
+        """A shift that runs past midnight belongs entirely to the day it began."""
         return shift.start.astimezone(ZoneInfo(self.timezone)).date()
 
 

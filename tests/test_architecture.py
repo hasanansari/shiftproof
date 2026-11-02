@@ -1,21 +1,22 @@
 import ast
-from collections.abc import Iterator
+from itertools import chain
 from pathlib import Path
 
 PACKAGE = Path(__file__).parents[1] / "src" / "shiftproof"
 MODEL_RUNNER = PACKAGE / "runner"
 
 
-def imported_modules(path: Path) -> Iterator[str]:
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.Import):
-            yield from (alias.name for alias in node.names)
-        if isinstance(node, ast.ImportFrom):
-            yield node.module or ""
+def modules_named_by(node: ast.AST) -> list[str]:
+    if isinstance(node, ast.ImportFrom):
+        return [str(node.module)]
+    aliases = node.names if isinstance(node, ast.Import) else []
+    return [alias.name for alias in aliases]
 
 
 def imports_inspect_ai(path: Path) -> bool:
-    return any(name.split(".")[0] == "inspect_ai" for name in imported_modules(path))
+    nodes = ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+    names = chain.from_iterable(map(modules_named_by, nodes))
+    return any(name.split(".")[0] == "inspect_ai" for name in names)
 
 
 def test_only_the_model_runner_may_import_inspect_ai() -> None:

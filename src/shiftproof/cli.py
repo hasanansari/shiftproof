@@ -1,5 +1,3 @@
-"""Command-line entry point."""
-
 from datetime import datetime
 from typing import Annotated
 

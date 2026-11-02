@@ -1,5 +1,3 @@
-"""Formats a resolved configuration as text."""
-
 import yaml
 
 from shiftproof.config.resolve import ResolvedConfig

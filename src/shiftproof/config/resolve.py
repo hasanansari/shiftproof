@@ -1,5 +1,3 @@
-"""Chooses which entry of each parameter group applies on a date."""
-
 from collections.abc import Sequence
 from datetime import date
 
