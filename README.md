@@ -4,7 +4,7 @@ A deterministic, code-scored eval harness for LLM shift-scheduling agents.
 
 ## Status
 
-Early development. The domain types, the finding and rule interfaces and a small command line exist. There are no legal rules, agents or generators yet, so shiftproof cannot check or score a rota.
+Early development. The domain types, dated Great Britain working-time parameters with their sources, the finding and rule interfaces and a small command line exist. Some parameters are marked UNVERIFIED, see [LEGAL_SOURCES.md](LEGAL_SOURCES.md). There are no legal rules, agents or generators yet, so shiftproof cannot check or score a rota.
 
 ## What and why
 

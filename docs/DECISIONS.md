@@ -16,3 +16,16 @@
 14. Pre-commit hooks call the locked tools through `uv run`: hooks and CI use the same versions.
 15. Ruff also runs PLR, RET and PERF, capping arguments at 5, branches at 5, returns at 3 and statements at 15: size limits are enforced by tooling. Tests may compare against literal values.
 16. The rule protocol and registry moved to `rules/registry.py`, replacing 9: rules depend on configuration, and `model.py` importing it was circular.
+17. Age bands are dated, sourced entries like the rule parameters: they are legal figures too.
+18. Breaks are a list of thresholds: section 12 of Ireland's Organisation of Working Time Act 1997, as enacted, sets two, and adding Ireland must not need code.
+19. Weekly rest is a list of alternatives, each a number of rest periods within a window: regulation 11 allows two 24 hour periods per fortnight as well as one of 48.
+20. Young worker hour caps have no adult values: they apply to young workers only.
+21. A jurisdiction file names itself with any two-letter code: a fictional one proves the loader is not tied to Great Britain. Employees stay limited to the known codes.
+22. `minimum_working_age` is 16 and UNVERIFIED: compulsory school age ends on a date, not at an age.
+23. Young worker hours are UNVERIFIED although 8 and 40 match GOV.UK: no page that was opened states the start date.
+24. Weekly rest cites a copy of the Regulations as made: GOV.UK omits one adult option.
+25. A 29 February birthday falls on 1 March in other years: one consistent choice.
+26. Rules receive a `ResolvedConfig`, replacing 11: parameters arrive typed, dated and sourced.
+27. `config` prints the resolved model as YAML: no formatting code per parameter group.
+28. `--as-of` is required: output never depends on the day the command runs.
+29. The model runner will be `shiftproof.runner`, the only package that may import `inspect_ai`.
