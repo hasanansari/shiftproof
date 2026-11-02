@@ -28,10 +28,22 @@ build-backend = "hatchling.build"
 packages = ["src/shiftproof"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "C90", "DTZ", "ERA", "PT", "SIM", "RUF"]
+select = [
+    "E", "F", "W", "I", "N", "UP", "B", "C4", "C90",
+    "DTZ", "ERA", "PERF", "PLR", "PT", "RET", "SIM", "RUF",
+]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 4
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-branches = 5
+max-returns = 3
+max-statements = 15
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR2004"]
 
 [tool.mypy]
 strict = true
