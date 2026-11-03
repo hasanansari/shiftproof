@@ -36,3 +36,4 @@
 34. A daily rest finding for a young worker is NEEDS_REVIEW while the age bands are UNVERIFIED, because a wrong band could undo it. An adult's is not affected, because adults need the least rest.
 35. `rules/__init__.py` imports every rule module: rules register on import, and one left out would never run.
 36. The helpers that build a finding take a `SourcedEntry` protocol and an `Occurrence` value: mypy checks every call, which it could not do while they took `Any` and `**details`.
+37. The young worker upper bound and the minimum working age are separate entries: the Regulations state 18, while 16 only approximates the end of compulsory school age.

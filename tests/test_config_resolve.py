@@ -34,7 +34,8 @@ def test_unverified_status_is_carried(zz_config: JurisdictionConfig) -> None:
 
 
 def test_date_before_every_entry_raises(zz_config: JurisdictionConfig) -> None:
-    with pytest.raises(ValueError, match="no age_bands entry applies on 1999-12-31"):
+    message = "no young_worker_under_age entry applies on 1999-12-31"
+    with pytest.raises(ValueError, match=message):
         resolve(zz_config, date(1999, 12, 31))
 
 

@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from datetime import date
 
 from shiftproof.config.schema import (
+    AgeLimit,
     BreakParams,
     DailyRestParams,
     JurisdictionConfig,
@@ -9,7 +10,6 @@ from shiftproof.config.schema import (
     ParamsT,
     VersionedEntry,
     WeeklyRestParams,
-    WorkerAgeBands,
     YoungWorkerHoursParams,
 )
 from shiftproof.model import FrozenModel
@@ -20,7 +20,8 @@ _SELECTABLE = (ParameterStatus.IN_FORCE, ParameterStatus.UNVERIFIED)
 class ResolvedConfig(FrozenModel):
     jurisdiction: str
     as_of: date
-    age_bands: VersionedEntry[WorkerAgeBands]
+    young_worker_under_age: VersionedEntry[AgeLimit]
+    minimum_working_age: VersionedEntry[AgeLimit]
     daily_rest: VersionedEntry[DailyRestParams]
     breaks: VersionedEntry[BreakParams]
     weekly_rest: VersionedEntry[WeeklyRestParams]

@@ -2,7 +2,8 @@
 
 | Rule ID | Jurisdiction | Effective from | Status | Citation | URL | Accessed |
 | --- | --- | --- | --- | --- | --- | --- |
-| age_bands | GB | 1998-10-01 | UNVERIFIED | Working Time Regulations 1998, reg. 2(1); GOV.UK School leaving age | https://www.gov.uk/know-when-you-can-leave-school | not set |
+| young_worker_under_age | GB | 1998-10-01 | IN_FORCE | Working Time Regulations 1998, reg. 2(1) | https://www.sheffield.gov.uk/sites/default/files/2024-03/the_working_time_regulations_1998.pdf | 2026-11-02 |
+| minimum_working_age | GB | 1998-10-01 | UNVERIFIED | Working Time Regulations 1998, reg. 2(1); GOV.UK School leaving age | https://www.gov.uk/know-when-you-can-leave-school | not set |
 | daily_rest | GB | 1998-10-01 | IN_FORCE | Working Time Regulations 1998, reg. 10 | https://www.gov.uk/rest-breaks-work/print | 2026-11-02 |
 | breaks | GB | 1998-10-01 | IN_FORCE | Working Time Regulations 1998, reg. 12 | https://www.gov.uk/rest-breaks-work/print | 2026-11-02 |
 | weekly_rest | GB | 1998-10-01 | IN_FORCE | Working Time Regulations 1998, reg. 11 | https://www.sheffield.gov.uk/sites/default/files/2024-03/the_working_time_regulations_1998.pdf | 2026-11-02 |

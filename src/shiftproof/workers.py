@@ -1,7 +1,7 @@
 from datetime import date
 from enum import StrEnum
 
-from shiftproof.config.schema import WorkerAgeBands
+from shiftproof.config.resolve import ResolvedConfig
 from shiftproof.model import Employee
 
 
@@ -21,11 +21,11 @@ def age_on(date_of_birth: date, on_date: date) -> int:
 
 
 def worker_class(
-    employee: Employee, on_date: date, age_bands: WorkerAgeBands
+    employee: Employee, on_date: date, config: ResolvedConfig
 ) -> WorkerClass:
     age = age_on(employee.date_of_birth, on_date)
-    if age < age_bands.minimum_working_age:
+    if age < config.minimum_working_age.parameters.age:
         return WorkerClass.CHILD
-    if age < age_bands.young_worker_under_age:
+    if age < config.young_worker_under_age.parameters.age:
         return WorkerClass.YOUNG
     return WorkerClass.ADULT

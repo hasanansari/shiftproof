@@ -1,5 +1,14 @@
 jurisdiction: GB
-age_bands:
+young_worker_under_age:
+  - effective_from: 1998-10-01
+    status: IN_FORCE
+    source:
+      citation: Working Time Regulations 1998, reg. 2(1)
+      url: https://www.sheffield.gov.uk/sites/default/files/2024-03/the_working_time_regulations_1998.pdf
+      accessed: 2026-11-02
+    parameters:
+      age: 18
+minimum_working_age:
   # 16 stands in for the end of compulsory school age, which depends on birth date
   # and nation. That approximation is why this entry is UNVERIFIED.
   - effective_from: 1998-10-01
@@ -8,8 +17,7 @@ age_bands:
       citation: Working Time Regulations 1998, reg. 2(1); GOV.UK School leaving age
       url: https://www.gov.uk/know-when-you-can-leave-school
     parameters:
-      young_worker_under_age: 18
-      minimum_working_age: 16
+      age: 16
 daily_rest:
   - effective_from: 1998-10-01
     status: IN_FORCE

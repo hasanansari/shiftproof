@@ -1,6 +1,6 @@
 # A fictional jurisdiction. Every number is invented for tests.
 jurisdiction: ZZ
-age_bands:
+young_worker_under_age:
   - effective_from: 2000-01-01
     status: IN_FORCE
     source: &checked
@@ -8,8 +8,13 @@ age_bands:
       url: https://example.invalid/act
       accessed: 2000-01-02
     parameters:
-      young_worker_under_age: 30
-      minimum_working_age: 20
+      age: 30
+minimum_working_age:
+  - effective_from: 2000-01-01
+    status: IN_FORCE
+    source: *checked
+    parameters:
+      age: 20
 daily_rest:
   - effective_from: 2000-01-01
     status: IN_FORCE

@@ -5,7 +5,8 @@ from shiftproof.config.loader import load_from_path, load_jurisdiction
 from shiftproof.model import Jurisdiction
 
 GB = {
-    "age_bands": {"young_worker_under_age": 18, "minimum_working_age": 16},
+    "young_worker_under_age": {"age": 18},
+    "minimum_working_age": {"age": 16},
     "daily_rest": {"adult_min_hours": 11, "young_min_hours": 12},
     "breaks": {
         "adult": [{"working_time_over_minutes": 360, "break_minutes": 20}],

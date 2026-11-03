@@ -244,7 +244,7 @@ def test_rota_without_shifts_has_no_findings() -> None:
         pytest.param(YOUNG, GB, Severity.NEEDS_REVIEW, id="young, ages unverified"),
         pytest.param(
             YOUNG,
-            gb_with_status("age_bands", ParameterStatus.IN_FORCE),
+            gb_with_status("minimum_working_age", ParameterStatus.IN_FORCE),
             Severity.VIOLATION,
             id="young, ages verified",
         ),

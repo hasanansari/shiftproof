@@ -58,9 +58,8 @@ class YoungWorkerHoursParams(FrozenModel):
     max_hours_per_week: PositiveInt
 
 
-class WorkerAgeBands(FrozenModel):
-    young_worker_under_age: PositiveInt
-    minimum_working_age: PositiveInt
+class AgeLimit(FrozenModel):
+    age: PositiveInt
 
 
 ParamsT = TypeVar("ParamsT")
@@ -82,7 +81,8 @@ class VersionedEntry(FrozenModel, Generic[ParamsT]):
 
 class JurisdictionConfig(FrozenModel):
     jurisdiction: str = Field(pattern="^[A-Z]{2}$")
-    age_bands: tuple[VersionedEntry[WorkerAgeBands], ...] = Field(min_length=1)
+    young_worker_under_age: tuple[VersionedEntry[AgeLimit], ...] = Field(min_length=1)
+    minimum_working_age: tuple[VersionedEntry[AgeLimit], ...] = Field(min_length=1)
     daily_rest: tuple[VersionedEntry[DailyRestParams], ...] = Field(min_length=1)
     breaks: tuple[VersionedEntry[BreakParams], ...] = Field(min_length=1)
     weekly_rest: tuple[VersionedEntry[WeeklyRestParams], ...] = Field(min_length=1)
@@ -91,7 +91,12 @@ class JurisdictionConfig(FrozenModel):
     )
 
     @field_validator(
-        "age_bands", "daily_rest", "breaks", "weekly_rest", "young_worker_hours"
+        "young_worker_under_age",
+        "minimum_working_age",
+        "daily_rest",
+        "breaks",
+        "weekly_rest",
+        "young_worker_hours",
     )
     @classmethod
     def _require_oldest_first(

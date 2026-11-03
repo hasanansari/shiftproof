@@ -2,12 +2,12 @@ from datetime import date
 
 import pytest
 
-from shiftproof.config.schema import WorkerAgeBands
+from shiftproof.config.loader import load_jurisdiction
 from shiftproof.model import Employee, Jurisdiction
 from shiftproof.workers import WorkerClass, age_on, worker_class
 
-BANDS = WorkerAgeBands(young_worker_under_age=18, minimum_working_age=16)
 ON_DATE = date(2026, 11, 2)
+GB = load_jurisdiction(Jurisdiction.GB, ON_DATE)
 BORN = date(2008, 6, 15)
 LEAPLING = date(2008, 2, 29)
 
@@ -41,4 +41,4 @@ def test_worker_class_changes_on_the_birthday(
     born: date, expected: WorkerClass
 ) -> None:
     employee = Employee(id="e1", date_of_birth=born, jurisdiction=Jurisdiction.GB)
-    assert worker_class(employee, ON_DATE, BANDS) is expected
+    assert worker_class(employee, ON_DATE, GB) is expected

@@ -39,14 +39,17 @@ class _RestWindow(NamedTuple):
 def _requirement(
     employee: Employee, on_date: date, config: ResolvedConfig
 ) -> _Requirement | None:
-    rest, ages = config.daily_rest, config.age_bands
-    # Adults need the least rest, so a wrong age band could undo a YOUNG finding but
+    rest = config.daily_rest
+    limits = (config.young_worker_under_age, config.minimum_working_age)
+    # Adults need the least rest, so a wrong age limit could undo a YOUNG finding but
     # not an ADULT one. CHILD is absent because child employment law is not modelled.
     by_class = {
-        WorkerClass.YOUNG: _Requirement(rest.parameters.young_min_hours, (rest, ages)),
+        WorkerClass.YOUNG: _Requirement(
+            rest.parameters.young_min_hours, (rest, *limits)
+        ),
         WorkerClass.ADULT: _Requirement(rest.parameters.adult_min_hours, (rest,)),
     }
-    return by_class.get(worker_class(employee, on_date, ages.parameters))
+    return by_class.get(worker_class(employee, on_date, config))
 
 
 def _shifts_by_start(rota: Rota, employee: Employee) -> list[Shift]:
