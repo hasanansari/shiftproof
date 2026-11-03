@@ -35,3 +35,4 @@
 33. A merged finding takes its date, required hours and severity from its first window: if the worker turns 18 inside it, that window is the stricter one.
 34. A daily rest finding for a young worker is NEEDS_REVIEW while the age bands are UNVERIFIED, because a wrong band could undo it. An adult's is not affected, because adults need the least rest.
 35. `rules/__init__.py` imports every rule module: rules register on import, and one left out would never run.
+36. The helpers that build a finding take a `SourcedEntry` protocol and an `Occurrence` value: mypy checks every call, which it could not do while they took `Any` and `**details`.

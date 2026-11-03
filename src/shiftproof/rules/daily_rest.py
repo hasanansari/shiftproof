@@ -3,10 +3,9 @@
 from collections.abc import Iterable, Iterator, Sequence
 from datetime import date, timedelta
 from operator import attrgetter
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 from shiftproof.config.resolve import ResolvedConfig
-from shiftproof.config.schema import VersionedEntry
 from shiftproof.intervals import (
     Interval,
     longest_free_stretch,
@@ -15,7 +14,7 @@ from shiftproof.intervals import (
 )
 from shiftproof.model import Employee, Finding, Rota, Shift
 from shiftproof.rules.registry import register_rule
-from shiftproof.rules.support import build_finding
+from shiftproof.rules.support import Occurrence, SourcedEntry, build_finding
 from shiftproof.workers import WorkerClass, worker_class
 
 RULE_ID = "daily_rest"
@@ -24,7 +23,7 @@ WINDOW_LENGTH = timedelta(hours=24)
 
 class _Requirement(NamedTuple):
     hours: int
-    entries: tuple[VersionedEntry[Any], ...]
+    entries: tuple[SourcedEntry, ...]
 
 
 class _RestWindow(NamedTuple):
@@ -99,14 +98,10 @@ def _describe(group: Sequence[_RestWindow]) -> str:
 def _to_finding(employee: Employee, group: Sequence[_RestWindow]) -> Finding:
     # The worker is youngest in the first window, so its requirement is the strictest.
     first, last = group[0], group[-1]
+    span = Interval(start=first.span.start, end=last.span.end)
+    occurrence = Occurrence(employee.id, first.business_date, span)
     return build_finding(
-        *first.requirement.entries,
-        rule_id=RULE_ID,
-        employee_id=employee.id,
-        business_date=first.business_date,
-        span_start=first.span.start,
-        span_end=last.span.end,
-        message=_describe(group),
+        RULE_ID, occurrence, _describe(group), *first.requirement.entries
     )
 
 
