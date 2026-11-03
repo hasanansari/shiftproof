@@ -17,10 +17,12 @@ LONDON = ZoneInfo("Europe/London")
 GB = load_jurisdiction(Jurisdiction.GB, date(2026, 11, 2))
 
 ADULT = date(1990, 1, 1)
-YOUNG = date(2009, 6, 1)
+AGED_17 = date(2009, 6, 1)
+AGED_16 = date(2010, 6, 1)
 CHILD = date(2012, 1, 1)
 TURNS_18_ON_2_NOV = date(2008, 11, 2)
 TURNS_18_ON_3_NOV = date(2008, 11, 3)
+TURNS_17_ON_3_NOV = date(2009, 11, 3)
 TURNS_16_ON_3_NOV = date(2010, 11, 3)
 
 Span = tuple[str, str]
@@ -164,10 +166,19 @@ def test_consecutive_short_rests_merge_into_one_finding() -> None:
     assert finding.span_end == local("2026-11-05T03:00")
 
 
-def test_merged_finding_is_judged_by_its_first_window() -> None:
-    (finding,) = check([worker(TURNS_18_ON_3_NOV)], worked(*RESTS_OF_9_10_AND_8_HOURS))
+@pytest.mark.parametrize(
+    ("born", "severity"),
+    [
+        pytest.param(TURNS_17_ON_3_NOV, Severity.NEEDS_REVIEW, id="turns 17"),
+        pytest.param(TURNS_18_ON_3_NOV, Severity.VIOLATION, id="turns 18"),
+    ],
+)
+def test_merged_finding_is_judged_by_its_first_window(
+    born: date, severity: Severity
+) -> None:
+    (finding,) = check([worker(born)], worked(*RESTS_OF_9_10_AND_8_HOURS))
     assert finding.message == message("10h00m", "12h")
-    assert finding.severity is Severity.NEEDS_REVIEW
+    assert finding.severity is severity
 
 
 def test_windows_that_only_touch_stay_separate() -> None:
@@ -241,12 +252,25 @@ def test_rota_without_shifts_has_no_findings() -> None:
             Severity.NEEDS_REVIEW,
             id="adult, hours unverified",
         ),
-        pytest.param(YOUNG, GB, Severity.NEEDS_REVIEW, id="young, ages unverified"),
         pytest.param(
-            YOUNG,
+            ADULT,
+            gb_with_status("young_worker_under_age", ParameterStatus.UNVERIFIED),
+            Severity.VIOLATION,
+            id="adult, upper bound unverified",
+        ),
+        pytest.param(AGED_17, GB, Severity.VIOLATION, id="17"),
+        pytest.param(
+            AGED_17,
+            gb_with_status("young_worker_under_age", ParameterStatus.UNVERIFIED),
+            Severity.NEEDS_REVIEW,
+            id="17, upper bound unverified",
+        ),
+        pytest.param(AGED_16, GB, Severity.NEEDS_REVIEW, id="16"),
+        pytest.param(
+            AGED_16,
             gb_with_status("minimum_working_age", ParameterStatus.IN_FORCE),
             Severity.VIOLATION,
-            id="young, ages verified",
+            id="16, minimum age verified",
         ),
     ],
 )
@@ -256,6 +280,34 @@ def test_every_entry_used_affects_severity_but_only_daily_rest_is_cited(
     (finding,) = check([worker(born)], worked(*CLOSE_THEN_OPEN), config)
     assert finding.severity is severity
     assert finding.citation == GB.daily_rest.source.citation
+
+
+@pytest.mark.parametrize(
+    ("born", "outcomes"),
+    [
+        pytest.param(date(2011, 11, 3), [], id="15 tomorrow"),
+        pytest.param(date(2011, 11, 2), [], id="15 today"),
+        pytest.param(date(2010, 11, 3), [], id="16 tomorrow"),
+        pytest.param(
+            date(2010, 11, 2), [(Severity.NEEDS_REVIEW, "12h")], id="16 today"
+        ),
+        pytest.param(
+            date(2009, 11, 3), [(Severity.NEEDS_REVIEW, "12h")], id="17 tomorrow"
+        ),
+        pytest.param(date(2009, 11, 2), [(Severity.VIOLATION, "12h")], id="17 today"),
+        pytest.param(
+            date(2008, 11, 3), [(Severity.VIOLATION, "12h")], id="18 tomorrow"
+        ),
+        pytest.param(date(2008, 11, 2), [(Severity.VIOLATION, "11h")], id="18 today"),
+    ],
+)
+def test_outcome_on_both_sides_of_each_birthday(
+    born: date, outcomes: list[tuple[Severity, str]]
+) -> None:
+    findings = check([worker(born)], worked(*CLOSE_THEN_OPEN))
+    assert [(finding.severity, finding.message) for finding in findings] == [
+        (severity, message("8h00m", required)) for severity, required in outcomes
+    ]
 
 
 @given(

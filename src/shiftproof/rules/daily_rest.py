@@ -15,7 +15,7 @@ from shiftproof.intervals import (
 from shiftproof.model import Employee, Finding, Rota, Shift
 from shiftproof.rules.registry import register_rule
 from shiftproof.rules.support import Occurrence, SourcedEntry, build_finding
-from shiftproof.workers import WorkerClass, worker_class
+from shiftproof.workers import WorkerClass, worker_class, young_worker_limits
 
 RULE_ID = "daily_rest"
 WINDOW_LENGTH = timedelta(hours=24)
@@ -40,7 +40,7 @@ def _requirement(
     employee: Employee, on_date: date, config: ResolvedConfig
 ) -> _Requirement | None:
     rest = config.daily_rest
-    limits = (config.young_worker_under_age, config.minimum_working_age)
+    limits = young_worker_limits(employee, on_date, config)
     # Adults need the least rest, so a wrong age limit could undo a YOUNG finding but
     # not an ADULT one. CHILD is absent because child employment law is not modelled.
     by_class = {
@@ -99,7 +99,8 @@ def _describe(group: Sequence[_RestWindow]) -> str:
 
 
 def _to_finding(employee: Employee, group: Sequence[_RestWindow]) -> Finding:
-    # The worker is youngest in the first window, so its requirement is the strictest.
+    # The worker is youngest in the first window, so it is the strictest one and the
+    # one most likely to need review.
     first, last = group[0], group[-1]
     span = Interval(start=first.span.start, end=last.span.end)
     occurrence = Occurrence(employee.id, first.business_date, span)

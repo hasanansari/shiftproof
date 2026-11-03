@@ -33,7 +33,8 @@
 31. Daily rest windows that only touch stay separate, because a window excludes its end: a 14 hour shift at the same time every day gives one finding per day.
 32. A CHILD is skipped shift by shift, not for the whole rota: an employee who reaches the minimum working age part way through is judged from that day.
 33. A merged finding takes its date, required hours and severity from its first window: if the worker turns 18 inside it, that window is the stricter one.
-34. A daily rest finding for a young worker is NEEDS_REVIEW while the age bands are UNVERIFIED, because a wrong band could undo it. An adult's is not affected, because adults need the least rest.
+34. A daily rest finding for a young worker is NEEDS_REVIEW while the age bands are UNVERIFIED, because a wrong band could undo it. An adult's is not affected, because adults need the least rest. Superseded by 38.
 35. `rules/__init__.py` imports every rule module: rules register on import, and one left out would never run.
 36. The helpers that build a finding take a `SourcedEntry` protocol and an `Occurrence` value: mypy checks every call, which it could not do while they took `Any` and `**details`.
 37. The young worker upper bound and the minimum working age are separate entries: the Regulations state 18, while 16 only approximates the end of compulsory school age.
+38. A daily rest finding for a 17-year-old is a VIOLATION and one for a 16-year-old is NEEDS_REVIEW, replacing 34: everyone in Great Britain has passed school-leaving age by 17, but a 16-year-old may not have. An adult's finding depends on neither age limit, because adults need the least rest.
