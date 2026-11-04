@@ -1,15 +1,35 @@
 from datetime import datetime
-from typing import Annotated
+from enum import IntEnum, StrEnum
+from pathlib import Path
+from typing import Annotated, NoReturn
 
 import typer
+from pydantic import ValidationError
 
 from shiftproof import __version__
+from shiftproof.checker import CheckResult, check_rota
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.render import render_config
-from shiftproof.model import Jurisdiction
+from shiftproof.config.resolve import NotConfiguredError
+from shiftproof.model import Jurisdiction, Rota, Severity
+from shiftproof.report import describe_invalid, render_json, render_text
 from shiftproof.rules.registry import registered_rules
 
 app = typer.Typer(add_completion=False)
+
+
+class ExitCode(IntEnum):
+    NO_VIOLATION = 0
+    VIOLATION = 1
+    NOT_JUDGED = 2
+
+
+class OutputFormat(StrEnum):
+    TEXT = "text"
+    JSON = "json"
+
+
+_RENDERERS = {OutputFormat.TEXT: render_text, OutputFormat.JSON: render_json}
 
 
 def _print_version_and_exit(requested: bool) -> None:
@@ -49,3 +69,56 @@ def show_config(
     """Show the parameters that apply in a jurisdiction on a date."""
     resolved = load_jurisdiction(jurisdiction, as_of.date())
     typer.echo(render_config(resolved), nl=False)
+
+
+def _refuse(message: str) -> NoReturn:
+    typer.echo(message, err=True)
+    raise typer.Exit(ExitCode.NOT_JUDGED)
+
+
+def _read_rota(path: Path) -> Rota:
+    try:
+        return Rota.model_validate_json(path.read_bytes())
+    except OSError as error:
+        _refuse(f"cannot read {path}: {error.strerror}")
+    except ValidationError as error:
+        _refuse(describe_invalid(error))
+
+
+def _judge(rota: Rota, as_of: datetime | None) -> CheckResult:
+    try:
+        return check_rota(rota, as_of.date() if as_of else None)
+    except (NotConfiguredError, OverflowError) as error:
+        # Dates at the edge of years 1 and 9999 validate, then overflow in arithmetic.
+        _refuse(str(error))
+
+
+def _exit_code(result: CheckResult) -> ExitCode:
+    severities = {finding.severity for finding in result.findings}
+    if Severity.VIOLATION in severities:
+        return ExitCode.VIOLATION
+    return ExitCode.NO_VIOLATION
+
+
+@app.command()
+def check(
+    rota_file: Path,
+    as_of: Annotated[
+        datetime | None,
+        typer.Option(
+            "--as-of",
+            formats=["%Y-%m-%d"],
+            help="Date of the parameters. Default: the first business date.",
+        ),
+    ] = None,
+    output_format: Annotated[
+        OutputFormat, typer.Option("--format")
+    ] = OutputFormat.TEXT,
+) -> None:
+    """Run every rule on a rota.
+
+    Exits 0 without a violation, 1 with one, and 2 if the rota cannot be judged.
+    """
+    result = _judge(_read_rota(rota_file), as_of)
+    typer.echo(_RENDERERS[output_format](result), nl=False)
+    raise typer.Exit(_exit_code(result))
