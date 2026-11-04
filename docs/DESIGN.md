@@ -1,6 +1,6 @@
 # Design
 
-A language model gets one job in shiftproof, which is to write a rota. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, one rule (daily rest) and a small command line. Agents, generators and scoring are planned, and nothing in the repository calls a model yet.
+A language model gets one job in shiftproof, which is to write a rota. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, two rules (daily rest and breaks) and a small command line. Agents, generators and scoring are planned, and nothing in the repository calls a model yet.
 
 ## The model proposes and code decides
 
@@ -20,7 +20,9 @@ The rota does name a time zone, which is used only to decide what day a shift be
 
 A rule has the method and a jurisdiction has the numbers. The daily rest rule knows how to find the longest free stretch in the 24 hours from each shift start. It does not know that an adult needs 11 hours and a young worker 12, or at what age one becomes the other. Those figures come from `gb.yaml`, where every entry has a start date, a status and a source. Loading the file for a date picks the latest entry of each kind that had started by then and leaves out any marked PLANNED.
 
-A rule takes a rota and a jurisdiction's configuration and returns findings, and a decorator registers it. Each finding carries a citation and is either a VIOLATION or a NEEDS_REVIEW. It is a NEEDS_REVIEW if any entry it relies on is UNVERIFIED, which today happens when a 16-year-old's rest is too short ([decision 38](DECISIONS.md)). Daily rest is the only rule so far.
+A rule takes a rota and a jurisdiction's configuration and returns findings, and a decorator registers it. Each finding carries a citation and is either a VIOLATION or a NEEDS_REVIEW. It is a NEEDS_REVIEW if any entry it relies on is UNVERIFIED, which today happens with every finding for a 16-year-old ([decision 38](DECISIONS.md)). A rule can also ask for review because the rota leaves something open, as breaks does when a young worker's breaks are long enough only when added together.
+
+The breaks rule adds up an employee's working time for a day and compares their longest single break with what that much work requires. An adult who works 09:00 to 16:30 with no break gets a VIOLATION that says `7h30m of working time, longest break 0m, 20m required`.
 
 Great Britain comes first. Adding Ireland should take configuration alone, so anything that differs between the two belongs in configuration and stays out of rule code. Breaks are an example. Great Britain sets one threshold for each age group, but the file holds a list, because Irish law sets two. US law is out of scope.
 
