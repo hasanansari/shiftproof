@@ -2,7 +2,6 @@
 
 from collections.abc import Iterable, Iterator, Sequence
 from datetime import date, timedelta
-from operator import attrgetter
 from typing import NamedTuple
 
 from shiftproof.config.resolve import ResolvedConfig
@@ -12,9 +11,10 @@ from shiftproof.intervals import (
     window_from,
     working_interval,
 )
-from shiftproof.model import Employee, Finding, Rota, Shift
+from shiftproof.model import Employee, Finding, Rota
 from shiftproof.rules.registry import register_rule
 from shiftproof.rules.support import Occurrence, SourcedEntry, build_finding
+from shiftproof.selection import employees_in, shifts_by_start
 from shiftproof.workers import WorkerClass, worker_class, young_worker_limits
 
 RULE_ID = "daily_rest"
@@ -52,15 +52,10 @@ def _requirement(
     return by_class.get(worker_class(employee, on_date, config))
 
 
-def _shifts_by_start(rota: Rota, employee: Employee) -> list[Shift]:
-    own = (shift for shift in rota.shifts if shift.employee_id == employee.id)
-    return sorted(own, key=attrgetter("start"))
-
-
 def _judged_windows(
     rota: Rota, employee: Employee, config: ResolvedConfig
 ) -> Iterator[_RestWindow]:
-    shifts = _shifts_by_start(rota, employee)
+    shifts = shifts_by_start(rota, employee)
     busy = [working_interval(shift) for shift in shifts]
     for shift in shifts:
         on_date = rota.business_date(shift)
@@ -114,7 +109,6 @@ class DailyRest:
     def check(self, rota: Rota, jurisdiction_config: ResolvedConfig) -> list[Finding]:
         return [
             _to_finding(employee, group)
-            for employee in rota.employees
-            if employee.jurisdiction == jurisdiction_config.jurisdiction
+            for employee in employees_in(rota, jurisdiction_config.jurisdiction)
             for group in _failing_groups(rota, employee, jurisdiction_config)
         ]
