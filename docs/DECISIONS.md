@@ -68,6 +68,16 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **38.** A daily rest finding for a 17-year-old is a VIOLATION, and one for a 16-year-old is NEEDS_REVIEW. This replaces 34. Everyone in Great Britain has passed school-leaving age by 17, but a 16-year-old may not have. An adult's finding depends on neither age limit, because adults need the least rest. Merged findings still follow 33, so one that starts while the worker is 16 stays NEEDS_REVIEW even if they turn 17 inside it.
 
+**39.** Breaks are judged per employee and business date. Two shifts of 3h30 on one day are 7 hours of daily working time, and judging each shift alone would miss that. A shift past midnight stays whole. Splitting it at midnight would follow the letter of regulation 2(1), but a 7 hour night shift with no break would then pass (A12).
+
+**40.** When a day exceeds several break thresholds, the longest break among them is required. Great Britain has one threshold for each age group, so only the fictional ZZ file exercises this today.
+
+**41.** Only the longest single break is compared with the requirement. Two breaks of 10 minutes are not a break of 20, because regulation 12 asks for an uninterrupted period.
+
+**42.** Time off between two shifts on the same business date counts as a break. Without this, a split shift with an hour off in the middle would be reported as having none. The harness is an answer key, so a false violation costs more than a missed one.
+
+**43.** A young worker whose breaks are long enough only when added together gets NEEDS_REVIEW, although every entry behind the finding is IN_FORCE. Regulation 12(4) asks for a consecutive break "if possible". `build_finding` takes `in_doubt` for this, because severity otherwise follows only the status of the entries. That a young worker's break may be split is written in the rule, so a country that forbids it would need a new configuration field.
+
 ## Tooling and layout
 
 **1.** I develop on Python 3.15 and support 3.11 onwards. That gives me the newest interpreter locally without raising the floor for users.
@@ -83,5 +93,9 @@ The numbers follow the order in which the decisions were made, so they jump arou
 **15.** Ruff also runs PLR, RET and PERF, with arguments capped at 5, branches at 5, returns at 3 and statements at 15, so that tooling enforces the size limits. Tests may compare against literal values.
 
 **16.** The rule protocol and registry moved to `rules/registry.py`, which replaces 9. Rules depend on configuration, and `model.py` importing it was circular. `Severity` and `Finding` stayed in `model.py`.
+
+**44.** What two rules share lives outside the rule modules. `selection.py` picks the employees and shifts a rule reads, and `rules/support.py` finds the requirement for a worker's age, so a 16-year-old's finding needs review under breaks for the same reason as under daily rest (38).
+
+**45.** `tests/` is a package, so test files import shared builders from `tests.builders` without path settings.
 
 **29.** The model runner will be `shiftproof.runner`, the only package that may import `inspect_ai`.
