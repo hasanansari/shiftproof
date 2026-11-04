@@ -27,9 +27,14 @@ def local(text: str) -> datetime:
     return datetime.fromisoformat(text).replace(tzinfo=LONDON)
 
 
-def worked(*spans: Span, employee_id: str = "e1") -> tuple[Shift, ...]:
+def worked(*spans: Span, employee_id: str = "e1", unpaid: int = 0) -> tuple[Shift, ...]:
     return tuple(
-        Shift(employee_id=employee_id, start=local(start), end=local(end))
+        Shift(
+            employee_id=employee_id,
+            start=local(start),
+            end=local(end),
+            unpaid_break_minutes=unpaid,
+        )
         for start, end in spans
     )
 
