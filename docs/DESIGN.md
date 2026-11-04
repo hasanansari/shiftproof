@@ -1,6 +1,6 @@
 # Design
 
-A language model gets one job in shiftproof, which is to write a rota. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, two rules (daily rest and breaks) and a small command line. Agents, generators and scoring are planned, and nothing in the repository calls a model yet.
+A language model gets one job in shiftproof, which is to write a rota. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, two rules (daily rest and breaks) and a command that runs them on a rota. Agents, generators and scoring are planned, and nothing in the repository calls a model yet.
 
 ## The model proposes and code decides
 
@@ -26,7 +26,17 @@ The breaks rule adds up an employee's working time for a day and compares their 
 
 Great Britain comes first. Adding Ireland should take configuration alone, so anything that differs between the two belongs in configuration and stays out of rule code. Breaks are an example. Great Britain sets one threshold for each age group, but the file holds a list, because Irish law sets two. US law is out of scope.
 
-On the command line, `shiftproof config` prints the entries that apply on a date. `shiftproof info` prints the version and the number of registered rules, and `--version` prints the version alone. No command runs a rule on a rota yet.
+## Running the rules
+
+`checker.py` runs every registered rule on a rota, once for each jurisdiction its employees name, and sorts the findings. That part is a pure function which is handed the parameters. A thin function around it picks the date and loads the configuration. I did not call the module `runner`, because `shiftproof.runner` is reserved for the model layer described below.
+
+The parameters are those in force on the first business date in the rota, and that one date covers all of its days ([decision 47](DECISIONS.md)). It never comes from the system clock. A rota checked today and again next year gets the same result, unless the code or the configuration has changed in between. `--as-of` replaces the date, for example to judge an old rota under newer figures.
+
+A jurisdiction without a configuration file stops the whole check. Ireland has none today, so if one employee in ten is listed under IE, the answer is an error that names IE, with no findings for the other nine. A partial result would be easy to mistake for a complete one. A rota with no shifts never gets that far. It has nothing to judge, so it has no findings and no configuration is loaded.
+
+`shiftproof check` prints one finding per line, or the whole result as JSON with `--format json`. It exits 0 if there is no VIOLATION and 1 if there is one. A NEEDS_REVIEW alone is printed and exits 0, because it asks a person to decide and should not fail a pipeline. Exit code 2 means that the rota could not be judged, for example because a shift ends before it starts, and the reason goes to stderr.
+
+`shiftproof config` shows the entries that apply in a jurisdiction on a date. `shiftproof info` shows the version and the number of registered rules, and `--version` shows the version alone.
 
 ## The optional model layer
 
