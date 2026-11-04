@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from hypothesis import given
@@ -65,9 +65,10 @@ def test_rota_without_shifts_needs_no_configuration(as_of: date | None) -> None:
 
 
 def test_configuration_date_is_the_first_business_date() -> None:
-    # In London the earlier shift starts at 00:30 on 2 June.
-    earlier = shift_from(datetime(2026, 6, 1, 23, 30, tzinfo=UTC), 60, 0, "e1")
-    later = shift_from(datetime(2026, 6, 4, 9, tzinfo=UTC), 60, 0, "e1")
+    # 23:30 UTC on 1 June is 00:30 on 2 June in London.
+    start = datetime(2026, 6, 1, 23, 30, tzinfo=UTC)
+    earlier = Shift(employee_id="e1", start=start, end=start + timedelta(hours=1))
+    later = shift_from(start + timedelta(days=2), 60, 0, "e1")
     assert check_rota(rota_of([worker()], [later, earlier])).as_of == date(2026, 6, 2)
 
 
