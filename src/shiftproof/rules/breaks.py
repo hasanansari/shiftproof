@@ -1,4 +1,4 @@
-"""The reading of the law behind this rule is in ASSUMPTIONS.md, A8 to A14."""
+"""The reading of the law behind this rule is in ASSUMPTIONS.md, A9 to A14."""
 
 from collections.abc import Iterator, Sequence
 from datetime import date, timedelta

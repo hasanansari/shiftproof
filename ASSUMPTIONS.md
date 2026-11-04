@@ -52,12 +52,36 @@ Jurisdiction: all. Affects: daily_rest.
 
 ## A9. Work outside the rota is unknown
 
-The rota is the only record of work. Rest before an employee's first shift in it is therefore unknown and not judged, and time after their last shift counts as free.
+The rota is the only record of work. Rest before an employee's first shift in it is therefore unknown and not judged, and time after their last shift counts as free. Regulation 12(5) adds up a young worker's hours across employers, and hours worked for anyone else are unknown here too.
 
-Jurisdiction: all. Affects: daily_rest.
+Jurisdiction: all. Affects: daily_rest, breaks.
 
 ## A10. A finding can describe a lawful rota
 
-Derogations and compensatory rest are not modelled, because they depend on facts a rota does not hold. Regulations 10(3) and 22, as made, relax daily rest for work split up over the day, and 22 also covers some changes of shift.
+Derogations and compensatory rest are not modelled, because they depend on facts a rota does not hold. Regulations 10(3) and 22, as made, relax daily rest for work split up over the day, and 22 also covers some changes of shift. Regulation 12(3) lets a collective or workforce agreement change an adult's break.
 
-Jurisdiction: all. Affects: daily_rest.
+Jurisdiction: all. Affects: daily_rest, breaks.
+
+## A11. Working time is added up per business date
+
+Regulation 12 speaks of daily working time, so the breaks rule adds up every shift that starts on one business date. Each shift counts as its length minus its unpaid break, in real elapsed time. A shift from 22:00 on 28 March 2026 to 05:00 the next morning is 6 hours, because the clocks went forward, and an adult needs no break for it.
+
+Jurisdiction: all. Affects: breaks.
+
+## A12. A night shift belongs to one day
+
+A shift that runs past midnight counts wholly toward the day it starts. Regulation 2(1), as made, defines a day as 24 hours beginning at midnight, and read literally that would split the shift in two. An adult who works 22:00 to 05:00 without a break gets a VIOLATION here for 7 hours, while the literal reading gives 2 hours and then 5, and asks for no break. GOV.UK and Acas describe a break during the working day and do not mention midnight.
+
+Jurisdiction: all. Affects: breaks.
+
+## A13. Only the longest single break counts
+
+A break is the unpaid break of one shift, or the time off between two shifts that start on the same business date. Breaks do not add up, because regulation 12(3) asks for an uninterrupted period for an adult. For a young worker 12(4) says "consecutive if possible", which a rota cannot show, so breaks that are long enough only when added together are marked NEEDS_REVIEW. Time off that runs into the next business date is rest and is left to daily rest.
+
+Jurisdiction: all. Affects: breaks.
+
+## A14. Paid breaks are invisible
+
+The rota has no field for a paid break, so a shift whose only break is paid is reported as having none. Unpaid minutes are one number, which the rule takes as a single break even if they were taken in parts. When they fall is unknown as well (A8). GOV.UK and Acas say a break should not come at the start or end of the day, and the rule cannot check that.
+
+Jurisdiction: all. Affects: breaks.
