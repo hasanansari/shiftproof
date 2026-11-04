@@ -1,0 +1,2 @@
+NEEDS_REVIEW e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift start is 11h00m, 12h required [Working Time Regulations 1998, reg. 10]
+0 violations, 1 needs review
