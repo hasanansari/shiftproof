@@ -13,43 +13,37 @@ from shiftproof.intervals import (
 )
 from shiftproof.model import Employee, Finding, Rota
 from shiftproof.rules.registry import register_rule
-from shiftproof.rules.support import Occurrence, SourcedEntry, build_finding
+from shiftproof.rules.support import (
+    EntryByAge,
+    Occurrence,
+    Requirement,
+    build_finding,
+    in_hours_and_minutes,
+    requirement_for,
+)
 from shiftproof.selection import employees_in, shifts_by_start
-from shiftproof.workers import WorkerClass, worker_class, young_worker_limits
 
 RULE_ID = "daily_rest"
 WINDOW_LENGTH = timedelta(hours=24)
-
-
-class _Requirement(NamedTuple):
-    hours: int
-    entries: tuple[SourcedEntry, ...]
 
 
 class _RestWindow(NamedTuple):
     business_date: date
     span: Interval
     longest_rest: timedelta
-    requirement: _Requirement
+    requirement: Requirement[int]
 
     def falls_short(self) -> bool:
-        return self.longest_rest < timedelta(hours=self.requirement.hours)
+        return self.longest_rest < timedelta(hours=self.requirement.value)
 
 
-def _requirement(
-    employee: Employee, on_date: date, config: ResolvedConfig
-) -> _Requirement | None:
+def _hours_by_age(config: ResolvedConfig) -> EntryByAge[int]:
     rest = config.daily_rest
-    limits = young_worker_limits(employee, on_date, config)
-    # Adults need the least rest, so a wrong age limit could undo a YOUNG finding but
-    # not an ADULT one. CHILD is absent because child employment law is not modelled.
-    by_class = {
-        WorkerClass.YOUNG: _Requirement(
-            rest.parameters.young_min_hours, (rest, *limits)
-        ),
-        WorkerClass.ADULT: _Requirement(rest.parameters.adult_min_hours, (rest,)),
-    }
-    return by_class.get(worker_class(employee, on_date, config))
+    return EntryByAge(
+        rest,
+        young=rest.parameters.young_min_hours,
+        adult=rest.parameters.adult_min_hours,
+    )
 
 
 def _judged_windows(
@@ -57,9 +51,10 @@ def _judged_windows(
 ) -> Iterator[_RestWindow]:
     shifts = shifts_by_start(rota, employee)
     busy = [working_interval(shift) for shift in shifts]
+    hours = _hours_by_age(config)
     for shift in shifts:
         on_date = rota.business_date(shift)
-        requirement = _requirement(employee, on_date, config)
+        requirement = requirement_for(employee, on_date, config, hours)
         if requirement is not None:
             span = window_from(shift.start, WINDOW_LENGTH)
             rest = longest_free_stretch(span, busy)
@@ -85,11 +80,10 @@ def _failing_groups(
 
 
 def _describe(group: Sequence[_RestWindow]) -> str:
-    longest = max(window.longest_rest for window in group)
-    hours, minutes = divmod(longest // timedelta(minutes=1), 60)
+    longest = in_hours_and_minutes(max(window.longest_rest for window in group))
     return (
-        f"longest rest in the 24 hours from a shift start is {hours}h{minutes:02}m, "
-        f"{group[0].requirement.hours}h required"
+        f"longest rest in the 24 hours from a shift start is {longest}, "
+        f"{group[0].requirement.value}h required"
     )
 
 
