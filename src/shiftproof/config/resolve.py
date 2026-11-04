@@ -17,6 +17,10 @@ from shiftproof.model import FrozenModel
 _SELECTABLE = (ParameterStatus.IN_FORCE, ParameterStatus.UNVERIFIED)
 
 
+class NotConfiguredError(ValueError):
+    """There are no parameters for the jurisdiction or the date asked for."""
+
+
 class ResolvedConfig(FrozenModel):
     jurisdiction: str
     as_of: date
@@ -37,7 +41,7 @@ def _latest_entry(
 ) -> VersionedEntry[ParamsT]:
     applicable = [entry for entry in history if _applies(entry, as_of)]
     if not applicable:
-        raise ValueError(f"no {group} entry applies on {as_of}")
+        raise NotConfiguredError(f"no {group} entry applies on {as_of}")
     return applicable[-1]
 
 

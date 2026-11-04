@@ -1,7 +1,10 @@
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from shiftproof.config.loader import load_from_path, load_jurisdiction
+from shiftproof.config.resolve import NotConfiguredError
 from shiftproof.model import Jurisdiction
 
 GB = {
@@ -35,3 +38,8 @@ def test_packaged_gb_file_loads_with_its_parameters() -> None:
     resolved = load_jurisdiction(Jurisdiction.GB, date(2026, 11, 2))
     groups = resolved.model_dump(mode="json", exclude={"jurisdiction", "as_of"})
     assert {name: entry["parameters"] for name, entry in groups.items()} == GB
+
+
+def test_jurisdiction_without_a_file_is_named_in_the_error() -> None:
+    with pytest.raises(NotConfiguredError, match="for jurisdiction IE"):
+        load_jurisdiction(Jurisdiction.IE, date(2026, 11, 2))

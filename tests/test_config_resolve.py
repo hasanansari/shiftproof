@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from shiftproof.config.resolve import resolve
+from shiftproof.config.resolve import NotConfiguredError, resolve
 from shiftproof.config.schema import JurisdictionConfig, ParameterStatus
 
 CHANGE = date(2010, 1, 1)
@@ -35,7 +35,7 @@ def test_unverified_status_is_carried(zz_config: JurisdictionConfig) -> None:
 
 def test_date_before_every_entry_raises(zz_config: JurisdictionConfig) -> None:
     message = "no young_worker_under_age entry applies on 1999-12-31"
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(NotConfiguredError, match=message):
         resolve(zz_config, date(1999, 12, 31))
 
 
