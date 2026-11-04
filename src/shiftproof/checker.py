@@ -34,7 +34,7 @@ def _first_business_date(rota: Rota) -> date:
 def check_rota(rota: Rota, as_of: date | None = None) -> CheckResult:
     if not rota.shifts:
         return CheckResult(rota_id=rota.id, as_of=None, findings=())
-    # The rota supplies the date, so the same file gives the same result on any day.
+    # The rota supplies the date, so a file gives the same result on any day (A15).
     config_date = as_of or _first_business_date(rota)
     named = sorted({employee.jurisdiction for employee in rota.employees})
     configs = {name: load_jurisdiction(name, config_date) for name in named}

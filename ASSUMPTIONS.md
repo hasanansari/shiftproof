@@ -85,3 +85,9 @@ Jurisdiction: all. Affects: breaks.
 The rota has no field for a paid break, so a shift whose only break is paid is reported as having none. Unpaid minutes are one number, which the rule takes as a single break even if they were taken in parts. When they fall is unknown as well (A8). GOV.UK and Acas say a break should not come at the start or end of the day, and the rule cannot check that.
 
 Jurisdiction: all. Affects: breaks.
+
+## A15. One date decides the parameters
+
+A rota is judged under the parameters in force on its first business date, unless the caller gives another date. If the law changed on 1 April, a rota that runs from 30 March to 5 April would be judged under the old figures for all seven days. Only the parameters are fixed this way. Age is still taken on the date of each shift (A2).
+
+Jurisdiction: all. Affects: every rule.
