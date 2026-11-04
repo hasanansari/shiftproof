@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from functools import partial
 
 import pytest
@@ -17,11 +17,15 @@ from tests.builders import (
     AGED_17,
     CHILD,
     GB,
+    SPRING_FORWARD,
     TURNS_16_ON_3_NOV,
     TURNS_18_ON_3_NOV,
+    WORKERS,
     Span,
     gb_with_status,
     local,
+    shift_from,
+    shifts_of_everyone,
     worked,
     worker,
 )
@@ -30,13 +34,7 @@ check = partial(builders.check, Breaks())
 
 NINE_TO_HALF_FOUR = ("2026-11-02T09:00", "2026-11-02T16:30")
 NEXT_NINE_TO_HALF_FOUR = ("2026-11-03T09:00", "2026-11-03T16:30")
-SPRING_FORWARD = datetime(2026, 3, 28, 6, tzinfo=UTC)
 LOWEST_THRESHOLD_MINUTES = 270
-WORKERS = (
-    worker(),
-    worker(AGED_17, employee_id="e2"),
-    worker(AGED_16, employee_id="e3"),
-)
 
 
 def message(working_time: str, longest: str, required: str) -> str:
@@ -332,29 +330,6 @@ def test_one_finding_per_employee_and_day_in_sorted_order() -> None:
         (3, "e1"),
         (3, "e2"),
     ]
-
-
-def shift_from(start: datetime, minutes: int, unpaid: int, employee_id: str) -> Shift:
-    end = start + timedelta(minutes=minutes)
-    return Shift(
-        employee_id=employee_id,
-        start=start.astimezone(builders.LONDON),
-        end=end.astimezone(builders.LONDON),
-        unpaid_break_minutes=unpaid,
-    )
-
-
-@st.composite
-def shifts_of_everyone(draw: st.DrawFn) -> list[Shift]:
-    shifts = []
-    for employee in WORKERS:
-        moment = SPRING_FORWARD
-        for _ in range(draw(st.integers(0, 4))):
-            minutes = draw(st.integers(2, 600))
-            unpaid = draw(st.integers(0, min(40, minutes - 1)))
-            shifts.append(shift_from(moment, minutes, unpaid, employee.id))
-            moment += timedelta(minutes=minutes + draw(st.integers(0, 700)))
-    return shifts
 
 
 @given(shifts=shifts_of_everyone().filter(bool), data=st.data())
