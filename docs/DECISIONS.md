@@ -42,7 +42,13 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **27.** `config` prints the resolved model as YAML. That way a new parameter group needs no formatting code.
 
-**28.** `--as-of` is required, so the output never depends on the day the command runs.
+**28.** `config` requires `--as-of`, so its output never depends on the day the command runs.
+
+**46.** `check` uses the parameters in force on the first business date in the rota, and `--as-of` replaces that date. With today's date as the default, a saved rota could get a different result next year although nobody had touched it. `config` has no rota to take a date from, so there the option stays required (28).
+
+**47.** One date covers the whole rota. Picking parameters day by day would follow a change in the law more closely. But the 24 hours that daily rest looks at can start under one set of figures and end under another, and each rule would then have to say which set wins. A15 records the cost.
+
+**48.** An employee whose jurisdiction has no configuration file stops the whole check, and the error names the jurisdiction. If that employee were left out, `no findings` could describe someone nobody had judged. A rota with no shifts is the exception. It has nothing to judge, so no configuration is loaded for it.
 
 ## Rules
 
@@ -97,5 +103,11 @@ The numbers follow the order in which the decisions were made, so they jump arou
 **44.** What two rules share lives outside the rule modules. `selection.py` picks the employees and shifts a rule reads, and `rules/support.py` finds the requirement for a worker's age, so a 16-year-old's finding needs review under breaks for the same reason as under daily rest (38).
 
 **45.** `tests/` is a package, so test files import shared builders from `tests.builders` without path settings.
+
+**49.** `check` exits 0 without a VIOLATION, 1 with at least one, and 2 when the input could not be judged. A NEEDS_REVIEW alone is printed and exits 0, because it asks a person to decide and should not fail a pipeline. Exit code 2 also covers a rota so old that some parameters do not apply yet, and one with dates at the very edge of what Python can represent. Uncaught, those errors would exit 1 and look like a VIOLATION.
+
+**50.** The output for each example rota is stored under `tests/golden/` and has to match exactly. Another test looks for the text output of `close_then_open.json` in the README, which therefore cannot show output that the command no longer prints. When the wording of a finding changes, both have to be updated by hand.
+
+**51.** Text output keeps each finding on one line. Employee ids come from the proposed rota, so a line break in one is printed as a space. JSON output keeps the id as it was.
 
 **29.** The model runner will be `shiftproof.runner`, the only package that may import `inspect_ai`.
