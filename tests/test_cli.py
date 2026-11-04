@@ -3,6 +3,7 @@ import sys
 from datetime import date
 from pkgutil import iter_modules
 
+import pytest
 from typer.testing import CliRunner
 
 from shiftproof import __version__, rules
@@ -49,3 +50,19 @@ def test_config_prints_the_resolved_parameters() -> None:
 
 def test_config_requires_a_date() -> None:
     assert runner.invoke(app, ["config", "GB"]).exit_code != 0
+
+
+@pytest.mark.parametrize(
+    ("jurisdiction", "as_of", "message"),
+    [
+        ("IE", "2026-11-02", "no configuration for jurisdiction IE"),
+        ("GB", "1990-01-01", "no young_worker_under_age entry applies on 1990-01-01"),
+    ],
+)
+def test_config_without_parameters_is_one_line(
+    jurisdiction: str, as_of: str, message: str
+) -> None:
+    result = runner.invoke(app, ["config", jurisdiction, "--as-of", as_of])
+    assert result.exit_code == 2
+    assert result.stdout == ""
+    assert result.stderr == f"{message}\n"

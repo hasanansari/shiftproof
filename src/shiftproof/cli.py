@@ -61,19 +61,22 @@ def info() -> None:
     typer.echo(f"registered rules: {len(registered_rules())}")
 
 
+def _refuse(message: str) -> NoReturn:
+    typer.echo(message, err=True)
+    raise typer.Exit(ExitCode.NOT_JUDGED)
+
+
 @app.command("config")
 def show_config(
     jurisdiction: Jurisdiction,
     as_of: Annotated[datetime, typer.Option("--as-of", formats=["%Y-%m-%d"])],
 ) -> None:
     """Show the parameters that apply in a jurisdiction on a date."""
-    resolved = load_jurisdiction(jurisdiction, as_of.date())
+    try:
+        resolved = load_jurisdiction(jurisdiction, as_of.date())
+    except NotConfiguredError as error:
+        _refuse(str(error))
     typer.echo(render_config(resolved), nl=False)
-
-
-def _refuse(message: str) -> NoReturn:
-    typer.echo(message, err=True)
-    raise typer.Exit(ExitCode.NOT_JUDGED)
 
 
 def _read_rota(path: Path) -> Rota:
