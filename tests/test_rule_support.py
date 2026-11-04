@@ -38,3 +38,9 @@ def test_finding_cites_the_first_entry(zz_config: JurisdictionConfig) -> None:
         message="message",
         citation="Invented Act",
     )
+
+
+def test_finding_in_doubt_needs_review(zz_config: JurisdictionConfig) -> None:
+    verified = resolve(zz_config, BEFORE_AMENDMENT).daily_rest
+    finding = build_finding("rule", OCCURRENCE, "message", verified, in_doubt=True)
+    assert finding.severity is Severity.NEEDS_REVIEW

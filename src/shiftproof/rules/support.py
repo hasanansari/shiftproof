@@ -68,10 +68,12 @@ def build_finding(
     message: str,
     cited: SourcedEntry,
     *also_used: SourcedEntry,
+    in_doubt: bool = False,
 ) -> Finding:
+    severity = severity_for(cited, *also_used)
     return Finding(
         rule_id=rule_id,
-        severity=severity_for(cited, *also_used),
+        severity=Severity.NEEDS_REVIEW if in_doubt else severity,
         employee_id=occurrence.employee_id,
         business_date=occurrence.business_date,
         span_start=occurrence.span.start,
