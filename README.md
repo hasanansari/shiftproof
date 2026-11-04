@@ -4,21 +4,23 @@ An eval harness for LLM agents that write shift rotas, where deterministic Pytho
 
 Someone closes at 23:00 and opens at 07:00 the next day. That leaves 8 hours of rest, and daily rest for an adult has to be 11. A language model can write a rota that reads well and still has that gap in it, and asking another model to judge the rota gives a verdict that is hard to reproduce or audit.
 
-Here the agent only proposes. It answers with a rota as JSON, the JSON is validated before anything reads it, and plain code does all of the checking and arithmetic. If an adult works 15:00 to 23:00 and then 07:00 to 15:00, the daily rest rule returns one VIOLATION, which cites the Working Time Regulations 1998, reg. 10, and says:
+Here the agent only proposes. It answers with a rota as JSON, the JSON is validated before anything reads it, and plain code does all of the checking and arithmetic. `uv run shiftproof check examples/rotas/close_then_open.json` judges the rota above and prints:
 
 ```text
-longest rest in the 24 hours from a shift start is 8h00m, 11h required
+VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift start is 8h00m, 11h required [Working Time Regulations 1998, reg. 10]
+1 violation, 0 need review
 ```
 
 ## Where it stands
 
-It is early. There are two rules, daily rest and breaks, and although both can be called from Python, no command runs them on a rota yet. There are no agents, generators or scoring.
+It is early. There are two rules, daily rest and breaks, and `shiftproof check` runs both on a rota in a JSON file. Four small rotas to try it on are in [examples/rotas](examples/rotas). There are no agents, generators or scoring yet.
 
-What you can run is the test suite, and a command that prints the Great Britain parameters for a date with the source and status of each. You need uv.
+`check` exits 1 if it finds a violation and 2 if it cannot judge the file. `config` prints the Great Britain parameters for a date with the source and status of each. You need uv.
 
 ```sh
 uv sync
 uv run pytest
+uv run shiftproof check examples/rotas/close_then_open.json
 uv run shiftproof config GB --as-of 2026-06-01
 ```
 
@@ -28,9 +30,9 @@ Once the dependencies are installed, the package and its tests need no network a
 
 There are two rules so far and one jurisdiction, Great Britain. Ireland is meant to follow as configuration alone, and US law is out of scope. The minimum working age and the young worker hour caps are still UNVERIFIED, so a finding that relies on either one is marked NEEDS_REVIEW.
 
-A finding can describe a lawful rota. The Regulations relax both rules in some cases, for example daily rest when work is split up over the day, and those derogations are not modelled because they depend on facts a rota does not hold. The rota has no field for a paid break, so a shift whose only break is paid is reported as having none. A night shift counts wholly toward the day it starts, although the Regulations define a day as midnight to midnight (A12 in ASSUMPTIONS.md).
+A finding can describe a lawful rota. The Regulations relax both rules in some cases, which are not modelled because they depend on facts a rota does not hold (A10 in ASSUMPTIONS.md). A shift whose only break is paid is reported as having none, because the rota has no field for a paid break (A14). A night shift counts wholly toward the day it starts, although the Regulations define a day as midnight to midnight (A12).
 
-A clean result can also hide a short night. I read regulation 10 as asking for one long enough rest anywhere in the 24 hours from a shift start (A7). An adult who works 20:00 to 23:00 and then 05:00 to 09:00 passes, because the 11 hours from 09:00 to 20:00 are free, although the night between the two shifts is only 6 hours. GOV.UK and Acas describe 11 hours between working days, which would not allow it. A later rule may flag rotas like that one for review.
+A clean result can also hide a short night, because one long enough rest anywhere in the 24 hours from a shift start is enough (A7). GOV.UK and Acas describe 11 hours between working days, which would not allow that.
 
 This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful.
 

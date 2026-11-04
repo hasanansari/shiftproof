@@ -48,3 +48,8 @@ def test_golden_findings_are_the_ones_the_name_promises(example: str) -> None:
     assert [
         f"{finding.severity} {finding.rule_id}" for finding in result.findings
     ] == findings
+
+
+def test_readme_shows_the_real_output() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert golden("close_then_open.txt") in readme
