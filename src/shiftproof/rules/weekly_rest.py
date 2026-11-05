@@ -1,4 +1,4 @@
-"""The reading of the law behind this rule is in ASSUMPTIONS.md, from A8 on."""
+"""The reading of the law is in ASSUMPTIONS.md, A8 to A10 and A16 to A20."""
 
 from collections.abc import Iterator, Sequence
 from datetime import date, timedelta
@@ -94,7 +94,7 @@ def _first_failed(week: _WorkingWeek) -> _Reading | None:
 def _terms_by_age(config: ResolvedConfig) -> EntryByAge[_RestTerms]:
     options = config.weekly_rest.parameters
     daily = config.daily_rest
-    # Only an adult's weekly rest may have to come on top of daily rest.
+    # Only an adult's weekly rest may have to come on top of daily rest (A19).
     adult_daily = Requirement(daily.parameters.adult_min_hours, (daily,))
     return EntryByAge(
         config.weekly_rest,

@@ -48,19 +48,21 @@ Jurisdiction: all. Affects: daily_rest.
 
 A shift is busy for its whole span, including any unpaid break. A rota gives the length of a break and does not say when it falls, so no part of a shift can be counted as rest.
 
-Jurisdiction: all. Affects: daily_rest.
+Jurisdiction: all. Affects: daily_rest, weekly_rest.
 
 ## A9. Work outside the rota is unknown
 
-The rota is the only record of work. Rest before an employee's first shift in it is therefore unknown and not judged, and time after their last shift counts as free. Regulation 12(5) adds up a young worker's hours across employers, and hours worked for anyone else are unknown here too.
+The rota is the only record of work. Rest before an employee's first shift in it is therefore unknown and not judged, and time after their last shift counts as free. Regulation 12(5) adds up a young worker's hours across employers, and hours worked for anyone else are unknown here too. Weekly rest marks a week for review when it depends on time outside the rota (A20).
 
-Jurisdiction: all. Affects: daily_rest, breaks.
+Jurisdiction: all. Affects: daily_rest, breaks, weekly_rest.
 
 ## A10. A finding can describe a lawful rota
 
 Derogations and compensatory rest are not modelled, because they depend on facts a rota does not hold. Regulations 10(3) and 22, as made, relax daily rest for work split up over the day, and 22 also covers some changes of shift. Regulation 12(3) lets a collective or workforce agreement change an adult's break.
 
-Jurisdiction: all. Affects: daily_rest, breaks.
+Weekly rest has more of these than the other two. Regulation 11(8) lets a young worker's 48 hours be interrupted when work is split up over the day, or cut to 36 hours for technical or organisational reasons. For adults, regulations 18, 20, 21 and 22, as made, set 11(1) and (2) aside for some sectors, kinds of work and changes of shift, and 23 lets a collective or workforce agreement change or exclude them.
+
+Jurisdiction: all. Affects: daily_rest, breaks, weekly_rest.
 
 ## A11. Working time is added up per business date
 
@@ -91,3 +93,33 @@ Jurisdiction: all. Affects: breaks.
 A rota is judged under the parameters in force on its first business date, unless the caller gives another date. If the law changed on 1 April, a rota that runs from 30 March to 5 April would be judged under the old figures for all seven days. Only the parameters are fixed this way. Age is still taken on the date of each shift (A2).
 
 Jurisdiction: all. Affects: every rule.
+
+## A16. Weeks start on Monday
+
+Regulation 11(6), as made, starts a week at midnight between Sunday and Monday, and 11(4) uses that week unless an agreement sets another start. A rota does not show such an agreement, so the rule always uses Monday weeks, in the time zone of the rota. A shift belongs to the week it starts in, and the worker's age is taken on the first shift of the week.
+
+Jurisdiction: all. Affects: weekly_rest.
+
+## A17. A rest across Sunday midnight counts for both weeks
+
+Regulation 11 asks for rest in each seven-day period, and read literally that would cut a rest in two at Sunday midnight. The rule measures the whole stretch and counts it for every week it overlaps, even by a minute. Someone who is off from Saturday 17:00 to Tuesday 09:00 has 64 hours of rest in both weeks. Cut at midnight it would be 31 hours and 33 hours, and a young worker would fall short in each.
+
+Jurisdiction: all. Affects: weekly_rest.
+
+## A18. The start of a fortnight is unknown
+
+Regulation 11(2) lets an employer give an adult two rests of 24 hours, or one of 48, in each 14-day period. A rota does not show whether the employer chose this, or which weeks pair up, which depends on when the employment began (11(5)). A week passes if it meets one of these options together with the week before or with the week after.
+
+Jurisdiction: all. Affects: weekly_rest.
+
+## A19. Weekly rest may come on top of daily rest
+
+Regulation 11(7) says that an adult's weekly rest does not include any part of their daily rest, except for objective, technical or organisational reasons. With 11 hours of daily rest added, 24 hours becomes 35. A rota does not show whether there is such a reason, so a week that passes only without the 11 hours is marked NEEDS_REVIEW. GOV.UK and Acas do not state this rule. GOV.UK does give 90 hours of rest a week on average, which is what 24 hours and six daily rests of 11 add up to. 11(7) does not mention young workers, so nothing is added to their 48 hours.
+
+Jurisdiction: all. Affects: weekly_rest.
+
+## A20. Time outside the rota
+
+The rota is taken to cover whole Monday weeks, from the week of its first shift to the week of its last, for everyone on it. A week that passes only because of free time outside them is marked NEEDS_REVIEW. An adult who works seven days in a one-week rota is an example, because the employer may give 48 hours in the week before or after. A VIOLATION for an adult therefore takes about three weeks of shifts.
+
+Jurisdiction: all. Affects: weekly_rest.
