@@ -113,13 +113,16 @@ def _covered_weeks(rota: Rota) -> Interval:
 def _judged_weeks(
     rota: Rota, employee: Employee, config: ResolvedConfig
 ) -> Iterator[_WorkingWeek]:
+    weeks = shifts_by_week(rota, employee)
+    if not weeks:
+        return
     free = free_stretches(shifts_by_start(rota, employee))
+    covered = _covered_weeks(rota)
     terms = _terms_by_age(config)
-    for monday, shifts in shifts_by_week(rota, employee).items():
+    for monday, shifts in weeks.items():
         on_date = rota.business_date(shifts[0])
         requirement = requirement_for(employee, on_date, config, terms)
         if requirement is not None:
-            covered = _covered_weeks(rota)
             yield _WorkingWeek(monday, rota.timezone, requirement, free, covered)
 
 
