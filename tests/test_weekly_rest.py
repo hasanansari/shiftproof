@@ -340,21 +340,27 @@ def test_rota_without_shifts_has_no_findings() -> None:
 
 
 @pytest.mark.parametrize(
-    ("born", "expected"),
+    ("born", "off", "expected"),
     [
-        pytest.param(TURNS_18_ON_2_NOV, [], id="18 on the first shift"),
+        pytest.param(TURNS_18_ON_2_NOV, "2026-11-04", [], id="18 on the first shift"),
         pytest.param(
             TURNS_18_ON_3_NOV,
+            "2026-11-04",
             [outcome("2026-11-02", VIOLATION, "40h00m", "48h")],
-            id="18 a day later",
+            id="18 a day after the first shift",
         ),
-        pytest.param(TURNS_16_ON_3_NOV, [], id="child on the first shift"),
+        pytest.param(
+            TURNS_18_ON_3_NOV, "2026-11-02", [], id="18 on Tuesday, off on Monday"
+        ),
+        pytest.param(
+            TURNS_16_ON_3_NOV, "2026-11-04", [], id="child on the first shift"
+        ),
     ],
 )
 def test_age_is_taken_on_the_first_shift_of_the_week(
-    born: date, expected: list[Outcome]
+    born: date, off: str, expected: list[Outcome]
 ) -> None:
-    shifts = every_day("2026-11-01", "2026-11-09", off=["2026-11-04"])
+    shifts = every_day("2026-11-01", "2026-11-09", [off])
     assert outcomes(check([worker(born)], shifts)) == expected
 
 
