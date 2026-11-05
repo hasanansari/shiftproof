@@ -59,6 +59,11 @@ def apply(document: dict[str, Any], change: Change) -> None:
             "set otherwise",
             id="no accessed on IN_FORCE",
         ),
+        pytest.param(
+            (("weekly_rest", 0, "parameters", "adult", 1, "period_days"), 10),
+            "should be a multiple of 7",
+            id="rest period of ten days",
+        ),
         pytest.param((("daily_rest",), []), "at least 1 item", id="empty group"),
         pytest.param((("jurisdiction",), "zz"), "should match pattern", id="bad code"),
     ],

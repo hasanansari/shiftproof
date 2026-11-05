@@ -44,7 +44,8 @@ class BreakParams(FrozenModel):
 class RestOption(FrozenModel):
     rest_periods: PositiveInt
     rest_hours: PositiveInt
-    period_days: PositiveInt
+    # Weekly rest is judged in whole weeks, so no other period could be applied.
+    period_days: PositiveInt = Field(multiple_of=7)
 
 
 class WeeklyRestParams(FrozenModel):
