@@ -50,6 +50,8 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **48.** An employee whose jurisdiction has no configuration file stops the whole check, and the error names the jurisdiction. If that employee were left out, `no findings` could describe someone nobody had judged. A rota with no shifts is the exception. It has nothing to judge, so no configuration is loaded for it.
 
+**52.** A weekly rest option is rejected on loading unless its `period_days` is a multiple of 7. The rule judges whole weeks, so a period of 10 days would load and then mean nothing.
+
 ## Rules
 
 **3.** Domain models are immutable and reject unknown fields. A validated rota stays valid, and a misspelt key fails instead of silently taking a default.
@@ -83,6 +85,22 @@ The numbers follow the order in which the decisions were made, so they jump arou
 **42.** Time off between two shifts on the same business date counts as a break. Without this, a split shift with an hour off in the middle would be reported as having none. The harness is an answer key, so a false violation costs more than a missed one.
 
 **43.** A young worker whose breaks are long enough only when added together gets NEEDS_REVIEW, although every entry behind the finding is IN_FORCE. Regulation 12(4) asks for a consecutive break "if possible". `build_finding` takes `in_doubt` for this, because severity otherwise follows only the status of the entries. That a young worker's break may be split is written in the rule, so a country that forbids it would need a new configuration field.
+
+**53.** Weekly rest is judged per employee and Monday week, for each week in which they start a shift. Daily rest looks at the 24 hours from every shift start (30), because regulation 10 does not say when its period begins. Regulation 11(6) does say, so I did not use a rolling window here.
+
+**54.** A rest counts in full for every week it overlaps. Cutting it at Sunday midnight is closer to the letter of regulation 11, but a young worker who is off every Sunday and Monday would then fall short of 48 hours every week (A17). A false violation costs more than a missed one (42).
+
+**55.** A two-week option is met if the week meets it with either neighbour. Fixing one pairing would report rotas that are lawful under the other (A18). Two rests have to be two separate stretches, so 40 hours off once is not two rests of 24.
+
+**56.** A week is a VIOLATION only if it fails the most lenient reading, with the hours as configured and all time outside the rota free. An adult who has 24 hours but not 35 gets NEEDS_REVIEW. Reporting that as a VIOLATION would ignore the reasons for which regulation 11(7) lets weekly and daily rest overlap (A19).
+
+**57.** A week that passes only because of time outside the rota is NEEDS_REVIEW. When I treated that time as simply free, seven shifts from Monday to Sunday gave no finding, and an adult's rota needed about three weeks of shifts to get one. Counting it as work would report a VIOLATION although the next week may hold 48 hours of rest. The cost is that removing a shift can add a NEEDS_REVIEW, because the rota may then cover fewer weeks. It does not add a VIOLATION in Great Britain, which a test checks on random rotas.
+
+**58.** The two doubts in 56 and 57 are tested one at a time. A one-week rota from Monday to Saturday, 09:00 to 17:00, shows 31 hours of rest at its end. That is enough for 24 and short of 35, so testing both together would mark an ordinary week for review.
+
+**59.** That an adult's weekly rest may come on top of daily rest is written in the rule, like the split break in 43. A country with another arrangement would need a new configuration field.
+
+**60.** The open time before a first shift or after a last one counts as one rest, however long it is. In Great Britain this changes nothing, because one long rest meets the 48 hour option. A country that offers only two rests of 24 hours could get a VIOLATION at the edge of a rota, so this has to be settled before one is added.
 
 ## Tooling and layout
 
