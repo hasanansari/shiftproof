@@ -1,5 +1,5 @@
-from collections.abc import Iterable
-from datetime import datetime, timedelta
+from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime, timedelta
 from operator import attrgetter
 
 from shiftproof.model import FrozenModel, Instant, Shift
@@ -8,6 +8,14 @@ from shiftproof.model import FrozenModel, Instant, Shift
 class Interval(FrozenModel):
     start: Instant
     end: Instant
+
+    def length(self) -> timedelta:
+        return self.end - self.start
+
+
+# These stand for "no limit" and lie outside any rota.
+_BEGINNING = datetime.min.replace(tzinfo=UTC)
+_END = datetime.max.replace(tzinfo=UTC)
 
 
 def working_interval(shift: Shift) -> Interval:
@@ -38,3 +46,19 @@ def longest_free_stretch(window: Interval, busy: Iterable[Interval]) -> timedelt
         longest = max(longest, interval.start - free_from)
         free_from = max(free_from, interval.end)
     return max(longest, window.end - free_from)
+
+
+def free_stretches(ordered: Sequence[Shift]) -> list[Interval]:
+    """The free time around shifts given in order of start, none of it clipped.
+
+    The first stretch has no beginning and the last has no end.
+    """
+    starts = [_BEGINNING, *(shift.end for shift in ordered)]
+    ends = [*(shift.start for shift in ordered), _END]
+    pairs = zip(starts, ends, strict=True)
+    return [Interval(start=start, end=end) for start, end in pairs]
+
+
+def overlap(first: Interval, second: Interval) -> bool:
+    """Intervals that only touch do not overlap."""
+    return first.start < second.end and second.start < first.end

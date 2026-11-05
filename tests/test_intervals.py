@@ -6,11 +6,14 @@ import pytest
 from shiftproof.intervals import (
     Interval,
     clip,
+    free_stretches,
     longest_free_stretch,
+    overlap,
     window_from,
     working_interval,
 )
 from shiftproof.model import Shift
+from tests.builders import worked
 
 LONDON = ZoneInfo("Europe/London")
 EIGHT_HOURS = timedelta(hours=8)
@@ -102,3 +105,35 @@ def test_rest_over_a_clock_change_is_real_hours(
     early = Interval(start=start, end=start + EIGHT_HOURS)
     window = window_from(late.start, timedelta(hours=24))
     assert longest_free_stretch(window, [late, early]) == timedelta(hours=real_hours)
+
+
+def test_free_stretches_are_whole_and_open_at_both_ends() -> None:
+    first, second = worked(
+        ("2026-11-02T09:00", "2026-11-02T17:00"),
+        ("2026-11-05T09:00", "2026-11-05T17:00"),
+    )
+    before, between, after = free_stretches([first, second])
+    assert before.end == first.start
+    assert between == Interval(start=first.end, end=second.start)
+    assert after.start == second.end
+    assert min(before.length(), after.length()) > timedelta(days=365)
+
+
+def test_without_shifts_all_time_is_one_free_stretch() -> None:
+    (stretch,) = free_stretches([])
+    assert overlap(stretch, WINDOW)
+
+
+@pytest.mark.parametrize(
+    ("other", "expected"),
+    [
+        pytest.param(hours(4, 6), False, id="touches the start"),
+        pytest.param(hours(4, 7), True, id="runs into the start"),
+        pytest.param(hours(9, 10), True, id="inside"),
+        pytest.param(hours(17, 20), True, id="runs past the end"),
+        pytest.param(hours(18, 20), False, id="touches the end"),
+    ],
+)
+def test_overlap_needs_shared_time(other: Interval, expected: bool) -> None:
+    assert overlap(WINDOW, other) is expected
+    assert overlap(other, WINDOW) is expected
