@@ -14,6 +14,7 @@ EXPECTED = {
     "clean": (0, []),
     "close_then_open": (1, ["VIOLATION daily_rest"]),
     "no_break": (1, ["VIOLATION breaks"]),
+    "seven_days_straight": (0, ["NEEDS_REVIEW weekly_rest"]),
     "sixteen_year_old": (0, ["NEEDS_REVIEW daily_rest"]),
 }
 
