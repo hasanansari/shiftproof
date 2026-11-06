@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from typing import NamedTuple
 
 from shiftproof.config.schema import RestOption
-from shiftproof.intervals import Interval, overlap
+from shiftproof.intervals import Interval, contains, overlap
 from shiftproof.weeks import window_of_weeks
 
 DAYS_PER_WEEK = 7
@@ -27,6 +27,20 @@ class Week(NamedTuple):
         window = self.window()
         rests = (stretch for stretch in stretches if overlap(stretch, window))
         return max((rest.length() for rest in rests), default=timedelta())
+
+
+class FreeTime(NamedTuple):
+    open_ended: Sequence[Interval]
+    shown: Sequence[Interval]
+    declared: Interval | None
+
+    def possible_in(self, blocks: Iterable[Interval]) -> Sequence[Interval]:
+        # The dates outside a declared period are unknown, so a week that may be
+        # judged with some of them keeps the open ends.
+        declared = self.declared
+        if declared and all(contains(declared, block) for block in blocks):
+            return self.shown
+        return self.open_ended
 
 
 class Reading(NamedTuple):

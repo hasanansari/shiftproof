@@ -13,7 +13,7 @@ from shiftproof.config.schema import (
     RestOption,
     WeeklyRestParams,
 )
-from shiftproof.model import Employee, Finding, Jurisdiction, Severity, Shift
+from shiftproof.model import Employee, Finding, Jurisdiction, Period, Severity, Shift
 from shiftproof.rules.weekly_rest import WeeklyRest
 from tests import builders
 from tests.builders import (
@@ -48,6 +48,10 @@ def every_day(first: str, last: str, off: Collection[str] = ()) -> tuple[Shift, 
     days = [start + timedelta(days=n) for n in range((end - start).days + 1)]
     spans = [nine_to_five(day) for day in days if day.isoformat() not in off]
     return worked(*spans)
+
+
+def period(first: str, last: str) -> Period:
+    return Period(start=date.fromisoformat(first), end=date.fromisoformat(last))
 
 
 def outcome(monday: str, severity: Severity, rest: str, required: str) -> Outcome:
@@ -337,6 +341,124 @@ def test_weeks_with_only_a_colleagues_shifts_are_shown_as_free(
 
 
 @pytest.mark.parametrize(
+    ("declared", "severity"),
+    [
+        pytest.param(period("2026-11-02", "2026-11-08"), VIOLATION, id="its week"),
+        pytest.param(None, NEEDS_REVIEW, id="no period"),
+    ],
+)
+def test_seven_days_in_a_row_break_the_law_in_a_declared_week(
+    declared: Period | None, severity: Severity
+) -> None:
+    shifts = every_day("2026-11-02", "2026-11-08")
+    findings = check([worker()], shifts, period=declared)
+    assert outcomes(findings) == [outcome("2026-11-02", severity, "16h00m", "24h")]
+
+
+@pytest.mark.parametrize(
+    ("saturday_ends", "expected"),
+    [
+        pytest.param("17:00", [(NEEDS_REVIEW, "31h00m", "35h")], id="31h"),
+        pytest.param("13:01", [(NEEDS_REVIEW, "34h59m", "35h")], id="34h59"),
+        pytest.param("13:00", [], id="35h"),
+    ],
+)
+def test_adult_off_on_the_last_day_of_the_period(
+    saturday_ends: str, expected: list[tuple[Severity, str, str]]
+) -> None:
+    saturday = worked(("2026-11-07T09:00", f"2026-11-07T{saturday_ends}"))
+    shifts = every_day("2026-11-02", "2026-11-06") + saturday
+    findings = check([worker()], shifts, period=period("2026-11-02", "2026-11-08"))
+    assert outcomes(findings) == [outcome("2026-11-02", *each) for each in expected]
+
+
+@pytest.mark.parametrize(
+    ("first", "last", "severities"),
+    [
+        pytest.param(
+            "2026-11-03", "2026-11-15", [NEEDS_REVIEW, VIOLATION], id="at the start"
+        ),
+        pytest.param(
+            "2026-11-02", "2026-11-14", [VIOLATION, NEEDS_REVIEW], id="at the end"
+        ),
+        pytest.param("2026-11-03", "2026-11-07", [NEEDS_REVIEW], id="at both ends"),
+    ],
+)
+def test_week_that_sticks_out_of_the_period_needs_review(
+    first: str, last: str, severities: list[Severity]
+) -> None:
+    findings = check([worker()], every_day(first, last), period=period(first, last))
+    assert [finding.severity for finding in findings] == severities
+
+
+def test_rest_over_sunday_midnight_inside_the_period_counts_for_both_weeks() -> None:
+    shifts = every_day("2026-11-02", "2026-11-15", ["2026-11-08", "2026-11-09"])
+    declared = period("2026-11-02", "2026-11-15")
+    assert check([worker(AGED_17)], shifts, period=declared) == []
+
+
+@pytest.mark.parametrize(
+    ("first", "last", "off", "rest"),
+    [
+        pytest.param("2026-11-09", "2026-11-15", "2026-11-09", "33h00m", id="start"),
+        pytest.param("2026-11-02", "2026-11-08", "2026-11-08", "31h00m", id="end"),
+    ],
+)
+def test_rest_is_cut_at_the_edge_of_the_period(
+    first: str, last: str, off: str, rest: str
+) -> None:
+    shifts = every_day(first, last, [off])
+    findings = check([worker(AGED_17)], shifts, period=period(first, last))
+    assert outcomes(findings) == [outcome(first, VIOLATION, rest, "48h")]
+
+
+@pytest.mark.parametrize(
+    ("employee", "expected"),
+    [
+        pytest.param(FORTNIGHTLY, [], id="fortnightly rest"),
+        pytest.param(
+            worker(),
+            [outcome("2026-11-02", VIOLATION, "16h00m", "24h")],
+            id="weekly rest",
+        ),
+    ],
+)
+def test_week_off_after_seven_days_needs_the_flag(
+    employee: Employee, expected: list[Outcome]
+) -> None:
+    # The last shift ends at Sunday midnight, so the rest is in the second week only.
+    days = [date(2026, 11, day) for day in range(2, 9)]
+    evenings = [(f"{day}T16:00", f"{day + timedelta(days=1)}T00:00") for day in days]
+    declared = period("2026-11-02", "2026-11-15")
+    assert outcomes(check([employee], worked(*evenings), period=declared)) == expected
+
+
+@pytest.mark.parametrize(
+    ("last", "severities"),
+    [
+        pytest.param("2026-11-08", [NEEDS_REVIEW], id="one week"),
+        pytest.param("2026-11-15", [NEEDS_REVIEW] * 2, id="two weeks"),
+        pytest.param(
+            "2026-11-22", [NEEDS_REVIEW, VIOLATION, NEEDS_REVIEW], id="three weeks"
+        ),
+    ],
+)
+def test_fortnight_that_may_reach_outside_the_period_needs_review(
+    last: str, severities: list[Severity]
+) -> None:
+    first = "2026-11-02"
+    findings = check([FORTNIGHTLY], every_day(first, last), period=period(first, last))
+    assert [finding.severity for finding in findings] == severities
+
+
+def test_young_workers_flag_does_not_open_a_declared_week() -> None:
+    first, last = "2026-11-02", "2026-11-08"
+    young = worker(AGED_17, fortnightly_rest=True)
+    findings = check([young], every_day(first, last), period=period(first, last))
+    assert outcomes(findings) == [outcome(first, VIOLATION, "16h00m", "48h")]
+
+
+@pytest.mark.parametrize(
     "employee",
     [
         pytest.param(worker(jurisdiction=Jurisdiction.IE), id="other jurisdiction"),
@@ -437,12 +559,13 @@ def four_busy_weeks(draw: st.DrawFn) -> list[Shift]:
     return shifts
 
 
+def places(findings: Sequence[Finding]) -> set[tuple[str, date]]:
+    return {(finding.employee_id, finding.business_date) for finding in findings}
+
+
 def violations(shifts: Sequence[Shift]) -> set[tuple[str, date]]:
-    return {
-        (finding.employee_id, finding.business_date)
-        for finding in check(EVERYONE, shifts)
-        if finding.severity is VIOLATION
-    }
+    findings = check(EVERYONE, shifts)
+    return places([each for each in findings if each.severity is VIOLATION])
 
 
 @given(shifts=four_busy_weeks(), data=st.data())
@@ -452,6 +575,22 @@ def test_removing_a_shift_never_adds_a_violation(
     # A NEEDS_REVIEW can appear, because the rota may then cover fewer weeks.
     index = data.draw(st.integers(0, len(shifts) - 1))
     assert violations(shifts[:index] + shifts[index + 1 :]) <= violations(shifts)
+
+
+@given(
+    shifts=four_busy_weeks(),
+    start=st.dates(date(2026, 10, 25), date(2026, 11, 1)),
+    end=st.dates(date(2026, 11, 28), date(2026, 12, 6)),
+    data=st.data(),
+)
+def test_removing_a_shift_from_a_declared_period_never_adds_a_finding(
+    shifts: list[Shift], start: date, end: date, data: st.DataObject
+) -> None:
+    index = data.draw(st.integers(0, len(shifts) - 1))
+    fewer = shifts[:index] + shifts[index + 1 :]
+    declared = Period(start=start, end=end)
+    before = places(check(EVERYONE, shifts, period=declared))
+    assert places(check(EVERYONE, fewer, period=declared)) <= before
 
 
 @given(shifts=four_busy_weeks())

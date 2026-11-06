@@ -6,6 +6,7 @@ import pytest
 from shiftproof.intervals import (
     Interval,
     clip,
+    contains,
     free_stretches,
     longest_free_stretch,
     overlap,
@@ -122,6 +123,19 @@ def test_free_stretches_are_whole_and_open_at_both_ends() -> None:
 def test_without_shifts_all_time_is_one_free_stretch() -> None:
     (stretch,) = free_stretches([])
     assert overlap(stretch, WINDOW)
+
+
+@pytest.mark.parametrize(
+    ("inner", "expected"),
+    [
+        pytest.param(WINDOW, True, id="the same interval"),
+        pytest.param(hours(9, 10), True, id="inside"),
+        pytest.param(hours(5, 10), False, id="starts earlier"),
+        pytest.param(hours(9, 19), False, id="ends later"),
+    ],
+)
+def test_contained_interval_may_share_an_edge(inner: Interval, expected: bool) -> None:
+    assert contains(WINDOW, inner) is expected
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,4 @@
-"""The reading of the law is in ASSUMPTIONS.md, A8 to A10 and A16 to A20."""
+"""The reading of the law is in ASSUMPTIONS.md, A8 to A10 and A16 to A21."""
 
 from collections.abc import Iterator, Sequence
 from operator import attrgetter
@@ -10,6 +10,7 @@ from shiftproof.intervals import Interval, clip, free_stretches
 from shiftproof.model import Employee, Finding, Rota
 from shiftproof.rest_readings import (
     DAYS_PER_WEEK,
+    FreeTime,
     Reading,
     Week,
     first_failed,
@@ -25,7 +26,7 @@ from shiftproof.rules.support import (
     requirement_for,
 )
 from shiftproof.selection import employees_in, shifts_by_start, shifts_by_week
-from shiftproof.weeks import monday_of, window_of_weeks
+from shiftproof.weeks import monday_of, window_of_period, window_of_weeks
 
 RULE_ID = "weekly_rest"
 NOTHING_ADDED = Requirement(0, ())
@@ -38,16 +39,20 @@ class _RestTerms(NamedTuple):
     def hours_per_week(self) -> int:
         return min(self.options, key=attrgetter("period_days")).rest_hours
 
+    def longest_period_in_weeks(self) -> int:
+        return max(option.period_days for option in self.options) // DAYS_PER_WEEK
+
 
 class _WorkingWeek(NamedTuple):
     week: Week
     requirement: Requirement[_RestTerms]
-    free: Sequence[Interval]
-    shown: Sequence[Interval]
+    free: FreeTime
 
     def failed_reading(self) -> Reading | None:
         terms = self.requirement.value
-        readings = readings_of(self.free, self.shown, terms.daily_rest_hours.value)
+        blocks = self.week.blocks_of(terms.longest_period_in_weeks())
+        possible = self.free.possible_in(blocks)
+        readings = readings_of(possible, self.free.shown, terms.daily_rest_hours.value)
         return first_failed(self.week, terms.options, readings)
 
 
@@ -73,11 +78,19 @@ def _terms_by_age(employee: Employee, config: ResolvedConfig) -> EntryByAge[_Res
     )
 
 
-def _covered_weeks(rota: Rota) -> Interval:
+def _weeks_with_shifts(rota: Rota) -> Interval:
     dates = [rota.business_date(shift) for shift in rota.shifts]
     first, last = monday_of(min(dates)), monday_of(max(dates))
     weeks = (last - first).days // DAYS_PER_WEEK + 1
     return window_of_weeks(first, rota.timezone, weeks)
+
+
+def _free_time(rota: Rota, employee: Employee) -> FreeTime:
+    declared = window_of_period(rota.period, rota.timezone) if rota.period else None
+    covered = declared or _weeks_with_shifts(rota)
+    stretches = free_stretches(shifts_by_start(rota, employee))
+    shown = [clip(stretch, covered) for stretch in stretches]
+    return FreeTime(stretches, shown, declared)
 
 
 def _judged_weeks(
@@ -86,21 +99,18 @@ def _judged_weeks(
     weeks = shifts_by_week(rota, employee)
     if not weeks:
         return
-    free = free_stretches(shifts_by_start(rota, employee))
-    covered = _covered_weeks(rota)
-    shown = [clip(stretch, covered) for stretch in free]
+    free = _free_time(rota, employee)
     terms = _terms_by_age(employee, config)
     for monday, shifts in weeks.items():
         on_date = rota.business_date(shifts[0])
         requirement = requirement_for(employee, on_date, config, terms)
         if requirement is not None:
-            week = Week(monday, rota.timezone)
-            yield _WorkingWeek(week, requirement, free, shown)
+            yield _WorkingWeek(Week(monday, rota.timezone), requirement, free)
 
 
 def _describe(working: _WorkingWeek, reading: Reading) -> str:
     hours = working.requirement.value.hours_per_week() + reading.added_hours
-    longest = in_hours_and_minutes(working.week.longest_rest(working.shown))
+    longest = in_hours_and_minutes(working.week.longest_rest(working.free.shown))
     monday = working.week.monday
     return f"longest rest in the week of {monday} is {longest}, {hours}h required"
 

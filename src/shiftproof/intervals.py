@@ -59,6 +59,10 @@ def free_stretches(ordered: Sequence[Shift]) -> list[Interval]:
     return [Interval(start=start, end=end) for start, end in pairs]
 
 
+def contains(outer: Interval, inner: Interval) -> bool:
+    return outer.start <= inner.start and inner.end <= outer.end
+
+
 def overlap(first: Interval, second: Interval) -> bool:
     """Intervals that only touch do not overlap."""
     return first.start < second.end and second.start < first.end

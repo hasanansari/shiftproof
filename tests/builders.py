@@ -7,7 +7,7 @@ from hypothesis import strategies as st
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.resolve import ResolvedConfig
 from shiftproof.config.schema import ParameterStatus
-from shiftproof.model import Employee, Finding, Jurisdiction, Rota, Shift
+from shiftproof.model import Employee, Finding, Jurisdiction, Period, Rota, Shift
 from shiftproof.rules.registry import Rule
 
 LONDON = ZoneInfo("Europe/London")
@@ -61,8 +61,11 @@ def check(
     employees: Sequence[Employee],
     shifts: Sequence[Shift],
     config: ResolvedConfig = GB,
+    period: Period | None = None,
 ) -> list[Finding]:
-    rota = Rota(id="r1", employees=tuple(employees), shifts=tuple(shifts))
+    rota = Rota(
+        id="r1", period=period, employees=tuple(employees), shifts=tuple(shifts)
+    )
     return rule.check(rota, config)
 
 
