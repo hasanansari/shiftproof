@@ -1,8 +1,9 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
-from shiftproof.weeks import monday_of, window_of_weeks
+from shiftproof.model import Period
+from shiftproof.weeks import monday_of, window_of_period, window_of_weeks
 
 
 @pytest.mark.parametrize(
@@ -35,3 +36,17 @@ def test_window_starts_at_midnight_in_the_given_time_zone() -> None:
     window = window_of_weeks(date(2026, 11, 2), "Asia/Tokyo")
     assert window.start == datetime(2026, 11, 1, 15, tzinfo=UTC)
     assert window.end == datetime(2026, 11, 8, 15, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "hours"),
+    [
+        pytest.param(date(2026, 11, 4), date(2026, 11, 4), 24, id="one day"),
+        pytest.param(date(2026, 11, 4), date(2026, 11, 6), 72, id="three days"),
+        pytest.param(date(2026, 3, 29), date(2026, 3, 29), 23, id="clocks go forward"),
+    ],
+)
+def test_period_includes_its_last_day(start: date, end: date, hours: int) -> None:
+    window = window_of_period(Period(start=start, end=end), "Europe/London")
+    assert window.start == datetime.combine(start, time(), tzinfo=UTC)
+    assert window.end - window.start == timedelta(hours=hours)

@@ -1,9 +1,10 @@
-"""Weeks run from local midnight on one Monday to local midnight on the next."""
+"""Weeks and periods run from local midnight to local midnight, in real time."""
 
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from shiftproof.intervals import Interval
+from shiftproof.model import Period
 
 
 def monday_of(day: date) -> date:
@@ -17,3 +18,10 @@ def _midnight(day: date, timezone: str) -> datetime:
 def window_of_weeks(monday: date, timezone: str, weeks: int = 1) -> Interval:
     end = monday + timedelta(weeks=weeks)
     return Interval(start=_midnight(monday, timezone), end=_midnight(end, timezone))
+
+
+def window_of_period(period: Period, timezone: str) -> Interval:
+    after = period.end + timedelta(days=1)
+    return Interval(
+        start=_midnight(period.start, timezone), end=_midnight(after, timezone)
+    )
