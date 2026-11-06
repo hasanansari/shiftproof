@@ -4,7 +4,7 @@
   "findings": [
     {
       "rule_id": "weekly_rest",
-      "severity": "NEEDS_REVIEW",
+      "severity": "VIOLATION",
       "employee_id": "e1",
       "business_date": "2026-11-02",
       "span_start": "2026-11-02T00:00:00Z",

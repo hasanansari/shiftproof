@@ -1,6 +1,7 @@
 {
   "id": "seven_days_straight",
   "timezone": "Europe/London",
+  "period": {"start": "2026-11-02", "end": "2026-11-08"},
   "employees": [
     {"id": "e1", "date_of_birth": "1990-01-01", "jurisdiction": "GB"}
   ],

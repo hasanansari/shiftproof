@@ -1,2 +1,2 @@
-NEEDS_REVIEW e1 2026-11-02 weekly_rest: longest rest in the week of 2026-11-02 is 16h00m, 24h required [Working Time Regulations 1998, reg. 11]
-0 violations, 1 needs review
+VIOLATION e1 2026-11-02 weekly_rest: longest rest in the week of 2026-11-02 is 16h00m, 24h required [Working Time Regulations 1998, reg. 11]
+1 violation, 0 need review
