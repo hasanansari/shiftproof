@@ -22,6 +22,8 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **37.** The upper age limit for young workers and the minimum working age used to be a single entry, which was UNVERIFIED as a whole. They are now separate. The Regulations state 18, so that entry is IN_FORCE. The age of 16 only approximates the end of compulsory school age, so that one stays UNVERIFIED.
 
+**62.** A shift that starts outside the period its rota declares makes the rota invalid, and `check` exits 2. The rota contradicts itself, and the code cannot tell whether the shift or the period is wrong. A finding would not fit, because it has to cite a law and none is broken. Only the start counts, so a night shift on the last day may run past midnight.
+
 ## Configuration
 
 **11.** Jurisdiction configuration is a read-only mapping for now, and its schema will be designed with the first rules. Superseded by 26.
@@ -92,15 +94,23 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **55.** A two-week option is met if the week meets it with either neighbour. Fixing one pairing would report rotas that are lawful under the other (A18). Two rests have to be two separate stretches, so 40 hours off once is not two rests of 24.
 
-**56.** A week is a VIOLATION only if it fails the most lenient reading, with the hours as configured and all time outside the rota free. An adult who has 24 hours but not 35 gets NEEDS_REVIEW. Reporting that as a VIOLATION would ignore the reasons for which regulation 11(7) lets weekly and daily rest overlap (A19).
+**56.** A week is a VIOLATION only if it fails the most lenient reading, with the hours as configured and all time outside the rota free. An adult who has 24 hours but not 35 gets NEEDS_REVIEW. Reporting that as a VIOLATION would ignore the reasons for which regulation 11(7) lets weekly and daily rest overlap (A19). Superseded by 61 where it counts time outside a declared period as free.
 
-**57.** A week that passes only because of time outside the rota is NEEDS_REVIEW. When I treated that time as simply free, seven shifts from Monday to Sunday gave no finding, and an adult's rota needed about three weeks of shifts to get one. Counting it as work would report a VIOLATION although the next week may hold 48 hours of rest. The cost is that removing a shift can add a NEEDS_REVIEW, because the rota may then cover fewer weeks. It does not add a VIOLATION in Great Britain, which a test checks on random rotas.
+**57.** A week that passes only because of time outside the rota is NEEDS_REVIEW. When I treated that time as simply free, seven shifts from Monday to Sunday gave no finding, and an adult's rota needed about three weeks of shifts to get one. Counting it as work would report a VIOLATION although the next week may hold 48 hours of rest. The cost is that removing a shift can add a NEEDS_REVIEW, because the rota may then cover fewer weeks. It does not add a VIOLATION in Great Britain, which a test checks on random rotas. Superseded by 61 and 64 for a rota that declares a period.
 
-**58.** The two doubts in 56 and 57 are tested one at a time. A one-week rota from Monday to Saturday, 09:00 to 17:00, shows 31 hours of rest at its end. That is enough for 24 and short of 35, so testing both together would mark an ordinary week for review.
+**58.** The two doubts in 56 and 57 are tested one at a time. A one-week rota from Monday to Saturday, 09:00 to 17:00, shows 31 hours of rest at its end. That is enough for 24 and short of 35, so testing both together would mark an ordinary week for review. Superseded by 61 for a week inside a declared period, where these 31 hours are marked for review.
 
 **59.** That an adult's weekly rest may come on top of daily rest is written in the rule, like the split break in 43. A country with another arrangement would need a new configuration field.
 
 **60.** The open time before a first shift or after a last one counts as one rest, however long it is. In Great Britain this changes nothing, because one long rest meets the 48 hour option. A country that offers only two rests of 24 hours could get a VIOLATION at the edge of a rota, so this has to be settled before one is added.
+
+**61.** A week inside a declared period is judged only on the time the period shows. Until a rota could say which dates it covers, seven days in a row in a one-week rota was a NEEDS_REVIEW and `check` exited 0, which is too weak for an answer key. The cost is at the edges, where a rest is cut (A21). A 17-year-old who is off every Sunday and Monday has 64 hours of rest each time, but a one-week period cuts that to 33 and gives a VIOLATION. With a two-week period both weeks pass. Removing a shift from a rota with a period adds no finding, unless it changes the age at which a week is judged. A test checks this on random rotas, with workers whose age group stays the same.
+
+**63.** The options over two weeks apply only to an employee with `fortnightly_rest`. Regulation 11(2) leaves that choice to the employer, and trying both arrangements for everyone let seven days in a row pass whenever a week next to them had 48 hours off. The cost is a false VIOLATION when an employer made the choice and the rota does not say so, which is the more expensive mistake (42).
+
+**64.** A week that sticks out of the period is judged as in 57, with the declared dates in place of the weeks that the rule would infer. Closing it as well would report a VIOLATION for a period that starts on a Wednesday, although the worker may have been off on Monday and Tuesday. Skipping the week would hide it, and nothing in the output would say so.
+
+**65.** With `fortnightly_rest`, a week is closed only if both fortnights it can belong to lie inside the period. An adult who works 09:00 to 17:00 every day therefore gets a NEEDS_REVIEW for each week of a two-week period, and the first VIOLATION comes in the middle of a three-week one. Judging the week alone would ignore 48 hours of rest that the employer may have given in the week before. The cost is that the open time also hides the doubt about the 11 hours. In a one-week period, an adult with 31 hours of rest gets no finding with the flag and a NEEDS_REVIEW without it.
 
 ## Tooling and layout
 
