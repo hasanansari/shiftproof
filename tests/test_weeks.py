@@ -50,3 +50,10 @@ def test_period_includes_its_last_day(start: date, end: date, hours: int) -> Non
     window = window_of_period(Period(start=start, end=end), "Europe/London")
     assert window.start == datetime.combine(start, time(), tzinfo=UTC)
     assert window.end - window.start == timedelta(hours=hours)
+
+
+def test_period_starts_at_local_midnight() -> None:
+    summer_day = Period(start=date(2026, 7, 1), end=date(2026, 7, 1))
+    window = window_of_period(summer_day, "Europe/London")
+    assert window.start == datetime(2026, 6, 30, 23, tzinfo=UTC)
+    assert window.end == datetime(2026, 7, 1, 23, tzinfo=UTC)
