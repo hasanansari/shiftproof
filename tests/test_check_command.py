@@ -19,13 +19,19 @@ SHIFT = {
 ENDS_FIRST = SHIFT | {"end": "2026-11-02T08:00:00Z"}
 NO_OFFSET = SHIFT | {"start": "2026-11-02T09:00:00"}
 IN_1990 = SHIFT | {"start": "1990-11-02T09:00:00Z", "end": "1990-11-02T10:00:00Z"}
+IN_YEAR_1 = SHIFT | {
+    "start": "0001-01-01T00:30:00+01:00",
+    "end": "0001-01-01T09:00:00Z",
+}
 IN_9999 = SHIFT | {"start": "9999-12-31T09:00:00Z", "end": "9999-12-31T10:00:00Z"}
 
 
 def document(
-    *shifts: dict[str, str], employees: Sequence[dict[str, str]] = (ADULT,)
+    *shifts: dict[str, str],
+    employees: Sequence[dict[str, str]] = (ADULT,),
+    period: dict[str, str] | None = None,
 ) -> bytes:
-    rota = {"id": "r1", "employees": employees, "shifts": shifts}
+    rota = {"id": "r1", "period": period, "employees": employees, "shifts": shifts}
     return json.dumps(rota).encode()
 
 
@@ -79,6 +85,22 @@ def assert_refused(result: Result, message: str) -> None:
             id="before the first parameters",
         ),
         pytest.param(document(IN_9999), "date value out of range", id="year 9999"),
+        pytest.param(
+            document(SHIFT, period={"start": "2026-11-03", "end": "2026-11-09"}),
+            "shift of employee 'e1' starting 2026-11-02T09:00:00+00:00 "
+            "is outside the period 2026-11-03 to 2026-11-09",
+            id="shift outside the period",
+        ),
+        pytest.param(
+            document(SHIFT, period={"start": "2026-11-09", "end": "2026-11-02"}),
+            "period: end must not be before start",
+            id="period that ends first",
+        ),
+        pytest.param(
+            document(IN_YEAR_1, period={"start": "0001-01-01", "end": "0001-01-07"}),
+            "date value out of range",
+            id="year 1 with a period",
+        ),
     ],
 )
 def test_rota_that_cannot_be_judged(

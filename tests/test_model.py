@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -6,7 +7,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from shiftproof.model import Employee, Jurisdiction, Rota, Shift
+from shiftproof.model import Employee, Jurisdiction, Period, Rota, Shift
 
 LONDON = ZoneInfo("Europe/London")
 
@@ -33,6 +34,7 @@ def rota(*shifts: Shift, employees: tuple[Employee, ...] = (employee(),)) -> Rot
 
 def test_defaults() -> None:
     assert rota().timezone == "Europe/London"
+    assert rota().period is None
     assert employee().opted_out_of_48h_limit is False
     day = shift("2026-03-02T09:00+00:00", "2026-03-02T17:00+00:00")
     assert day.unpaid_break_minutes == 0
@@ -197,3 +199,66 @@ def test_shift_in_any_zone_survives_round_trip(start: datetime, minutes: int) ->
     assert restored.model_dump_json() == original.model_dump_json()
     assert original.end - original.start == timedelta(minutes=minutes)
     assert restored.end - restored.start == timedelta(minutes=minutes)
+
+
+FIRST_WEEK_OF_JUNE = Period(start=date(2026, 6, 1), end=date(2026, 6, 7))
+
+
+def rota_in_june(start: str, end: str) -> Rota:
+    return Rota(
+        id="r1",
+        period=FIRST_WEEK_OF_JUNE,
+        employees=(employee(),),
+        shifts=(shift(start, end),),
+    )
+
+
+def test_period_may_be_a_single_day() -> None:
+    day = date(2026, 6, 1)
+    assert Period(start=day, end=day).includes(day)
+
+
+def test_period_must_not_end_before_it_starts() -> None:
+    with pytest.raises(ValidationError, match="end must not be before start"):
+        Period(start=date(2026, 6, 2), end=date(2026, 6, 1))
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        pytest.param(
+            "2026-06-01T00:00+01:00", "2026-06-01T08:00+01:00", id="first minute"
+        ),
+        pytest.param(
+            "2026-05-31T23:00+00:00", "2026-06-01T07:00+00:00", id="first minute in UTC"
+        ),
+        pytest.param("2026-06-07T09:00+01:00", "2026-06-07T17:00+01:00", id="last day"),
+        pytest.param(
+            "2026-06-07T22:00+01:00",
+            "2026-06-08T06:00+01:00",
+            id="past the last midnight",
+        ),
+    ],
+)
+def test_shift_may_start_on_any_day_of_the_period(start: str, end: str) -> None:
+    assert rota_in_june(start, end).period == FIRST_WEEK_OF_JUNE
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        pytest.param(
+            "2026-05-31T23:59+01:00", "2026-06-01T08:00+01:00", id="a minute early"
+        ),
+        pytest.param(
+            "2026-06-08T00:00+01:00", "2026-06-08T08:00+01:00", id="a minute late"
+        ),
+    ],
+)
+def test_shift_outside_the_period_is_rejected(start: str, end: str) -> None:
+    message = (
+        f"shift of employee 'e1' starting {start.replace('+', ':00+')} "
+        "is outside the period 2026-06-01 to 2026-06-07"
+    )
+    with pytest.raises(ValidationError, match=re.escape(message)):
+        rota_in_june(start, end)

@@ -86,6 +86,9 @@ def _read_rota(path: Path) -> Rota:
         _refuse(f"cannot read {path}: {error.strerror}")
     except ValidationError as error:
         _refuse(describe_invalid(error))
+    except OverflowError as error:
+        # Checking the period turns shift times into local dates, as judging does.
+        _refuse(str(error))
 
 
 def _judge(rota: Rota, as_of: datetime | None) -> CheckResult:

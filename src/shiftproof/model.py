@@ -69,6 +69,22 @@ class Shift(FrozenModel):
         return self
 
 
+class Period(FrozenModel):
+    """Both dates are included, and are local dates in the time zone of the rota."""
+
+    start: date
+    end: date
+
+    @model_validator(mode="after")
+    def _require_end_not_before_start(self) -> Self:
+        if self.end < self.start:
+            raise ValueError("end must not be before start")
+        return self
+
+    def includes(self, day: date) -> bool:
+        return self.start <= day <= self.end
+
+
 def _repeated(values: Iterable[str]) -> list[str]:
     return sorted(value for value, count in Counter(values).items() if count > 1)
 
@@ -102,6 +118,7 @@ def _reject_overlapping_shifts(shifts: Iterable[Shift]) -> None:
 class Rota(FrozenModel):
     id: str
     timezone: str = "Europe/London"
+    period: Period | None = None
     employees: tuple[Employee, ...]
     shifts: tuple[Shift, ...]
 
@@ -119,6 +136,21 @@ class Rota(FrozenModel):
         _reject_unknown_employees(self.shifts, self.employees)
         _reject_overlapping_shifts(self.shifts)
         return self
+
+    @model_validator(mode="after")
+    def _require_shifts_to_start_in_period(self) -> Self:
+        if self.period is not None:
+            self._reject_shifts_outside(self.period)
+        return self
+
+    def _reject_shifts_outside(self, period: Period) -> None:
+        for shift in self.shifts:
+            if not period.includes(self.business_date(shift)):
+                raise ValueError(
+                    f"shift of employee {shift.employee_id!r} "
+                    f"starting {shift.start.isoformat()} "
+                    f"is outside the period {period.start} to {period.end}"
+                )
 
     def business_date(self, shift: Shift) -> date:
         """A shift that runs past midnight belongs entirely to the day it began."""
