@@ -52,7 +52,7 @@ Jurisdiction: all. Affects: daily_rest, weekly_rest.
 
 ## A9. Work outside the rota is unknown
 
-The rota is the only record of work. Rest before an employee's first shift in it is therefore unknown and not judged, and time after their last shift counts as free. Regulation 12(5) adds up a young worker's hours across employers, and hours worked for anyone else are unknown here too. Weekly rest marks a week for review when it depends on time outside the rota (A20).
+The rota is the only record of work. Rest before an employee's first shift in it is therefore unknown and not judged, and time after their last shift counts as free. Regulation 12(5) adds up a young worker's hours across employers, and hours worked for anyone else are unknown here too. Weekly rest marks a week for review when it depends on time outside the rota (A20). A rota can settle part of this by declaring a period (A21).
 
 Jurisdiction: all. Affects: daily_rest, breaks, weekly_rest.
 
@@ -102,13 +102,15 @@ Jurisdiction: all. Affects: weekly_rest.
 
 ## A17. A rest across Sunday midnight counts for both weeks
 
-Regulation 11 asks for rest in each seven-day period, and read literally that would cut a rest in two at Sunday midnight. The rule measures the whole stretch and counts it for every week it overlaps, even by a minute. Someone who is off from Saturday 17:00 to Tuesday 09:00 has 64 hours of rest in both weeks. Cut at midnight it would be 31 hours and 33 hours, and a young worker would fall short in each.
+Regulation 11 asks for rest in each seven-day period, and read literally that would cut a rest in two at Sunday midnight. The rule measures the whole stretch and counts it for every week it overlaps, even by a minute. Someone who is off from Saturday 17:00 to Tuesday 09:00 has 64 hours of rest in both weeks. Cut at midnight it would be 31 hours and 33 hours, and a young worker would fall short in each. Only the edge of a declared period cuts a rest (A21).
 
 Jurisdiction: all. Affects: weekly_rest.
 
 ## A18. The start of a fortnight is unknown
 
-Regulation 11(2) lets an employer give an adult two rests of 24 hours, or one of 48, in each 14-day period. A rota does not show whether the employer chose this, or which weeks pair up, which depends on when the employment began (11(5)). A week passes if it meets one of these options together with the week before or with the week after.
+Regulation 11(2) lets an employer give an adult two rests of 24 hours, or one of 48, in each 14-day period. The rule uses these options only for an employee whose entry in the rota sets `fortnightly_rest`. Without it, the employer is taken not to have chosen them. The flag changes nothing for a young worker, who has no such option.
+
+Even with the flag, a rota does not show which weeks pair up, which depends on when the employment began (11(5)). A week passes if it meets one of these options together with the week before or with the week after.
 
 Jurisdiction: all. Affects: weekly_rest.
 
@@ -120,6 +122,20 @@ Jurisdiction: all. Affects: weekly_rest.
 
 ## A20. Time outside the rota
 
-The rota is taken to cover whole Monday weeks, from the week of its first shift to the week of its last, for everyone on it. A week that passes only because of free time outside them is marked NEEDS_REVIEW. An adult who works seven days in a one-week rota is an example, because the employer may give 48 hours in the week before or after. A VIOLATION for an adult therefore takes about three weeks of shifts.
+This applies to a rota that does not declare a period. It is taken to cover whole Monday weeks, from the week of its first shift to the week of its last, for everyone on it. A week that passes only because of free time outside them is marked NEEDS_REVIEW. An adult who works 09:00 to 17:00 on all seven days of a one-week rota is an example, because the rest that starts on Sunday afternoon may go on into Monday.
+
+A VIOLATION therefore usually takes shifts in the weeks before and after as well. In a rota that declares a period, one complete week is enough (A21).
+
+Jurisdiction: all. Affects: weekly_rest.
+
+## A21. What a declared period means
+
+A rota can declare a period, with a first and a last date that both belong to it. The rota is taken to be complete between them for everyone on it, so a day without a shift is a day off. A shift that starts on a business date outside the period makes the rota invalid, and no rule runs.
+
+For a week that lies wholly inside the period, only rest inside the period counts. A free stretch is cut at the period's edges, even if the worker is also off on the day after. Someone who works 09:00 to 17:00 from Monday to Saturday in a one-week period has 31 hours of rest. For an adult that is enough for 24 and short of 35, so the week is marked NEEDS_REVIEW (A19). For a 17-year-old, who needs 48, it is a VIOLATION.
+
+A week that sticks out of the period is doubtful, because its other days are unknown and may be free. It is marked NEEDS_REVIEW if the period does not show enough rest. A VIOLATION is possible only when a shift that starts inside the period lasts until the end of that week, which leaves nothing unknown after it.
+
+An employee with fortnightly rest has the same doubt about a fortnight that sticks out (A18). For them, a week can be a VIOLATION only if the weeks before and after it are inside the period too.
 
 Jurisdiction: all. Affects: weekly_rest.
