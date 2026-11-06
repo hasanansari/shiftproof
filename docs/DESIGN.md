@@ -24,11 +24,19 @@ A rule takes a rota and a jurisdiction's configuration and returns findings, and
 
 The breaks rule adds up an employee's working time for a day and compares their longest single break with what that much work requires. An adult who works 09:00 to 16:30 with no break gets a VIOLATION that says `7h30m of working time, longest break 0m, 20m required`.
 
-The weekly rest rule judges each Monday week in which someone starts a shift. An adult needs 24 hours of rest in the week, or 48 hours over two weeks in one or two parts, and a young worker needs 48 hours in the week. A rest is measured whole even if it runs past Sunday midnight, and a two-week option can be met with the week before or the week after.
+The weekly rest rule judges each Monday week in which someone starts a shift. An adult needs 24 hours of rest in the week and a young worker needs 48. A rest is measured whole even if it runs past Sunday midnight. An employer may also choose to give an adult 48 hours over two weeks, in one or two parts. The rota has to say so, and the week can then make up the 48 hours with the week before or the week after.
 
-The law and the rota leave two things open, so each week is judged up to three times. The first reading takes the hours as configured and counts all time outside the rota as free. A week that fails it is a VIOLATION, because no reading the rule considers would pass. The second adds daily rest to an adult's hours, which turns 24 into 35, and the third counts only the weeks that the rota covers. A week that fails either of those is a NEEDS_REVIEW, and one that passes all three has no finding. Seven days in a row in a one-week rota fails the third, since the employer may give 48 hours of rest in a week the rota does not show.
+The law and the rota leave two things open, so each week is judged up to three times. The first reading takes the hours as configured and counts unknown time outside the rota as free. A week that fails it is a VIOLATION, because no reading the rule considers would pass. The second adds daily rest to an adult's hours, which turns 24 into 35, and the third counts only the time that the rota covers. A week that fails either of those is a NEEDS_REVIEW, and one that passes all three has no finding. Seven days in a row in a one-week rota fails the third, since the rest that starts on Sunday afternoon may go on into a Monday the rota does not show.
 
 Great Britain comes first. Adding Ireland should take configuration alone, so anything that differs between the two belongs in configuration and stays out of rule code. Breaks are an example. Great Britain sets one threshold for each age group, but the file holds a list, because Irish law sets two. US law is out of scope.
+
+## What a rota can declare
+
+A rota can say which dates it covers, and for each employee whether the employer chose rest over two weeks. Both are optional, and weekly rest is the only rule that reads them.
+
+`period` has a start and an end date, and both belong to it. A shift that starts outside it makes the rota invalid, and `check` exits 2. Between the two dates the rota counts as complete, so a week that lies wholly inside is judged on what the period shows, and none of its time is unknown. `examples/rotas/seven_days_straight.json` declares its one week and gets a VIOLATION. Without the `period` line the same shifts get a NEEDS_REVIEW. A week that is only partly inside the period still has unknown days and is judged as described above ([decision 64](DECISIONS.md)).
+
+`fortnightly_rest` on an employee adds the options over two weeks. In `examples/rotas/fortnight_off.json` an adult works seven evenings until midnight and then has a week off. The first week has no rest longer than 16 hours, so it passes with the flag and is a VIOLATION without it. The flag also adds a doubt, because a rota cannot say which two weeks belong together. A week of such an employee can be a VIOLATION only if the weeks on both sides of it are inside the period as well ([decision 65](DECISIONS.md)).
 
 ## Running the rules
 
