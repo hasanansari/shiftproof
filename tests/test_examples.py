@@ -13,6 +13,7 @@ GOLDEN = ROOT / "tests" / "golden"
 EXPECTED = {
     "clean": (0, []),
     "close_then_open": (1, ["VIOLATION daily_rest"]),
+    "fortnight_off": (0, []),
     "no_break": (1, ["VIOLATION breaks"]),
     "seven_days_straight": (1, ["VIOLATION weekly_rest"]),
     "sixteen_year_old": (0, ["NEEDS_REVIEW daily_rest"]),
@@ -49,6 +50,18 @@ def test_golden_findings_are_the_ones_the_name_promises(example: str) -> None:
     assert [
         f"{finding.severity} {finding.rule_id}" for finding in result.findings
     ] == findings
+
+
+def test_fortnight_off_is_a_violation_without_its_flag(tmp_path: Path) -> None:
+    rota = (ROTAS / "fortnight_off.json").read_text(encoding="utf-8")
+    weekly = tmp_path / "rota.json"
+    weekly.write_text(
+        rota.replace('"fortnightly_rest": true', '"fortnightly_rest": false'),
+        encoding="utf-8",
+    )
+    result = CliRunner().invoke(app, ["check", str(weekly)])
+    assert result.exit_code == 1
+    assert "16h00m, 24h required" in result.stdout
 
 
 def test_readme_shows_the_real_output() -> None:
