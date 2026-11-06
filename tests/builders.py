@@ -46,8 +46,14 @@ def worker(
     born: date = ADULT,
     jurisdiction: Jurisdiction = Jurisdiction.GB,
     employee_id: str = "e1",
+    fortnightly_rest: bool = False,
 ) -> Employee:
-    return Employee(id=employee_id, date_of_birth=born, jurisdiction=jurisdiction)
+    return Employee(
+        id=employee_id,
+        date_of_birth=born,
+        jurisdiction=jurisdiction,
+        fortnightly_rest=fortnightly_rest,
+    )
 
 
 def check(

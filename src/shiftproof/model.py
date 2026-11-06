@@ -46,6 +46,8 @@ class Employee(FrozenModel):
     date_of_birth: date
     jurisdiction: Jurisdiction
     opted_out_of_48h_limit: bool = False
+    # The employer has chosen weekly rest per fortnight, which only adults can have.
+    fortnightly_rest: bool = False
 
 
 class Shift(FrozenModel):

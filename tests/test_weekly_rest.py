@@ -62,11 +62,12 @@ def outcomes(findings: Sequence[Finding]) -> list[Outcome]:
     ]
 
 
-# An adult can take 48 hours in either neighbouring week instead, so a breach only
-# shows in a rota that covers all three weeks.
-THREE_WEEKS = ("2026-11-01", "2026-11-23")
-# A young worker has no such option, so the days on either side of the week are enough.
+# The days on either side of the week are enough to show a breach in it.
 ONE_WEEK = ("2026-11-08", "2026-11-16")
+# With fortnightly rest, 48 hours in either neighbouring week will do instead, so the
+# rota has to cover all three.
+THREE_WEEKS = ("2026-11-01", "2026-11-23")
+FORTNIGHTLY = worker(fortnightly_rest=True)
 
 
 def resting_from_wednesday(
@@ -79,7 +80,7 @@ def resting_from_wednesday(
 
 
 def test_week_without_a_long_rest_is_one_cited_finding() -> None:
-    (finding,) = check([worker()], every_day(*THREE_WEEKS))
+    (finding,) = check([worker()], every_day(*ONE_WEEK))
     assert finding == Finding(
         rule_id="weekly_rest",
         severity=VIOLATION,
@@ -93,44 +94,40 @@ def test_week_without_a_long_rest_is_one_cited_finding() -> None:
 
 
 @pytest.mark.parametrize(
-    ("born", "rota", "until", "expected"),
+    ("born", "until", "expected"),
     [
         pytest.param(
             ADULT,
-            THREE_WEEKS,
             "2026-11-12T16:59",
             [(VIOLATION, "23h59m", "24h")],
             id="adult 23h59",
         ),
         pytest.param(
             ADULT,
-            THREE_WEEKS,
             "2026-11-12T17:00",
             [(NEEDS_REVIEW, "24h00m", "35h")],
             id="adult 24h",
         ),
         pytest.param(
             ADULT,
-            THREE_WEEKS,
             "2026-11-13T03:59",
             [(NEEDS_REVIEW, "34h59m", "35h")],
             id="adult 34h59",
         ),
-        pytest.param(ADULT, THREE_WEEKS, "2026-11-13T04:00", [], id="adult 35h"),
+        pytest.param(ADULT, "2026-11-13T04:00", [], id="adult 35h"),
         pytest.param(
             AGED_17,
-            ONE_WEEK,
             "2026-11-13T16:59",
             [(VIOLATION, "47h59m", "48h")],
             id="young 47h59",
         ),
-        pytest.param(AGED_17, ONE_WEEK, "2026-11-13T17:00", [], id="young 48h"),
+        pytest.param(AGED_17, "2026-11-13T17:00", [], id="young 48h"),
     ],
 )
 def test_length_of_the_rest_decides_the_severity(
-    born: date, rota: Span, until: str, expected: list[tuple[Severity, str, str]]
+    born: date, until: str, expected: list[tuple[Severity, str, str]]
 ) -> None:
-    findings = check([worker(born)], resting_from_wednesday(rota, until))
+    findings = check([worker(born)], resting_from_wednesday(ONE_WEEK, until))
     assert outcomes(findings) == [outcome("2026-11-09", *each) for each in expected]
 
 
@@ -275,14 +272,29 @@ def test_rest_over_a_clock_change_is_real_hours(
 def test_fortnight_options_use_either_neighbouring_week(
     off: list[str], expected: list[Outcome]
 ) -> None:
-    assert outcomes(check([worker()], every_day(*THREE_WEEKS, off))) == expected
+    assert outcomes(check([FORTNIGHTLY], every_day(*THREE_WEEKS, off))) == expected
+
+
+@pytest.mark.parametrize(
+    ("employee", "required"),
+    [
+        pytest.param(worker(), "24h", id="adult without the flag"),
+        pytest.param(worker(AGED_17, fortnightly_rest=True), "48h", id="17 with it"),
+    ],
+)
+def test_only_an_adult_with_the_flag_has_the_fortnight_options(
+    employee: Employee, required: str
+) -> None:
+    two_days_off = every_day(*THREE_WEEKS, ["2026-11-04", "2026-11-05"])
+    middle = outcome("2026-11-09", VIOLATION, "16h00m", required)
+    assert middle in outcomes(check([employee], two_days_off))
 
 
 def test_daily_rest_is_added_to_the_fortnight_options_too() -> None:
     before = every_day("2026-11-01", "2026-11-03")
     after_48_hours = worked(("2026-11-05T17:00", "2026-11-05T20:00"))
     shifts = before + after_48_hours + every_day("2026-11-06", "2026-11-23")
-    assert outcomes(check([worker()], shifts)) == [
+    assert outcomes(check([FORTNIGHTLY], shifts)) == [
         outcome("2026-11-09", NEEDS_REVIEW, "16h00m", "35h")
     ]
 
@@ -403,16 +415,19 @@ def test_figures_come_from_the_configuration(
     # An employee can only belong to a known jurisdiction, so ZZ's figures borrow GB.
     zz = resolve(zz_config, date(2026, 1, 1)).model_copy(update={"jurisdiction": "GB"})
     shifts = resting_from_wednesday(THREE_WEEKS, until, off)
-    findings = outcomes(check([worker()], shifts, zz))
+    findings = outcomes(check([FORTNIGHTLY], shifts, zz))
     # The outer weeks have findings too. ZZ asks for two rests in a fortnight, and the
     # open time at each end of the rota is one.
     assert [each for each in findings if each[0] == "2026-11-09"] == expected
 
 
+EVERYONE = (*WORKERS, worker(employee_id="e4", fortnightly_rest=True))
+
+
 @st.composite
 def four_busy_weeks(draw: st.DrawFn) -> list[Shift]:
     shifts: list[Shift] = []
-    for employee in WORKERS:
+    for employee in EVERYONE:
         off = draw(st.sets(st.integers(0, 27), max_size=4))
         for number in set(range(28)) - off:
             day = date(2026, 11, 1) + timedelta(days=number)
@@ -425,7 +440,7 @@ def four_busy_weeks(draw: st.DrawFn) -> list[Shift]:
 def violations(shifts: Sequence[Shift]) -> set[tuple[str, date]]:
     return {
         (finding.employee_id, finding.business_date)
-        for finding in check(WORKERS, shifts)
+        for finding in check(EVERYONE, shifts)
         if finding.severity is VIOLATION
     }
 
@@ -441,6 +456,6 @@ def test_removing_a_shift_never_adds_a_violation(
 
 @given(shifts=four_busy_weeks())
 def test_reversing_the_input_does_not_change_the_findings(shifts: list[Shift]) -> None:
-    forwards = sorted(check(WORKERS, shifts), key=Finding.sort_key)
-    backwards = sorted(check(WORKERS[::-1], shifts[::-1]), key=Finding.sort_key)
+    forwards = sorted(check(EVERYONE, shifts), key=Finding.sort_key)
+    backwards = sorted(check(EVERYONE[::-1], shifts[::-1]), key=Finding.sort_key)
     assert forwards == backwards

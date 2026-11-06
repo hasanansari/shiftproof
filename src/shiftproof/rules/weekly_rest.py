@@ -51,15 +51,25 @@ class _WorkingWeek(NamedTuple):
         return first_failed(self.week, terms.options, readings)
 
 
-def _terms_by_age(config: ResolvedConfig) -> EntryByAge[_RestTerms]:
+def _open_to(
+    employee: Employee, options: Sequence[RestOption]
+) -> tuple[RestOption, ...]:
+    return tuple(
+        option
+        for option in options
+        if employee.fortnightly_rest or option.period_days == DAYS_PER_WEEK
+    )
+
+
+def _terms_by_age(employee: Employee, config: ResolvedConfig) -> EntryByAge[_RestTerms]:
     options = config.weekly_rest.parameters
     daily = config.daily_rest
     # Only an adult's weekly rest may have to come on top of daily rest (A19).
     adult_daily = Requirement(daily.parameters.adult_min_hours, (daily,))
     return EntryByAge(
         config.weekly_rest,
-        young=_RestTerms(options.young, NOTHING_ADDED),
-        adult=_RestTerms(options.adult, adult_daily),
+        young=_RestTerms(_open_to(employee, options.young), NOTHING_ADDED),
+        adult=_RestTerms(_open_to(employee, options.adult), adult_daily),
     )
 
 
@@ -79,7 +89,7 @@ def _judged_weeks(
     free = free_stretches(shifts_by_start(rota, employee))
     covered = _covered_weeks(rota)
     shown = [clip(stretch, covered) for stretch in free]
-    terms = _terms_by_age(config)
+    terms = _terms_by_age(employee, config)
     for monday, shifts in weeks.items():
         on_date = rota.business_date(shifts[0])
         requirement = requirement_for(employee, on_date, config, terms)
