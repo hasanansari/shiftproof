@@ -1,6 +1,6 @@
 # Design
 
-A language model gets one job in shiftproof, which is to write a rota. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, three rules (daily rest, breaks and weekly rest) and a command that runs them on a rota. Agents, generators and scoring are planned, and nothing in the repository calls a model yet.
+A language model gets one job in shiftproof, which is to write a rota. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours) and a command that runs them on a rota. Agents, generators and scoring are planned, and nothing in the repository calls a model yet.
 
 ## The model proposes and code decides
 
@@ -27,6 +27,10 @@ The breaks rule adds up an employee's working time for a day and compares their 
 The weekly rest rule judges each Monday week in which someone starts a shift. An adult needs 24 hours of rest in the week and a young worker needs 48. A rest is measured whole even if it runs past Sunday midnight. An employer may also choose to give an adult 48 hours over two weeks, in one or two parts. The rota has to say so, and the week can then make up the 48 hours with the week before or the week after.
 
 The law and the rota leave two things open, so each week is judged up to three times. The first reading takes the hours as configured and counts unknown time outside the rota as free. A week that fails it is a VIOLATION, because no reading the rule considers would pass. The second adds daily rest to an adult's hours, which turns 24 into 35, and the third counts only the time that the rota covers. A week that fails either of those is a NEEDS_REVIEW, and one that passes all three has no finding. Seven days in a row in a one-week rota fails the third, since the rest that starts on Sunday afternoon may go on into a Monday the rota does not show.
+
+The young hours rule adds up a young worker's working time per business date and per Monday week, and compares the totals with 8 and 40 hours. A 17-year-old who works 08:00 to 18:30 with an hour's unpaid break gets a VIOLATION that says `9h30m of working time in a day, 8h allowed`. A day and its week can both be over, which gives two findings. Only shifts that start before the 18th birthday count, so an adult never gets one.
+
+The rule leaves out what a rota cannot show. Regulation 5A adds hours worked for other employers, regulation 27A lifts the cap in some cases when no adult is available, and night work has limits of its own in regulation 6A. None of these is modelled (A9, A10 and A22 in [ASSUMPTIONS.md](../ASSUMPTIONS.md)).
 
 Great Britain comes first. Adding Ireland should take configuration alone, so anything that differs between the two belongs in configuration and stays out of rule code. Breaks are an example. Great Britain sets one threshold for each age group, but the file holds a list, because Irish law sets two. US law is out of scope.
 
