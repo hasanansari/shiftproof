@@ -36,7 +36,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **21.** A jurisdiction file names itself with any two-letter code. The tests load a fictional one, ZZ, to prove that the loader is not tied to Great Britain. Employees stay limited to the known codes.
 
-**23.** Young worker hours are UNVERIFIED. The caps of 8 and 40 match GOV.UK, but no page that was opened states the start date.
+**23.** Young worker hours are UNVERIFIED. The caps of 8 and 40 match GOV.UK, but no page that was opened states the start date. Superseded by 66.
 
 **24.** Weekly rest cites a copy of the Regulations as made, because GOV.UK omits one adult option.
 
@@ -53,6 +53,8 @@ The numbers follow the order in which the decisions were made, so they jump arou
 **48.** An employee whose jurisdiction has no configuration file stops the whole check, and the error names the jurisdiction. If that employee were left out, `no findings` could describe someone nobody had judged. A rota with no shifts is the exception. It has nothing to judge, so no configuration is loaded for it.
 
 **52.** A weekly rest option is rejected on loading unless its `period_days` is a multiple of 7. The rule judges whole weeks, so a period of 10 days would load and then mean nothing.
+
+**66.** `young_worker_hours` is IN_FORCE, which replaces 23. Regulation 5A on legislation.gov.uk states both limits, and a note under it gives 6 April 2003 as the start. The site returns empty pages to automated requests, so I opened it in a browser and the entry was checked against screenshots. LEGAL_SOURCES.md says which pages were opened and which were not.
 
 ## Rules
 
@@ -111,6 +113,16 @@ The numbers follow the order in which the decisions were made, so they jump arou
 **64.** A week that sticks out of the period is judged as in 57, with the declared dates in place of the weeks that the rule would infer. Closing it as well would report a VIOLATION for a period that starts on a Wednesday, although the worker may have been off on Monday and Tuesday. Skipping the week would hide it, and nothing in the output would say so.
 
 **65.** With `fortnightly_rest`, a week is closed only if both fortnights it can belong to lie inside the period. An adult who works 09:00 to 17:00 every day therefore gets a NEEDS_REVIEW for each week of a two-week period, and the first VIOLATION comes in the middle of a three-week one. Judging the week alone would ignore 48 hours of rest that the employer may have given in the week before. The cost is that the open time also hides the doubt about the 11 hours. In a one-week period, an adult with 31 hours of rest gets no finding with the flag and a NEEDS_REVIEW without it.
+
+**67.** Only shifts that start while the worker is a young worker count toward the hours cap. Weekly rest takes one age for the whole week, because a rest cannot be divided between days. Hours can, and counting those worked after an 18th birthday would report time that regulation 5A does not limit. The cost is that 40 hours before the birthday and 20 after it pass.
+
+**68.** For the hours cap a shift counts wholly toward the date it starts on, as it does for breaks (39). Splitting it at midnight would follow regulation 2(1) more closely, but the same night shift would then have one working time under breaks and another here. A12 has an example of a long day that this hides.
+
+**69.** A day over 8 hours and a week over 40 are two findings, even when the long day is what takes the week over. Each limit can be broken without the other, and shortening the day may still leave the week too long.
+
+**70.** The hours cap ignores a declared period and the open time around a rota. Hours worked outside the rota can only add to a total, so one that is over the limit stays over it whatever else the worker did. A week that is only partly shown can still pass with too few hours counted, which is the general limit in A9.
+
+**71.** A weekly hours finding relies on the age limits of the first day it counts, when the worker is youngest. If any of its hours were worked at 16 it is NEEDS_REVIEW (38), even if the hours at 17 alone are over 40.
 
 ## Tooling and layout
 
