@@ -13,7 +13,7 @@ VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift st
 
 ## Where it stands
 
-It is early. There are three rules, daily rest, breaks and weekly rest, and `shiftproof check` runs them on a rota in a JSON file. Six small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. There are no agents, generators or scoring yet.
+It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. There are no agents, generators or scoring yet.
 
 `check` exits 1 if it finds a violation and 2 if it cannot judge the file. `config` prints the Great Britain parameters for a date with the source and status of each. You need uv.
 
@@ -28,9 +28,9 @@ Once the dependencies are installed, the package and its tests need no network a
 
 ## Limits
 
-There are three rules so far and one jurisdiction, Great Britain. Ireland is meant to follow as configuration alone, and US law is out of scope. The minimum working age is still UNVERIFIED, so a finding that relies on it is marked NEEDS_REVIEW, and so is a week whose rest depends on days outside the rota, unless a declared period rules those days out (A20 and A21 in ASSUMPTIONS.md).
+There are four rules so far and one jurisdiction, Great Britain. Ireland is meant to follow as configuration alone, and US law is out of scope. The minimum working age is still UNVERIFIED, so a finding that relies on it is marked NEEDS_REVIEW, and so is a week whose rest depends on days outside the rota, unless a declared period rules those days out (A20 and A21 in ASSUMPTIONS.md).
 
-A finding can describe a lawful rota. The Regulations relax all three rules in some cases, which are not modelled because they depend on facts a rota does not hold (A10). A shift whose only break is paid is reported as having none, because the rota has no field for a paid break (A14). A night shift counts wholly toward the day it starts, although the Regulations define a day as midnight to midnight (A12).
+A finding can describe a lawful rota. The Regulations relax all four rules in some cases, which are not modelled because they depend on facts a rota does not hold (A10). A shift whose only break is paid is reported as having none, because the rota has no field for a paid break (A14). A night shift counts wholly toward the day it starts, although the Regulations define a day as midnight to midnight (A12).
 
 A clean result can also hide a short night, because one long enough rest anywhere in the 24 hours from a shift start is enough (A7). GOV.UK and Acas describe 11 hours between working days, which would not allow that.
 
