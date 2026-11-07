@@ -1,0 +1,16 @@
+{
+  "rota_id": "seventeen_long_day",
+  "as_of": "2026-11-02",
+  "findings": [
+    {
+      "rule_id": "young_hours",
+      "severity": "VIOLATION",
+      "employee_id": "e1",
+      "business_date": "2026-11-02",
+      "span_start": "2026-11-02T08:00:00Z",
+      "span_end": "2026-11-02T18:30:00Z",
+      "message": "9h30m of working time in a day, 8h allowed",
+      "citation": "Working Time Regulations 1998, reg. 5A"
+    }
+  ]
+}

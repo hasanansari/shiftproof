@@ -16,6 +16,7 @@ EXPECTED = {
     "fortnight_off": (0, []),
     "no_break": (1, ["VIOLATION breaks"]),
     "seven_days_straight": (1, ["VIOLATION weekly_rest"]),
+    "seventeen_long_day": (1, ["VIOLATION young_hours"]),
     "sixteen_year_old": (0, ["NEEDS_REVIEW daily_rest"]),
 }
 
