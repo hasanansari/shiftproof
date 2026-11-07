@@ -52,29 +52,33 @@ Jurisdiction: all. Affects: daily_rest, weekly_rest.
 
 ## A9. Work outside the rota is unknown
 
-The rota is the only record of work. Rest before an employee's first shift in it is therefore unknown and not judged, and time after their last shift counts as free. Regulation 12(5) adds up a young worker's hours across employers, and hours worked for anyone else are unknown here too. Weekly rest marks a week for review when it depends on time outside the rota (A20). A rota can settle part of this by declaring a period (A21).
+The rota is the only record of work. Rest before an employee's first shift in it is therefore unknown and not judged, and time after their last shift counts as free. Regulations 5A(2) and 12(5) add up a young worker's hours across employers, and hours worked for anyone else are unknown here too. Weekly rest marks a week for review when it depends on time outside the rota (A20). A rota can settle part of this by declaring a period (A21).
 
-Jurisdiction: all. Affects: daily_rest, breaks, weekly_rest.
+Jurisdiction: all. Affects: daily_rest, breaks, weekly_rest, young_hours.
 
 ## A10. A finding can describe a lawful rota
 
 Derogations and compensatory rest are not modelled, because they depend on facts a rota does not hold. Regulations 10(3) and 22, as made, relax daily rest for work split up over the day, and 22 also covers some changes of shift. Regulation 12(3) lets a collective or workforce agreement change an adult's break.
 
-Weekly rest has more of these than the other two. Regulation 11(8) lets a young worker's 48 hours be interrupted when work is split up over the day, or cut to 36 hours for technical or organisational reasons. For adults, regulations 18, 20, 21 and 22, as made, set 11(1) and (2) aside for some sectors, kinds of work and changes of shift, and 23 lets a collective or workforce agreement change or exclude them.
+Weekly rest has more of these than daily rest and breaks. Regulation 11(8) lets a young worker's 48 hours be interrupted when work is split up over the day, or cut to 36 hours for technical or organisational reasons. For adults, regulations 18, 20, 21 and 22, as made, set 11(1) and (2) aside for some sectors, kinds of work and changes of shift, and 23 lets a collective or workforce agreement change or exclude them.
 
-Jurisdiction: all. Affects: daily_rest, breaks, weekly_rest.
+A young worker's hours have an exception in regulation 27A. The cap does not apply to work that is needed to keep a service or production going or to meet a surge in demand, if no adult is available and the work does not harm the young worker's education or training. Regulation 27, as made, relaxes their daily rest and breaks for urgent temporary work that follows an exceptional event and that no adult is available to do. Its current text was not opened, so whether it now covers hours as well is unverified.
+
+Jurisdiction: all. Affects: daily_rest, breaks, weekly_rest, young_hours.
 
 ## A11. Working time is added up per business date
 
-Regulation 12 speaks of daily working time, so the breaks rule adds up every shift that starts on one business date. Each shift counts as its length minus its unpaid break, in real elapsed time. A shift from 22:00 on 28 March 2026 to 05:00 the next morning is 6 hours, because the clocks went forward, and an adult needs no break for it.
+Regulation 12 speaks of daily working time, so the breaks rule adds up every shift that starts on one business date. Each shift counts as its length minus its unpaid break, in real elapsed time. A shift from 22:00 on 28 March 2026 to 05:00 the next morning is 6 hours, because the clocks went forward, and an adult needs no break for it. A young worker's hours are added up in the same way (A22).
 
-Jurisdiction: all. Affects: breaks.
+Jurisdiction: all. Affects: breaks, young_hours.
 
 ## A12. A night shift belongs to one day
 
 A shift that runs past midnight counts wholly toward the day it starts. Regulation 2(1), as made, defines a day as 24 hours beginning at midnight, and read literally that would split the shift in two. An adult who works 22:00 to 05:00 without a break gets a VIOLATION here for 7 hours, while the literal reading gives 2 hours and then 5, and asks for no break. GOV.UK and Acas describe a break during the working day and do not mention midnight.
 
-Jurisdiction: all. Affects: breaks.
+For a young worker's hours the same choice can hide a long day. A 17-year-old who works from Monday 22:00 to Tuesday 06:00, and again on Tuesday from 16:00 to midnight, has 8 hours on each date and passes. Counted from midnight to midnight, Tuesday has 14.
+
+Jurisdiction: all. Affects: breaks, young_hours.
 
 ## A13. Only the longest single break counts
 
@@ -86,7 +90,9 @@ Jurisdiction: all. Affects: breaks.
 
 The rota has no field for a paid break, so a shift whose only break is paid is reported as having none. Unpaid minutes are one number, which the rule takes as a single break even if they were taken in parts. When they fall is unknown as well (A8). GOV.UK and Acas say a break should not come at the start or end of the day, and the rule cannot check that.
 
-Jurisdiction: all. Affects: breaks.
+A paid break also counts toward a young worker's hours. GOV.UK says that breaks when no work is done are not part of the working week, so a 9 hour shift with a paid hour off is within the limit and still gets a finding.
+
+Jurisdiction: all. Affects: breaks, young_hours.
 
 ## A15. One date decides the parameters
 
@@ -96,9 +102,9 @@ Jurisdiction: all. Affects: every rule.
 
 ## A16. Weeks start on Monday
 
-Regulation 11(6), as made, starts a week at midnight between Sunday and Monday, and 11(4) uses that week unless an agreement sets another start. A rota does not show such an agreement, so the rule always uses Monday weeks, in the time zone of the rota. A shift belongs to the week it starts in, and the worker's age is taken on the first shift of the week.
+Regulation 11(6), as made, starts a week at midnight between Sunday and Monday, and 11(4) uses that week unless an agreement sets another start. A rota does not show such an agreement, so the rule always uses Monday weeks, in the time zone of the rota. Regulation 5A(3) starts the week at the same midnight for a young worker's hours, and mentions no agreement. A shift belongs to the week it starts in. For weekly rest, the worker's age is taken on the first shift of the week.
 
-Jurisdiction: all. Affects: weekly_rest.
+Jurisdiction: all. Affects: weekly_rest, young_hours.
 
 ## A17. A rest across Sunday midnight counts for both weeks
 
@@ -139,3 +145,13 @@ A week that sticks out of the period is doubtful, because its other days are unk
 An employee with fortnightly rest has the same doubt about a fortnight that sticks out (A18). For them, a week can be a VIOLATION only if the weeks before and after it are inside the period too.
 
 Jurisdiction: all. Affects: weekly_rest.
+
+## A22. How a young worker's hours are measured
+
+Regulation 5A caps a young worker's working time at 8 hours a day and 40 a week. The rule takes each shift without its unpaid break and adds the shifts up, once for each business date (A11, A12) and once for each Monday week (A16). A total of exactly 8 or 40 hours passes.
+
+Only shifts that start while the worker is a young worker count. Someone who turns 18 on a Thursday is judged on Monday to Wednesday of that week. Regulation 5A does not say how to count a week with a birthday in it.
+
+Regulation 5A(4) asks the employer to take all reasonable steps to keep to the limits. The rule compares hours and cannot see what steps were taken. Night work by young workers has its own limits in regulation 6A, which are not modelled.
+
+Jurisdiction: all. Affects: young_hours.
