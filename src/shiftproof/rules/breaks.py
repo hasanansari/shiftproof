@@ -7,7 +7,7 @@ from typing import NamedTuple
 
 from shiftproof.config.resolve import ResolvedConfig
 from shiftproof.config.schema import BreakTier
-from shiftproof.intervals import Interval
+from shiftproof.intervals import Interval, unpaid_break, working_time
 from shiftproof.model import Employee, Finding, Rota, Shift
 from shiftproof.rules.registry import register_rule
 from shiftproof.rules.support import (
@@ -36,27 +36,19 @@ class _BreakTerms(NamedTuple):
         return timedelta(minutes=max(exceeded, default=0))
 
 
-def _unpaid_break(shift: Shift) -> timedelta:
-    return timedelta(minutes=shift.unpaid_break_minutes)
-
-
-def _working_time(shift: Shift) -> timedelta:
-    return shift.end - shift.start - _unpaid_break(shift)
-
-
 class _WorkingDay(NamedTuple):
     business_date: date
     shifts: Sequence[Shift]
     requirement: Requirement[_BreakTerms]
 
     def working_time(self) -> timedelta:
-        return sum(map(_working_time, self.shifts), timedelta())
+        return sum(map(working_time, self.shifts), timedelta())
 
     def breaks(self) -> list[timedelta]:
         # Time off between two shifts counts, or a split shift with an hour off in the
         # middle would be reported as having no break.
         gaps = [later.start - earlier.end for earlier, later in pairwise(self.shifts)]
-        return [*map(_unpaid_break, self.shifts), *gaps]
+        return [*map(unpaid_break, self.shifts), *gaps]
 
     def required_break(self) -> timedelta:
         return self.requirement.value.required_after(self.working_time())

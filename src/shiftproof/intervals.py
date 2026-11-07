@@ -24,6 +24,14 @@ def working_interval(shift: Shift) -> Interval:
     return Interval(start=shift.start, end=shift.end)
 
 
+def unpaid_break(shift: Shift) -> timedelta:
+    return timedelta(minutes=shift.unpaid_break_minutes)
+
+
+def working_time(shift: Shift) -> timedelta:
+    return shift.end - shift.start - unpaid_break(shift)
+
+
 def window_from(start: Instant, length: timedelta) -> Interval:
     return Interval(start=start, end=start + length)
 
