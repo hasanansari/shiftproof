@@ -28,7 +28,7 @@ Once the dependencies are installed, the package and its tests need no network a
 
 ## Limits
 
-There are three rules so far and one jurisdiction, Great Britain. Ireland is meant to follow as configuration alone, and US law is out of scope. The minimum working age and the young worker hour caps are still UNVERIFIED, so a finding that relies on either one is marked NEEDS_REVIEW, and so is a week whose rest depends on days outside the rota, unless a declared period rules those days out (A20 and A21 in ASSUMPTIONS.md).
+There are three rules so far and one jurisdiction, Great Britain. Ireland is meant to follow as configuration alone, and US law is out of scope. The minimum working age is still UNVERIFIED, so a finding that relies on it is marked NEEDS_REVIEW, and so is a week whose rest depends on days outside the rota, unless a declared period rules those days out (A20 and A21 in ASSUMPTIONS.md).
 
 A finding can describe a lawful rota. The Regulations relax all three rules in some cases, which are not modelled because they depend on facts a rota does not hold (A10). A shift whose only break is paid is reported as having none, because the rota has no field for a paid break (A14). A night shift counts wholly toward the day it starts, although the Regulations define a day as midnight to midnight (A12).
 

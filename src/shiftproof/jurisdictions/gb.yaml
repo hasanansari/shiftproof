@@ -57,13 +57,12 @@ weekly_rest:
       young:
         - {rest_periods: 1, rest_hours: 48, period_days: 7}
 young_worker_hours:
-  # The hours match the cited page. UNVERIFIED because no official page that could
-  # be read states the start date.
   - effective_from: 2003-04-06
-    status: UNVERIFIED
+    status: IN_FORCE
     source:
       citation: Working Time Regulations 1998, reg. 5A
-      url: https://www.gov.uk/maximum-weekly-working-hours
+      url: https://www.legislation.gov.uk/uksi/1998/1833/regulation/5A
+      accessed: 2026-11-07
     parameters:
       max_hours_per_day: 8
       max_hours_per_week: 40
