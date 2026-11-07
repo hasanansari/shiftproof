@@ -189,9 +189,16 @@ def test_only_days_as_a_young_worker_count(
     assert messages(check([worker(born)], shifts)) == expected
 
 
-def test_week_with_days_at_16_needs_review() -> None:
-    (finding,) = check([worker(TURNS_17_ON_3_NOV)], days_of(7, 2, 7))
-    assert finding.message == in_the_week("42h00m")
+@pytest.mark.parametrize(
+    "born",
+    [
+        pytest.param(TURNS_17_ON_3_NOV, id="17 on Tuesday"),
+        pytest.param(TURNS_16_ON_3_NOV, id="16 on Tuesday"),
+    ],
+)
+def test_week_with_days_at_16_needs_review(born: date) -> None:
+    (finding,) = check([worker(born)], days_of(8, 2, 8))
+    assert finding.business_date == date(2026, 11, 2)
     assert finding.severity is NEEDS_REVIEW
 
 
