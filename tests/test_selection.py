@@ -1,6 +1,6 @@
-from datetime import date
+from datetime import UTC, date, datetime
 
-from shiftproof.model import Rota
+from shiftproof.model import Rota, Shift
 from shiftproof.selection import shifts_by_business_date, shifts_by_week
 from tests.builders import worked, worker
 
@@ -36,3 +36,15 @@ def test_shifts_are_grouped_by_the_week_they_start_in() -> None:
         date(2026, 11, 2): [monday, sunday_night],
         date(2026, 11, 9): [next_monday],
     }
+
+
+def test_the_time_zone_of_the_rota_decides_the_date() -> None:
+    # Midnight in London, where clocks are an hour ahead of the UTC times in the file.
+    shift = Shift(
+        employee_id="e1",
+        start=datetime(2026, 6, 7, 23, tzinfo=UTC),
+        end=datetime(2026, 6, 8, 5, tzinfo=UTC),
+    )
+    rota = Rota(id="r1", employees=(worker(),), shifts=(shift,))
+    assert shifts_by_business_date(rota, worker()) == {date(2026, 6, 8): [shift]}
+    assert shifts_by_week(rota, worker()) == {date(2026, 6, 8): [shift]}
