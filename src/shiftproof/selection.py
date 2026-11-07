@@ -1,5 +1,6 @@
 """Picks the employees and shifts a rule reads out of a rota."""
 
+from collections.abc import Mapping, Sequence
 from datetime import date
 from operator import attrgetter
 
@@ -25,9 +26,13 @@ def shifts_by_business_date(rota: Rota, employee: Employee) -> dict[date, list[S
     return days
 
 
-def shifts_by_week(rota: Rota, employee: Employee) -> dict[date, list[Shift]]:
+def grouped_by_week(days: Mapping[date, Sequence[Shift]]) -> dict[date, list[Shift]]:
     """Keyed by the Monday of the week in which each shift starts."""
     weeks: dict[date, list[Shift]] = {}
-    for on_date, shifts in shifts_by_business_date(rota, employee).items():
+    for on_date, shifts in days.items():
         weeks.setdefault(monday_of(on_date), []).extend(shifts)
     return weeks
+
+
+def shifts_by_week(rota: Rota, employee: Employee) -> dict[date, list[Shift]]:
+    return grouped_by_week(shifts_by_business_date(rota, employee))
