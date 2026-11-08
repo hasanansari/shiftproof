@@ -124,6 +124,26 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **71.** A weekly hours finding relies on the age limits of the first day it counts, when the worker is youngest. If any of its hours were worked at 16 it is NEEDS_REVIEW (38), even if the hours at 17 alone are over 40.
 
+## Generated rotas
+
+**72.** A generated rota is built from shift patterns that leave a margin over every limit but one. The break is exactly the 30 minutes that a young worker must have. Drawing rotas at random until one passes would be simpler, but then the checker would define what a clean rota is and could not be tested by one. The weakness is that I wrote the generator and the rules from the same reading of the law, so a misreading would be in both and the rota would still pass. The tests also check gaps, days off, hours and ages without calling a rule, which reduces that risk and does not remove it.
+
+**73.** Clean means no finding at all. A rota with a NEEDS_REVIEW needs a person to decide, so it cannot be a test case with a known answer.
+
+**74.** There are at least 13 hours between one shift and the next, although the law asks for 11 or 12. Daily rest accepts one long rest anywhere in the 24 hours from a shift start and can pass a short night (A7). GOV.UK describes the rest as time between working days. A gap of 13 hours satisfies both readings with an hour to spare. The cost is that generated rotas never come near the limit, so they say nothing about how the rule behaves there.
+
+**75.** Each employee has at most one shift a day, and it starts and ends on the same local date. Night shifts and split shifts depend on choices that a reader could dispute (A12, A13), and a rota with a known answer should not rest on them. I left them for the stage that turns clean rotas into rotas with a breach, which does not exist yet.
+
+**76.** All randomness comes from the `random()` method. Python documents that it keeps its sequence for a given seed, and gives no such promise for `choice`, `shuffle` or `randrange`. A golden file has to match on every version that CI runs.
+
+**77.** Generated JSON writes each time with its local offset, `+00:00` or `+01:00` in London. The files in `examples/rotas/` use `Z`, which is the same moment in winter but hides that the rota follows a local clock. Pydantic also writes `Z`, so rotas have a writer of their own.
+
+**78.** The declared period runs from the first Monday to the last Sunday. No week can then stick out of it (64), and weekly rest never depends on a day the rota does not show.
+
+**79.** The generator has its own numbers and does not read `gb.yaml`. If it took its limits from the configuration, a wrong figure there would change the rota and the check together. When a limit moves past a margin, the tests fail and the patterns have to be looked at again.
+
+**80.** A spec is rejected if the generator could not keep its promises for it. Adults are born in 1990, so a start before 2009 could give an adult of 17. Negative seeds are rejected because Python drops the sign, and seeds 7 and -7 would give the same shifts under two ids.
+
 ## Tooling and layout
 
 **1.** I develop on Python 3.15 and support 3.11 onwards. That gives me the newest interpreter locally without raising the floor for users.
@@ -137,6 +157,8 @@ The numbers follow the order in which the decisions were made, so they jump arou
 **14.** Pre-commit hooks call the locked tools through `uv run`, so hooks and CI use the same versions.
 
 **15.** Ruff also runs PLR, RET and PERF, with arguments capped at 5, branches at 5, returns at 3 and statements at 15, so that tooling enforces the size limits. Tests may compare against literal values.
+
+**81.** The `generate` command has six parameters and a `noqa` for the limit of five in 15. Typer reads the options from the parameters, so six options need six. It is the only exception.
 
 **16.** The rule protocol and registry moved to `rules/registry.py`, which replaces 9. Rules depend on configuration, and `model.py` importing it was circular. `Severity` and `Finding` stayed in `model.py`.
 

@@ -1,7 +1,7 @@
 """When a generated shift can start and how long it can be.
 
-These numbers are choices with a margin and do not come from the configuration, so the
-rules stay an outside check of them.
+These numbers do not come from the configuration, so the rules stay an outside check of
+them (decision 79).
 """
 
 from datetime import time, timedelta
