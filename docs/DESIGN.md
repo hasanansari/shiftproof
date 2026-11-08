@@ -1,6 +1,6 @@
 # Design
 
-A language model gets one job in shiftproof, which is to write a rota. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours) and a command that runs them on a rota. Agents, generators and scoring are planned, and nothing in the repository calls a model yet.
+A language model gets one job in shiftproof, which is to write a rota. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, and a generator for rotas that pass all of them. Agents and scoring are planned, and nothing in the repository calls a model yet.
 
 ## The model proposes and code decides
 
@@ -53,6 +53,16 @@ A jurisdiction without a configuration file stops the whole check. Ireland has n
 `shiftproof check` prints one finding per line, or the whole result as JSON with `--format json`. It exits 0 if there is no VIOLATION and 1 if there is one. A NEEDS_REVIEW alone is printed and exits 0, because it asks a person to decide and should not fail a pipeline. Exit code 2 means that the rota could not be judged, for example because a shift ends before it starts, and the reason goes to stderr.
 
 `shiftproof config` shows the entries that apply in a jurisdiction on a date. `shiftproof info` shows the version and the number of registered rules, and `--version` shows the version alone.
+
+## Generating rotas
+
+`shiftproof generate` writes a rota on which no rule has a finding, and that includes NEEDS_REVIEW. An eval can ask an agent whether such a rota breaks the law and compare the reply with a known answer. Rotas with a known breach are planned, and will be made by changing clean ones.
+
+A rota follows from its `RotaSpec` alone, which holds a seed, the first Monday, the time zone and the number of weeks, employees and young workers. Each employee gets two or three days off in a row every week and one shift on each of the other days. The shift is drawn from nine patterns that start at 07:00, 10:00 or 14:00 and hold 4 to 9 hours of work, and a pattern is left out if it would start less than 13 hours after the last shift. Every draw is between patterns that are all allowed, so no rota is ever thrown away.
+
+A generated rota is clean because the rules say so. The generator is only as good as the reading of the law behind them, and a mistake in that reading would be in both ([decision 72](DECISIONS.md)). The tests repeat the sums for gaps, days off and hours without calling a rule. That finds a slip in the code. It cannot find a misreading of the law.
+
+Some things are left out on purpose. There are no night shifts, split shifts or fortnightly rest, and only one thing sits exactly at a legal limit, which is the 30 minute break of a young worker. The generator does not know how many people a day needs either, so a day can have nobody on it.
 
 ## The optional model layer
 
