@@ -7,12 +7,14 @@ import typer
 from pydantic import ValidationError
 
 from shiftproof import __version__
+from shiftproof.cases.generate import generate_rota
+from shiftproof.cases.spec import RotaSpec
 from shiftproof.checker import CheckResult, check_rota
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.render import render_config
 from shiftproof.config.resolve import NotConfiguredError
 from shiftproof.model import Jurisdiction, Rota, Severity
-from shiftproof.report import describe_invalid, render_json, render_text
+from shiftproof.report import describe_invalid, render_json, render_rota, render_text
 from shiftproof.rules.registry import registered_rules
 
 app = typer.Typer(add_completion=False)
@@ -29,6 +31,8 @@ class OutputFormat(StrEnum):
     JSON = "json"
 
 
+# The Monday that the example rotas start on.
+_DEFAULT_START = datetime.fromisoformat("2026-11-02")
 _RENDERERS = {OutputFormat.TEXT: render_text, OutputFormat.JSON: render_json}
 
 
@@ -128,3 +132,49 @@ def check(
     result = _judge(_read_rota(rota_file), as_of)
     typer.echo(_RENDERERS[output_format](result), nl=False)
     raise typer.Exit(_exit_code(result))
+
+
+def _write(text: str, out: Path | None) -> None:
+    if out is None:
+        typer.echo(text, nl=False)
+        return
+    try:
+        out.write_text(text, encoding="utf-8", newline="\n")
+    except OSError as error:
+        _refuse(f"cannot write {out}: {error.strerror}")
+
+
+# Typer reads the options from the parameters, so six options need six of them.
+@app.command()
+def generate(  # noqa: PLR0913
+    *,
+    seed: Annotated[int, typer.Option(help="The same seed gives the same rota.")],
+    employees: Annotated[int, typer.Option(help="1 to 50.")],
+    weeks: Annotated[int, typer.Option(help="1 to 12.")],
+    young: Annotated[int, typer.Option(help="How many are 16 or 17.")] = 0,
+    start: Annotated[
+        datetime,
+        typer.Option(formats=["%Y-%m-%d"], show_default="2026-11-02", help="A Monday."),
+    ] = _DEFAULT_START,
+    out: Annotated[
+        Path | None, typer.Option(help="File to write. Default: standard output.")
+    ] = None,
+) -> None:
+    """Write a rota that passes every rule, as JSON.
+
+    Exits 2 if there is no rota with these options.
+    """
+    try:
+        spec = RotaSpec(
+            seed=seed,
+            employees=employees,
+            weeks=weeks,
+            first_monday=start.date(),
+            young_workers=young,
+        )
+        rota = generate_rota(spec)
+    except ValidationError as error:
+        _refuse(describe_invalid(error))
+    except OverflowError as error:
+        _refuse(str(error))
+    _write(render_rota(rota), out)

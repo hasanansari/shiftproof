@@ -3,16 +3,19 @@ from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from itertools import groupby, pairwise
 from operator import attrgetter
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
+from typer.testing import CliRunner, Result
 
 from shiftproof.cases.generate import generate_rota
 from shiftproof.cases.spec import RotaSpec
 from shiftproof.checker import check_rota
+from shiftproof.cli import app
 from shiftproof.model import Rota, Shift
 from shiftproof.report import render_rota
 
@@ -28,6 +31,8 @@ FIRST_MONDAYS = [
     date(2028, 2, 28),
 ]
 HALF_HOUR = timedelta(minutes=30)
+GOLDEN = Path(__file__).parent / "golden" / "generated_seed_7.json"
+GOLDEN_OPTIONS = "--seed 7 --employees 4 --weeks 1 --young 1"
 
 
 @st.composite
@@ -272,3 +277,59 @@ def test_json_carries_the_offset_of_each_side_of_a_clock_change() -> None:
     }
     assert offsets == {(False, "+00:00"), (True, "+01:00")}
     assert Rota.model_validate_json(written) == rota
+
+
+def run_generate(options: str, *more: str) -> Result:
+    return CliRunner().invoke(app, ["generate", *options.split(), *more])
+
+
+# CI runs this on every supported Python version, so it fails if one of them draws other
+# numbers from the same seed.
+def test_command_prints_the_golden_rota() -> None:
+    result = run_generate(GOLDEN_OPTIONS)
+    assert result.exit_code == 0
+    assert result.stdout_bytes == GOLDEN.read_bytes()
+
+
+def test_rota_written_to_a_file_has_the_same_bytes_and_no_findings(
+    tmp_path: Path,
+) -> None:
+    rota_file = tmp_path / "rota.json"
+    written = run_generate(GOLDEN_OPTIONS, "--out", str(rota_file))
+    assert (written.exit_code, written.stdout) == (0, "")
+    assert rota_file.read_bytes() == GOLDEN.read_bytes()
+    checked = CliRunner().invoke(app, ["check", str(rota_file)])
+    assert (checked.exit_code, checked.stdout) == (0, "no findings\n")
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        pytest.param(
+            "--employees 4 --start 2026-11-03",
+            "first_monday: must be a Monday, and 2026-11-03 is not",
+            id="starts on a Tuesday",
+        ),
+        pytest.param(
+            "--employees 4 --young 5",
+            "5 young workers do not fit among 4 employees",
+            id="more young workers than employees",
+        ),
+        pytest.param(
+            "--employees 4 --start 9999-12-27",
+            "date value out of range",
+            id="ends after the last date there is",
+        ),
+    ],
+)
+def test_impossible_options_are_refused(options: str, message: str) -> None:
+    result = run_generate(f"--seed 7 --weeks 1 {options}")
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == f"{message}\n"
+
+
+def test_unwritable_file_is_refused(tmp_path: Path) -> None:
+    missing = tmp_path / "missing" / "rota.json"
+    result = run_generate(GOLDEN_OPTIONS, "--out", str(missing))
+    assert result.exit_code == 2
+    assert result.stderr == f"cannot write {missing}: No such file or directory\n"

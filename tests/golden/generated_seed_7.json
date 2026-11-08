@@ -1,0 +1,148 @@
+{
+  "id": "generated-seed7-employees4-weeks1-young1-2026-11-02-Europe/London",
+  "timezone": "Europe/London",
+  "period": {
+    "start": "2026-11-02",
+    "end": "2026-11-08"
+  },
+  "employees": [
+    {
+      "id": "e01",
+      "date_of_birth": "2010-10-21",
+      "jurisdiction": "GB",
+      "opted_out_of_48h_limit": false,
+      "fortnightly_rest": false
+    },
+    {
+      "id": "e02",
+      "date_of_birth": "1990-01-01",
+      "jurisdiction": "GB",
+      "opted_out_of_48h_limit": false,
+      "fortnightly_rest": false
+    },
+    {
+      "id": "e03",
+      "date_of_birth": "1990-01-01",
+      "jurisdiction": "GB",
+      "opted_out_of_48h_limit": false,
+      "fortnightly_rest": false
+    },
+    {
+      "id": "e04",
+      "date_of_birth": "1990-01-01",
+      "jurisdiction": "GB",
+      "opted_out_of_48h_limit": false,
+      "fortnightly_rest": false
+    }
+  ],
+  "shifts": [
+    {
+      "employee_id": "e01",
+      "start": "2026-11-04T14:00:00+00:00",
+      "end": "2026-11-04T18:00:00+00:00",
+      "unpaid_break_minutes": 0
+    },
+    {
+      "employee_id": "e01",
+      "start": "2026-11-05T07:00:00+00:00",
+      "end": "2026-11-05T11:00:00+00:00",
+      "unpaid_break_minutes": 0
+    },
+    {
+      "employee_id": "e01",
+      "start": "2026-11-06T10:00:00+00:00",
+      "end": "2026-11-06T18:00:00+00:00",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e01",
+      "start": "2026-11-07T10:00:00+00:00",
+      "end": "2026-11-07T16:30:00+00:00",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e01",
+      "start": "2026-11-08T07:00:00+00:00",
+      "end": "2026-11-08T11:00:00+00:00",
+      "unpaid_break_minutes": 0
+    },
+    {
+      "employee_id": "e02",
+      "start": "2026-11-05T10:00:00+00:00",
+      "end": "2026-11-05T16:30:00+00:00",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e02",
+      "start": "2026-11-06T07:00:00+00:00",
+      "end": "2026-11-06T11:00:00+00:00",
+      "unpaid_break_minutes": 0
+    },
+    {
+      "employee_id": "e02",
+      "start": "2026-11-07T07:00:00+00:00",
+      "end": "2026-11-07T11:00:00+00:00",
+      "unpaid_break_minutes": 0
+    },
+    {
+      "employee_id": "e02",
+      "start": "2026-11-08T10:00:00+00:00",
+      "end": "2026-11-08T16:30:00+00:00",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e03",
+      "start": "2026-11-05T07:00:00+00:00",
+      "end": "2026-11-05T16:30:00+00:00",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e03",
+      "start": "2026-11-06T10:00:00+00:00",
+      "end": "2026-11-06T19:30:00+00:00",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e03",
+      "start": "2026-11-07T14:00:00+00:00",
+      "end": "2026-11-07T22:00:00+00:00",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e03",
+      "start": "2026-11-08T14:00:00+00:00",
+      "end": "2026-11-08T20:30:00+00:00",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e04",
+      "start": "2026-11-02T07:00:00+00:00",
+      "end": "2026-11-02T11:00:00+00:00",
+      "unpaid_break_minutes": 0
+    },
+    {
+      "employee_id": "e04",
+      "start": "2026-11-03T14:00:00+00:00",
+      "end": "2026-11-03T20:30:00+00:00",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e04",
+      "start": "2026-11-04T10:00:00+00:00",
+      "end": "2026-11-04T18:00:00+00:00",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e04",
+      "start": "2026-11-05T07:00:00+00:00",
+      "end": "2026-11-05T15:00:00+00:00",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e04",
+      "start": "2026-11-06T07:00:00+00:00",
+      "end": "2026-11-06T15:00:00+00:00",
+      "unpaid_break_minutes": 30
+    }
+  ]
+}
