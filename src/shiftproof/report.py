@@ -1,13 +1,15 @@
-"""Turns results and input errors into the text that the command line prints."""
+"""Turns results, rotas and input errors into the text the command line prints."""
 
+import json
 from collections import Counter
 from collections.abc import Sequence
+from datetime import date
 
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
 
 from shiftproof.checker import CheckResult
-from shiftproof.model import Finding, Severity
+from shiftproof.model import Finding, Rota, Severity
 
 
 def _on_one_line(text: str) -> str:
@@ -42,6 +44,16 @@ def render_text(result: CheckResult) -> str:
 
 def render_json(result: CheckResult) -> str:
     return result.model_dump_json(indent=2) + "\n"
+
+
+def _in_iso_format(value: date) -> str:
+    return value.isoformat()
+
+
+def render_rota(rota: Rota) -> str:
+    # Pydantic would write an offset of +00:00 as Z, which reads as UTC and not as the
+    # local time of a rota in London.
+    return json.dumps(rota.model_dump(), default=_in_iso_format, indent=2) + "\n"
 
 
 def _error_line(error: ErrorDetails) -> str:

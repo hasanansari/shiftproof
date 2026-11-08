@@ -1,3 +1,4 @@
+import json
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from itertools import groupby, pairwise
@@ -13,6 +14,7 @@ from shiftproof.cases.generate import generate_rota
 from shiftproof.cases.spec import RotaSpec
 from shiftproof.checker import check_rota
 from shiftproof.model import Rota, Shift
+from shiftproof.report import render_rota
 
 SMALLEST = RotaSpec(seed=0, employees=1, weeks=1, first_monday=date(2026, 11, 2))
 LARGE = RotaSpec(
@@ -257,3 +259,16 @@ def test_start_times_follow_the_local_clock(day: date, hour_in_utc: int) -> None
     ]
     # The earliest pattern starts at 07:00 in London.
     assert min(starts).hour == hour_in_utc
+
+
+def test_json_carries_the_offset_of_each_side_of_a_clock_change() -> None:
+    spec = LARGE.model_copy(update={"first_monday": date(2027, 3, 22), "weeks": 1})
+    rota = generate_rota(spec)
+    written = render_rota(rota)
+    offsets = {
+        (moment[:10] >= "2027-03-28", moment[-6:])
+        for shift in json.loads(written)["shifts"]
+        for moment in (shift["start"], shift["end"])
+    }
+    assert offsets == {(False, "+00:00"), (True, "+01:00")}
+    assert Rota.model_validate_json(written) == rota
