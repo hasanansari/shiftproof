@@ -16,7 +16,6 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    field_validator,
     model_validator,
 )
 
@@ -30,6 +29,16 @@ def _pin_utc_offset(moment: datetime) -> datetime:
 Instant = Annotated[AwareDatetime, AfterValidator(_pin_utc_offset)]
 
 _iana_timezone_names = cache(available_timezones)
+
+
+def _require_iana_name(name: str) -> str:
+    # ZoneInfo alone accepts wrong-case names on case-insensitive filesystems.
+    if name not in _iana_timezone_names():
+        raise ValueError(f"unknown IANA timezone: {name!r}")
+    return name
+
+
+TimeZoneName = Annotated[str, AfterValidator(_require_iana_name)]
 
 
 class FrozenModel(BaseModel):
@@ -119,18 +128,10 @@ def _reject_overlapping_shifts(shifts: Iterable[Shift]) -> None:
 
 class Rota(FrozenModel):
     id: str
-    timezone: str = "Europe/London"
+    timezone: TimeZoneName = "Europe/London"
     period: Period | None = None
     employees: tuple[Employee, ...]
     shifts: tuple[Shift, ...]
-
-    @field_validator("timezone")
-    @classmethod
-    def _require_iana_name(cls, name: str) -> str:
-        # ZoneInfo alone accepts wrong-case names on case-insensitive filesystems.
-        if name not in _iana_timezone_names():
-            raise ValueError(f"unknown IANA timezone: {name!r}")
-        return name
 
     @model_validator(mode="after")
     def _check_employees_and_shifts(self) -> Self:
