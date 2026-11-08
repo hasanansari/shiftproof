@@ -302,6 +302,18 @@ def test_rota_written_to_a_file_has_the_same_bytes_and_no_findings(
     assert (checked.exit_code, checked.stdout) == (0, "no findings\n")
 
 
+def test_readme_shows_the_real_output_for_a_generated_rota(tmp_path: Path) -> None:
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    rota_file = tmp_path / "rota.json"
+    run_generate(GOLDEN_OPTIONS, "--out", str(rota_file))
+    checked = CliRunner().invoke(app, ["check", str(rota_file)])
+    assert (
+        f"shiftproof generate {GOLDEN_OPTIONS} --out rota.json\n"
+        "uv run shiftproof check rota.json\n```\n\n"
+        f"The check prints:\n\n```text\n{checked.stdout}```\n"
+    ) in readme
+
+
 @pytest.mark.parametrize(
     ("options", "message"),
     [

@@ -13,7 +13,7 @@ VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift st
 
 ## Where it stands
 
-It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. There are no agents, generators or scoring yet.
+It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. There are no agents or scoring yet.
 
 `check` exits 1 if it finds a violation and 2 if it cannot judge the file. `config` prints the Great Britain parameters for a date with the source and status of each. You need uv.
 
@@ -26,13 +26,30 @@ uv run shiftproof config GB --as-of 2026-06-01
 
 Once the dependencies are installed, the package and its tests need no network and no API key.
 
+## Generating a rota
+
+An eval needs rotas whose answer is known. `generate` writes one that passes every rule, and the same options always give the same file.
+
+```sh
+uv run shiftproof generate --seed 7 --employees 4 --weeks 1 --young 1 --out rota.json
+uv run shiftproof check rota.json
+```
+
+The check prints:
+
+```text
+no findings
+```
+
+The generator and the rules share one reading of the law, so a mistake in it would not show here. [docs/DESIGN.md](docs/DESIGN.md) says what else the generator leaves out.
+
 ## Limits
 
-There are four rules so far and one jurisdiction, Great Britain. Ireland is meant to follow as configuration alone, and US law is out of scope. The minimum working age is still UNVERIFIED, so a finding that relies on it is marked NEEDS_REVIEW, and so is a week whose rest depends on days outside the rota, unless a declared period rules those days out (A20 and A21 in ASSUMPTIONS.md).
+There are four rules and one jurisdiction, Great Britain. Ireland is meant to follow as configuration alone, and US law is out of scope.
 
-A finding can describe a lawful rota. The Regulations relax all four rules in some cases, which are not modelled because they depend on facts a rota does not hold (A10). A shift whose only break is paid is reported as having none, because the rota has no field for a paid break (A14). A night shift counts wholly toward the day it starts, although the Regulations define a day as midnight to midnight (A12).
+A VIOLATION can describe a lawful rota. The Regulations relax every rule in cases that a rota does not show (A10 in [ASSUMPTIONS.md](ASSUMPTIONS.md)), a paid break looks like no break (A14), and a night shift counts wholly toward the day it starts (A12). A clean result can hide a short night, because one long rest anywhere in the 24 hours from a shift start is enough (A7).
 
-A clean result can also hide a short night, because one long enough rest anywhere in the 24 hours from a shift start is enough (A7). GOV.UK and Acas describe 11 hours between working days, which would not allow that.
+A NEEDS_REVIEW leaves the decision to a person. The finding relies on the minimum working age, which is still UNVERIFIED, or on something that the law or the rota leaves open, such as the days around the rota (A20).
 
 This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful.
 
