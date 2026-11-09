@@ -3,9 +3,10 @@
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from random import Random
-from typing import NamedTuple, TypeVar
+from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
+from shiftproof.cases.draws import pick
 from shiftproof.cases.patterns import (
     ADULT_PATTERNS,
     MINIMUM_GAP,
@@ -15,8 +16,6 @@ from shiftproof.cases.patterns import (
 from shiftproof.cases.spec import RotaSpec
 from shiftproof.model import Employee, Jurisdiction, Period, Rota, Shift
 
-ItemT = TypeVar("ItemT")
-
 DAYS_OFF_PER_WEEK = (2, 3)
 YOUNG_AGES = (16, 17)
 ADULT_BORN = date(1990, 1, 1)
@@ -25,11 +24,6 @@ ADULT_BORN = date(1990, 1, 1)
 class _Worker(NamedTuple):
     employee: Employee
     patterns: Sequence[ShiftPattern]
-
-
-def _pick(options: Sequence[ItemT], random: Random) -> ItemT:
-    # The other methods of Random have changed between Python versions.
-    return options[int(random.random() * len(options))]
 
 
 def _born_to_be(age: int, first_monday: date) -> date:
@@ -51,8 +45,8 @@ def _worker(number: int, spec: RotaSpec) -> _Worker:
 
 def _working_days(monday: date, random: Random) -> list[date]:
     week = [monday + timedelta(days=n) for n in range(7)]
-    days_off = _pick(DAYS_OFF_PER_WEEK, random)
-    first_off = _pick(range(len(week) - days_off + 1), random)
+    days_off = pick(DAYS_OFF_PER_WEEK, random)
+    first_off = pick(range(len(week) - days_off + 1), random)
     return week[:first_off] + week[first_off + days_off :]
 
 
@@ -78,7 +72,7 @@ def _shifts_of(worker: _Worker, spec: RotaSpec, random: Random) -> list[Shift]:
         for day in _working_days(spec.first_monday + timedelta(weeks=week), random):
             possible = [_shift(worker, day, each, zone) for each in worker.patterns]
             rested = [shift for shift in possible if _leaves_the_gap(shifts, shift)]
-            shifts.append(_pick(rested, random))
+            shifts.append(pick(rested, random))
     return shifts
 
 
