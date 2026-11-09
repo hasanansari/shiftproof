@@ -132,7 +132,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **74.** There are at least 13 hours between one shift and the next, although the law asks for 11 or 12. Daily rest accepts one long rest anywhere in the 24 hours from a shift start and can pass a short night (A7). GOV.UK describes the rest as time between working days. A gap of 13 hours satisfies both readings with an hour to spare. The cost is that generated rotas never come near the limit, so they say nothing about how the rule behaves there.
 
-**75.** Each employee has at most one shift a day, and it starts and ends on the same local date. Night shifts and split shifts depend on choices that a reader could dispute (A12, A13), and a rota with a known answer should not rest on them. I left them for the stage that turns clean rotas into rotas with a breach, which does not exist yet.
+**75.** Each employee has at most one shift a day, and it starts and ends on the same local date. Night shifts and split shifts depend on choices that a reader could dispute (A12, A13), and a rota with a known answer should not rest on them. The cases built from these rotas leave them out as well (87).
 
 **76.** All randomness comes from the `random()` method. Python documents that it keeps its sequence for a given seed, and gives no such promise for `choice`, `shuffle` or `randrange`. A golden file has to match on every version that CI runs.
 
@@ -143,6 +143,30 @@ The numbers follow the order in which the decisions were made, so they jump arou
 **79.** The generator has its own numbers and does not read `gb.yaml`. If it took its limits from the configuration, a wrong figure there would change the rota and the check together. When a limit moves past a margin, the tests fail and the patterns have to be looked at again.
 
 **80.** A spec is rejected if the generator could not keep its promises for it. Adults are born in 1990, so a start before 2009 could give an adult of 17. Negative seeds are rejected because Python drops the sign, and seeds 7 and -7 would give the same shifts under two ids.
+
+## Cases with a known answer
+
+**82.** A case has one change from a clean rota, or none. With two faults in a rota, an agent that finds one of them would be neither right nor wrong. Cases with several faults can be added once single ones are scored.
+
+**83.** The answer is every finding that `check_rota` returns for the rota, as rule, severity, employee and business date. A list of only the intended finding would count a second, true finding by an agent as a false alarm. Messages, spans and citations are left out, because an agent cannot be expected to word them the same way.
+
+**84.** `cases/limits.py` writes the Great Britain limits down a second time. If the cases read them from `gb.yaml`, a wrong figure there would move the case and the check of it together, and they would still agree (79). A test compares the two copies, so a change to either one fails until someone has looked at both.
+
+**85.** Three kinds of case sit exactly on a limit and have a clean answer. Without them every shift at an odd time such as 08:59 would be part of a breach, and an agent could score well by flagging whatever looks unusual. The one for breaks exists only for adults. A generated break is 30 minutes, which is already the exact minimum at 17, so there is nothing to change.
+
+**86.** Changes are made only to adults and 17-year-olds. Every finding for a 16-year-old is NEEDS_REVIEW while the minimum working age is UNVERIFIED (38), and an answer that leaves the decision to a person is another kind of case. The 16-year-old stays in every rota with clean shifts.
+
+**87.** A shift that is moved or made longer has to stay between 06:00 and 22:00. [Acas](https://www.acas.org.uk/young-workers-and-work-experience) and [GOV.UK](https://www.gov.uk/night-working-hours) say that under-18s usually cannot work from 22:00 to 06:00, and no rule here checks that (A22). Without the window, a 17-year-old's shift made longer to 22:30 would have a clean answer although it may be unlawful. Adults have the same window, so no case contains night work. The cost is variety. A gap of 8 hours fits only between a shift that ends at 22:00 and one that starts at 06:00.
+
+**88.** Filling both days off gives seven working days in a row, but about a quarter of such weeks still pass the rule or need review. If the Monday after is free, the rest that starts on Sunday counts for both weeks (A17). An adult who finishes at 11:00 and starts at 14:00 the next day has 27 hours off between two working days. A week is therefore used only if it has two days off and filling them leaves no rest of 24 hours, or 48 at 17.
+
+**89.** A change that also breaks a second rule is skipped and the next target is tried. If the rule it aims at gives any answer other than the expected one, building stops with an error that shows both answers. Trying the next target there would hide a mistake in the mutation or in the rule.
+
+**90.** If a base rota has no usable target, `build_cases` draws another one, up to 20 times. In 75 of 2,000 base rotas no day of the 17-year-old could be made 45 minutes too long without breaking another rule, and four other mutations have gaps too. Stopping at the first would make about one seed in three fail with three copies. `mutate`, which works on one given rota, raises the error at once.
+
+**91.** Case ids are numbers and the rota has the same id. The id of a generated rota holds its seed, which is enough to rebuild the clean rota and compare. The shifts of a changed rota are sorted like those of a generated one, because a shift added at the end of the file would stand out.
+
+**92.** The order of the cases is shuffled before they get their ids, by sorting on numbers from `random()` (76). `Random.shuffle` would be shorter, but Python does not promise that it stays the same between versions.
 
 ## Tooling and layout
 

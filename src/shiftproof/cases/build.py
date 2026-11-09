@@ -103,7 +103,7 @@ def mutate(rota: Rota, mutation: Mutation, random: Random) -> Mutated:
 
 def _base_rota(case_id: str, random: Random) -> Rota:
     spec = BASE.model_copy(update={"seed": pick(BASE_SEEDS, random)})
-    # The id of a generated rota would tell the clean cases from the changed ones.
+    # A generated id holds the seed, so anyone could rebuild the clean rota from it.
     return generate_rota(spec).model_copy(update={"id": case_id})
 
 
