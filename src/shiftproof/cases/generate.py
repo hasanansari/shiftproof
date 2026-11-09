@@ -1,7 +1,7 @@
 """Builds rotas that every rule passes, by construction and without calling a rule."""
 
 from collections.abc import Sequence
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from random import Random
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
@@ -50,17 +50,6 @@ def _working_days(monday: date, random: Random) -> list[date]:
     return week[:first_off] + week[first_off + days_off :]
 
 
-def _shift(worker: _Worker, day: date, pattern: ShiftPattern, zone: ZoneInfo) -> Shift:
-    # Adding hours to a time in a named zone would count them by the wall clock.
-    start = datetime.combine(day, pattern.starts_at, zone).astimezone(UTC)
-    return Shift(
-        employee_id=worker.employee.id,
-        start=start.astimezone(zone),
-        end=(start + pattern.length()).astimezone(zone),
-        unpaid_break_minutes=pattern.unpaid_break_minutes(),
-    )
-
-
 def _leaves_the_gap(earlier: Sequence[Shift], shift: Shift) -> bool:
     return not earlier or shift.start - earlier[-1].end >= MINIMUM_GAP
 
@@ -70,7 +59,10 @@ def _shifts_of(worker: _Worker, spec: RotaSpec, random: Random) -> list[Shift]:
     shifts: list[Shift] = []
     for week in range(spec.weeks):
         for day in _working_days(spec.first_monday + timedelta(weeks=week), random):
-            possible = [_shift(worker, day, each, zone) for each in worker.patterns]
+            possible = [
+                pattern.worked_by(worker.employee.id, day, zone)
+                for pattern in worker.patterns
+            ]
             rested = [shift for shift in possible if _leaves_the_gap(shifts, shift)]
             shifts.append(pick(rested, random))
     return shifts

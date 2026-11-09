@@ -4,8 +4,11 @@ These numbers do not come from the configuration, so the rules stay an outside c
 them (decision 79).
 """
 
-from datetime import time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import NamedTuple
+from zoneinfo import ZoneInfo
+
+from shiftproof.model import Shift
 
 BREAK_MINUTES = 30
 LONGEST_WITHOUT_BREAK = 270
@@ -22,6 +25,16 @@ class ShiftPattern(NamedTuple):
 
     def length(self) -> timedelta:
         return timedelta(minutes=self.working_minutes + self.unpaid_break_minutes())
+
+    def worked_by(self, employee_id: str, day: date, zone: ZoneInfo) -> Shift:
+        # Adding hours to a time in a named zone would count them by the wall clock.
+        start = datetime.combine(day, self.starts_at, zone).astimezone(UTC)
+        return Shift(
+            employee_id=employee_id,
+            start=start.astimezone(zone),
+            end=(start + self.length()).astimezone(zone),
+            unpaid_break_minutes=self.unpaid_break_minutes(),
+        )
 
 
 OPENING, MIDDLE, CLOSING = time(7), time(10), time(14)
