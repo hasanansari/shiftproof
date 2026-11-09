@@ -1,6 +1,6 @@
 # Design
 
-A language model gets one job in shiftproof, which is to write a rota. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, and a generator for rotas that pass all of them. Agents and scoring are planned, and nothing in the repository calls a model yet.
+A language model gets one job in shiftproof, which is to write a rota. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, and cases with a known answer made from those rotas. Agents and scoring are planned, and nothing in the repository calls a model yet.
 
 ## The model proposes and code decides
 
@@ -56,13 +56,34 @@ A jurisdiction without a configuration file stops the whole check. Ireland has n
 
 ## Generating rotas
 
-`shiftproof generate` writes a rota on which no rule has a finding, and that includes NEEDS_REVIEW. An eval can ask an agent whether such a rota breaks the law and compare the reply with a known answer. Rotas with a known breach are planned, and will be made by changing clean ones.
+`shiftproof generate` writes a rota on which no rule has a finding, and that includes NEEDS_REVIEW. An eval can ask an agent whether such a rota breaks the law and compare the reply with a known answer. Rotas with a known breach are made by changing clean ones, as the next section describes.
 
 A rota follows from its `RotaSpec` alone, which holds a seed, the first Monday, the time zone and the number of weeks, employees and young workers. Each employee gets two or three days off in a row every week and one shift on each of the other days. The shift is drawn from nine patterns that start at 07:00, 10:00 or 14:00 and hold 4 to 9 hours of work, and a pattern is left out if it would start less than 13 hours after the last shift. Every draw is between patterns that are all allowed, so no rota is ever thrown away.
 
 A generated rota is clean because the rules say so. The generator is only as good as the reading of the law behind them, and a mistake in that reading would be in both ([decision 72](DECISIONS.md)). The tests repeat the sums for gaps, days off and hours without calling a rule. That finds a slip in the code. It cannot find a misreading of the law.
 
 Some things are left out on purpose. There are no night shifts, split shifts or fortnightly rest, and only one thing sits exactly at a legal limit, which is the 30 minute break of a young worker. The generator does not know how many people a day needs either, so a day can have nobody on it.
+
+## Cases with a known answer
+
+`shiftproof cases` writes a set of rotas and a key that says which findings each one has. A case is a rota and its answer, and the answer is every finding that `check_rota` returns for it, as rule, severity, employee and business date. A clean case has an empty answer. An agent may only be shown the `rotas/` directory.
+
+Each case is a clean generated rota with one change, or with none. One fault per case keeps a later score readable, because an agent that finds one fault of two would be neither right nor wrong ([decision 82](DECISIONS.md)).
+
+| Family | Change | clear | just_under | just_enough |
+| --- | --- | --- | --- | --- |
+| `daily_rest` | start a shift earlier | gap of 8h | 1 minute short | 11h, or 12h at 17 |
+| `breaks` | shorten an unpaid break | no break | 1 minute short | 20 minutes |
+| `young_hours` | end a 17-year-old's shift later | 8h45 of work | 8h01 | 8h |
+| `weekly_rest` | fill both days off in a week | seven days in a row | | |
+
+The margins ask different things of an agent. A clear breach shows whether it knows the rule at all, and one minute short shows whether it did the sums. A rota that is exactly on the limit is lawful and has a clean answer, which catches an agent that flags anything close to a line or at an odd time. For every clean rota that was not touched there are three of these and seven with a violation, so an agent that flags everything gets 21 of 33 cases right. A score has to be read against that.
+
+A mutation works out its answer without calling a rule, and the checker is then run on the changed rota. If the checker reports the expected finding and one from another rule, the target is skipped and another is tried. A 17-year-old's 4 hour shift has no break, for example, so stretching it to 8h45 breaks two rules. If the rule that the change was aimed at gives a different answer, building stops with an error that shows both. Either the mutation or the rule is wrong then, and I want to see it ([decision 89](DECISIONS.md)).
+
+The date in an answer follows the rule's own convention. A short gap before a Saturday shift is dated to Friday, because daily rest is judged over the 24 hours from the start of the shift before the gap. Weekly rest is dated to the Monday of the week.
+
+The checker and the mutations share one reading of the law, as the generator does, so an answer is only as good as that reading. Some kinds of case do not exist yet. No answer is a NEEDS_REVIEW, no change is made to a 16-year-old, no rota has more than one fault, and there are no night shifts or split shifts.
 
 ## The optional model layer
 
