@@ -1,3 +1,5 @@
+import json
+from collections import Counter
 from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
 from functools import cache
@@ -7,7 +9,13 @@ from typing import NamedTuple
 
 import pytest
 
-from shiftproof.cases.build import DisagreementError, NoTargetError, mutate
+from shiftproof.cases.build import (
+    Case,
+    DisagreementError,
+    NoTargetError,
+    build_cases,
+    mutate,
+)
 from shiftproof.cases.generate import generate_rota
 from shiftproof.cases.limits import (
     ADULT,
@@ -18,7 +26,7 @@ from shiftproof.cases.limits import (
     Limits,
     limits_for,
 )
-from shiftproof.cases.mutations import MUTATIONS, Family, Mutation
+from shiftproof.cases.mutations import MUTATIONS, Expectation, Family, Mutation
 from shiftproof.cases.spec import RotaSpec
 from shiftproof.cases.targets import (
     Margin,
@@ -30,6 +38,7 @@ from shiftproof.checker import check_rota
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.schema import BreakTier, RestOption
 from shiftproof.model import Jurisdiction, Rota, Shift
+from shiftproof.report import render_rota
 from tests.builders import (
     AGED_16,
     AGED_17,
@@ -150,13 +159,13 @@ def every_change(mutation: Mutation) -> list[Change]:
     return changes
 
 
-def mutations_of(family: Family, margin: Margin) -> list[Mutation]:
-    return [m for m in MUTATIONS if (m.family, m.margin) == (family, margin)]
+def mutation_of(family: Family, margin: Margin) -> Mutation:
+    (found,) = (m for m in MUTATIONS if (m.family, m.margin) == (family, margin))
+    return found
 
 
 def changes_of(family: Family, margin: Margin) -> list[Change]:
-    (mutation,) = mutations_of(family, margin)
-    return every_change(mutation)
+    return every_change(mutation_of(family, margin))
 
 
 def local_date(moment: datetime) -> date:
@@ -323,10 +332,20 @@ def test_week_cannot_be_filled_without_a_declared_period() -> None:
         list(days_off_filled(rota, Margin.CLEAR))
 
 
-def answer_of(rota: Rota) -> list[tuple[str, str, str, date]]:
+Answer = list[tuple[str, str, str, date]]
+
+
+def found_in(rota: Rota) -> Answer:
     return [
         (f.rule_id, f.severity, f.employee_id, f.business_date)
         for f in check_rota(rota).findings
+    ]
+
+
+def in_tuples(answer: tuple[Expectation, ...]) -> Answer:
+    return [
+        (each.rule_id, each.severity, each.employee_id, each.business_date)
+        for each in answer
     ]
 
 
@@ -334,11 +353,7 @@ def answer_of(rota: Rota) -> list[tuple[str, str, str, date]]:
 def test_checker_returns_exactly_the_answer(mutation: Mutation) -> None:
     for number, base in enumerate(BASES):
         mutated = mutate(base, mutation, Random(number))
-        expected = [
-            (each.rule_id, each.severity, each.employee_id, each.business_date)
-            for each in mutated.answer
-        ]
-        assert answer_of(mutated.rota) == expected
+        assert found_in(mutated.rota) == in_tuples(mutated.answer)
         severities = [] if mutation.margin is Margin.JUST_ENOUGH else ["VIOLATION"]
         assert [each.severity for each in mutated.answer] == severities
 
@@ -422,7 +437,7 @@ def test_disagreement_with_the_rule_is_an_error(wrong: Mutation, answers: str) -
 )
 def test_target_that_breaks_another_rule_is_skipped(drawn: float, used: Target) -> None:
     mutation = fake(Margin.CLEAR, RIGHT, BREAKS_ANOTHER_RULE, RIGHT_TOO)
-    assert len(answer_of(mutation.apply(BASES[0], BREAKS_ANOTHER_RULE).rota)) == 2
+    assert len(found_in(mutation.apply(BASES[0], BREAKS_ANOTHER_RULE).rota)) == 2
     mutated = mutate(BASES[0], mutation, Fixed(drawn))
     assert mutated == mutation.apply(BASES[0], used)
 
@@ -435,7 +450,7 @@ def test_search_goes_on_from_the_top_after_the_last_target() -> None:
 
 def test_error_when_every_target_breaks_another_rule() -> None:
     rota = generate_rota(SPEC.model_copy(update={"seed": SEED_WITHOUT_TARGET}))
-    (mutation,) = mutations_of(Family.YOUNG_HOURS, Margin.CLEAR)
+    mutation = mutation_of(Family.YOUNG_HOURS, Margin.CLEAR)
     count = len(mutation.targets(rota))
     assert count > 0
     with pytest.raises(NoTargetError, match=f"none of {count} targets"):
@@ -446,6 +461,88 @@ def test_error_when_every_target_breaks_another_rule() -> None:
 @pytest.mark.parametrize("young_workers", [0, 1])
 def test_error_when_nobody_is_seventeen(margin: Margin, young_workers: int) -> None:
     rota = generate_rota(SPEC.model_copy(update={"young_workers": young_workers}))
-    (mutation,) = mutations_of(Family.YOUNG_HOURS, margin)
+    mutation = mutation_of(Family.YOUNG_HOURS, margin)
     with pytest.raises(NoTargetError, match=r"none of 0 targets .* a 17-year-old"):
         mutate(rota, mutation, Random(0))
+
+
+@pytest.fixture(scope="module", params=[1, 2, 3], ids=lambda seed: f"seed {seed}")
+def cases(request: pytest.FixtureRequest) -> tuple[Case, ...]:
+    return build_cases(request.param, copies=2)
+
+
+def test_every_answer_is_what_the_checker_returns(cases: tuple[Case, ...]) -> None:
+    for case in cases:
+        assert found_in(case.rota) == in_tuples(case.answer)
+
+
+def test_each_copy_has_one_clean_case_and_every_mutation(
+    cases: tuple[Case, ...],
+) -> None:
+    kinds = Counter((case.family, case.margin) for case in cases)
+    expected = [(None, None), *((m.family, m.margin) for m in MUTATIONS)]
+    assert kinds == dict.fromkeys(expected, 2)
+    assert sum(not case.answer for case in cases) == 2 * 4
+
+
+def test_no_two_cases_share_a_base_rota(cases: tuple[Case, ...]) -> None:
+    # A change touches one employee, so cases with one base would share the others.
+    first_shifts = [
+        frozenset(s for s in case.rota.shifts if s.employee_id == AGED_16_ID)
+        for case in cases
+    ]
+    assert len(set(first_shifts)) == len(cases)
+
+
+def test_nothing_in_a_rota_says_which_kind_of_case_it_is(
+    cases: tuple[Case, ...],
+) -> None:
+    ids = [f"case-{number:03}" for number in range(1, len(cases) + 1)]
+    assert [case.id for case in cases] == ids
+    assert [case.rota.id for case in cases] == ids
+
+    documents = [json.loads(render_rota(case.rota)) for case in cases]
+    assert len({(*document,) for document in documents}) == 1
+    for part in ("employees", "shifts"):
+        assert len({(*item,) for doc in documents for item in doc[part]}) == 1
+    assert len({json.dumps(document["period"]) for document in documents}) == 1
+    assert len({json.dumps(document["employees"]) for document in documents}) == 1
+
+
+def test_order_of_the_kinds_depends_on_the_seed() -> None:
+    orders = {
+        tuple((case.family, case.margin) for case in build_cases(seed, copies=1))
+        for seed in range(4)
+    }
+    assert len(orders) == 4
+
+
+def test_same_seed_gives_the_same_cases() -> None:
+    assert build_cases(1, copies=1) == build_cases(1, copies=1)
+    assert build_cases(1, copies=1) != build_cases(2, copies=1)
+
+
+def test_another_base_rota_is_drawn_when_one_has_no_target(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    good = SEEDS[-1]
+    seeds = (SEED_WITHOUT_TARGET, good)
+    monkeypatch.setattr("shiftproof.cases.build.BASE_SEEDS", seeds)
+    base = generate_rota(SPEC.model_copy(update={"seed": good}))
+    longer_days = [
+        case for case in build_cases(1, copies=4) if case.family is Family.YOUNG_HOURS
+    ]
+    assert len(longer_days) == 12
+    for case in longer_days:
+        assert len({*case.rota.shifts} - {*base.shifts}) == 1
+
+
+def test_drawing_base_rotas_ends_with_the_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seeds = (SEED_WITHOUT_TARGET,)
+    monkeypatch.setattr("shiftproof.cases.build.BASE_SEEDS", seeds)
+    with pytest.raises(
+        NoTargetError, match=r"case-\d{3}, young_hours .* a 17-year-old"
+    ):
+        build_cases(1, copies=1)

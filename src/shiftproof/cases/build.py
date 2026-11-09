@@ -1,13 +1,32 @@
 """Applies mutations, and keeps only the ones the checker agrees with completely."""
 
 from collections.abc import Sequence
+from contextlib import suppress
+from datetime import date
 from random import Random
 
-from shiftproof.cases.draws import pick
-from shiftproof.cases.mutations import Expectation, Mutated, Mutation
-from shiftproof.cases.targets import Target
+from shiftproof.cases.draws import pick, shuffled
+from shiftproof.cases.generate import generate_rota
+from shiftproof.cases.mutations import (
+    MUTATIONS,
+    Expectation,
+    Family,
+    Mutated,
+    Mutation,
+)
+from shiftproof.cases.spec import RotaSpec
+from shiftproof.cases.targets import Margin, Target
 from shiftproof.checker import check_rota
-from shiftproof.model import Rota
+from shiftproof.model import FrozenModel, Rota
+
+# The second of the two young workers is 17, and only they can work too long a day.
+BASE = RotaSpec(
+    seed=0, employees=6, weeks=2, first_monday=date(2026, 11, 2), young_workers=2
+)
+BASE_SEEDS = range(10**9)
+# At worst one base rota in 25 has no target for a mutation, so a search that fails 20
+# times has another cause and should stop.
+BASES_TO_TRY = 20
 
 
 class DisagreementError(Exception):
@@ -16,6 +35,16 @@ class DisagreementError(Exception):
 
 class NoTargetError(Exception):
     """The rota has nothing that the mutation can be made to."""
+
+
+class Case(FrozenModel):
+    """A clean case has no family and no margin."""
+
+    id: str
+    family: Family | None = None
+    margin: Margin | None = None
+    answer: tuple[Expectation, ...] = ()
+    rota: Rota
 
 
 def _found_in(rota: Rota) -> tuple[Expectation, ...]:
@@ -69,4 +98,40 @@ def mutate(rota: Rota, mutation: Mutation, random: Random) -> Mutated:
         f"{rota.id}, {mutation.family} {mutation.margin}: "
         f"none of {len(targets)} targets causes only the intended answer. "
         f"It needs {mutation.needs}"
+    )
+
+
+def _base_rota(case_id: str, random: Random) -> Rota:
+    spec = BASE.model_copy(update={"seed": pick(BASE_SEEDS, random)})
+    # The id of a generated rota would tell the clean cases from the changed ones.
+    return generate_rota(spec).model_copy(update={"id": case_id})
+
+
+def _mutate_some_base(case_id: str, mutation: Mutation, random: Random) -> Mutated:
+    for _ in range(BASES_TO_TRY - 1):
+        with suppress(NoTargetError):
+            return mutate(_base_rota(case_id, random), mutation, random)
+    return mutate(_base_rota(case_id, random), mutation, random)
+
+
+def _build_case(case_id: str, mutation: Mutation | None, random: Random) -> Case:
+    if mutation is None:
+        return Case(id=case_id, rota=_base_rota(case_id, random))
+    rota, answer = _mutate_some_base(case_id, mutation, random)
+    return Case(
+        id=case_id,
+        family=mutation.family,
+        margin=mutation.margin,
+        answer=answer,
+        rota=rota,
+    )
+
+
+def build_cases(seed: int, copies: int) -> tuple[Case, ...]:
+    """Each copy has one clean case and one case for every mutation."""
+    random = Random(seed)
+    order = shuffled([None, *MUTATIONS] * copies, random)
+    return tuple(
+        _build_case(f"case-{number:03}", mutation, random)
+        for number, mutation in enumerate(order, start=1)
     )
