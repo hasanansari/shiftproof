@@ -1,0 +1,117 @@
+[
+  {
+    "id": "case-001",
+    "family": "young_hours",
+    "margin": "just_enough",
+    "answer": []
+  },
+  {
+    "id": "case-002",
+    "family": "young_hours",
+    "margin": "just_under",
+    "answer": [
+      {
+        "rule_id": "young_hours",
+        "severity": "VIOLATION",
+        "employee_id": "e02",
+        "business_date": "2026-11-07"
+      }
+    ]
+  },
+  {
+    "id": "case-003",
+    "family": null,
+    "margin": null,
+    "answer": []
+  },
+  {
+    "id": "case-004",
+    "family": "daily_rest",
+    "margin": "just_enough",
+    "answer": []
+  },
+  {
+    "id": "case-005",
+    "family": "breaks",
+    "margin": "just_under",
+    "answer": [
+      {
+        "rule_id": "breaks",
+        "severity": "VIOLATION",
+        "employee_id": "e02",
+        "business_date": "2026-11-08"
+      }
+    ]
+  },
+  {
+    "id": "case-006",
+    "family": "breaks",
+    "margin": "clear",
+    "answer": [
+      {
+        "rule_id": "breaks",
+        "severity": "VIOLATION",
+        "employee_id": "e04",
+        "business_date": "2026-11-09"
+      }
+    ]
+  },
+  {
+    "id": "case-007",
+    "family": "breaks",
+    "margin": "just_enough",
+    "answer": []
+  },
+  {
+    "id": "case-008",
+    "family": "daily_rest",
+    "margin": "just_under",
+    "answer": [
+      {
+        "rule_id": "daily_rest",
+        "severity": "VIOLATION",
+        "employee_id": "e03",
+        "business_date": "2026-11-12"
+      }
+    ]
+  },
+  {
+    "id": "case-009",
+    "family": "young_hours",
+    "margin": "clear",
+    "answer": [
+      {
+        "rule_id": "young_hours",
+        "severity": "VIOLATION",
+        "employee_id": "e02",
+        "business_date": "2026-11-09"
+      }
+    ]
+  },
+  {
+    "id": "case-010",
+    "family": "weekly_rest",
+    "margin": "clear",
+    "answer": [
+      {
+        "rule_id": "weekly_rest",
+        "severity": "VIOLATION",
+        "employee_id": "e02",
+        "business_date": "2026-11-09"
+      }
+    ]
+  },
+  {
+    "id": "case-011",
+    "family": "daily_rest",
+    "margin": "clear",
+    "answer": [
+      {
+        "rule_id": "daily_rest",
+        "severity": "VIOLATION",
+        "employee_id": "e04",
+        "business_date": "2026-11-07"
+      }
+    ]
+  }
+]

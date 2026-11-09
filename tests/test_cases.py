@@ -4,10 +4,12 @@ from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
 from functools import cache
 from operator import attrgetter
+from pathlib import Path
 from random import Random
 from typing import NamedTuple
 
 import pytest
+from typer.testing import CliRunner, Result
 
 from shiftproof.cases.build import (
     Case,
@@ -35,6 +37,7 @@ from shiftproof.cases.targets import (
     days_off_filled,
 )
 from shiftproof.checker import check_rota
+from shiftproof.cli import app
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.schema import BreakTier, RestOption
 from shiftproof.model import Jurisdiction, Rota, Shift
@@ -68,6 +71,7 @@ BASES = [
     for seed in SEEDS
 ]
 AGED_16_ID, AGED_17_ID = "e01", "e02"
+GOLDEN_KEY = Path(__file__).parent / "golden" / "cases_seed_1_key.json"
 
 with_every_mutation = pytest.mark.parametrize(
     "mutation", [pytest.param(m, id=f"{m.family} {m.margin}") for m in MUTATIONS]
@@ -546,3 +550,70 @@ def test_drawing_base_rotas_ends_with_the_reason(
         NoTargetError, match=r"case-\d{3}, young_hours .* a 17-year-old"
     ):
         build_cases(1, copies=1)
+
+
+def run_cases(options: str, out: Path) -> Result:
+    return CliRunner().invoke(app, ["cases", *options.split(), "--out", str(out)])
+
+
+# CI runs this on every supported Python version, so it fails if one of them builds
+# other cases from the same seed.
+def test_command_writes_the_golden_key(tmp_path: Path) -> None:
+    result = run_cases("--seed 1 --copies 1", tmp_path)
+    assert result.exit_code == 0
+    assert result.stdout == "11 cases: 7 with a violation, 4 clean\n"
+    assert (tmp_path / "key.json").read_bytes() == GOLDEN_KEY.read_bytes()
+
+
+def test_command_writes_a_file_for_every_case_and_an_entry_in_the_key(
+    tmp_path: Path,
+) -> None:
+    out = tmp_path / "new" / "set"
+    assert run_cases("--seed 2 --copies 2", out).exit_code == 0
+    assert {path.name for path in out.iterdir()} == {"rotas", "key.json"}
+
+    key = json.loads((out / "key.json").read_text(encoding="utf-8"))
+    cases = build_cases(2, copies=2)
+    assert [entry["id"] for entry in key] == [case.id for case in cases]
+    assert {(*entry,) for entry in key} == {("id", "family", "margin", "answer")}
+    clean = [entry for entry in key if entry["family"] is None]
+    assert [(entry["margin"], entry["answer"]) for entry in clean] == [(None, [])] * 2
+
+    written = {path.name: path.read_text("utf-8") for path in out.glob("rotas/*")}
+    assert written == {f"{case.id}.json": render_rota(case.rota) for case in cases}
+
+
+def test_check_exits_1_for_a_case_with_a_violation_and_0_for_a_clean_one(
+    tmp_path: Path,
+) -> None:
+    run_cases("--seed 1 --copies 1", tmp_path)
+    key = json.loads((tmp_path / "key.json").read_text(encoding="utf-8"))
+    for entry in key:
+        rota_file = tmp_path / "rotas" / f"{entry['id']}.json"
+        checked = CliRunner().invoke(app, ["check", str(rota_file)])
+        assert checked.exit_code == (1 if entry["answer"] else 0)
+        assert (checked.stdout == "no findings\n") == (entry["answer"] == [])
+
+
+def test_directory_with_something_in_it_is_refused(tmp_path: Path) -> None:
+    (tmp_path / "notes.txt").touch()
+    result = run_cases("--seed 1 --copies 1", tmp_path)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == f"{tmp_path} is not empty\n"
+    assert [path.name for path in tmp_path.iterdir()] == ["notes.txt"]
+
+
+def test_file_in_place_of_the_directory_is_refused(tmp_path: Path) -> None:
+    in_the_way = tmp_path / "set"
+    in_the_way.touch()
+    result = run_cases("--seed 1 --copies 1", in_the_way)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == f"cannot write {in_the_way}: Not a directory\n"
+
+
+@pytest.mark.parametrize("options", ["--seed -1 --copies 1", "--seed 1 --copies 0"])
+def test_impossible_numbers_are_refused(options: str, tmp_path: Path) -> None:
+    result = run_cases(options, tmp_path / "set")
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert "is not in the range" in result.stderr
+    assert not (tmp_path / "set").exists()

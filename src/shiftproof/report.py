@@ -1,13 +1,14 @@
-"""Turns results, rotas and input errors into the text the command line prints."""
+"""Turns results, rotas, cases and input errors into the text for the command line."""
 
 import json
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import date
 
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
 
+from shiftproof.cases.build import Case
 from shiftproof.checker import CheckResult
 from shiftproof.model import Finding, Rota, Severity
 
@@ -50,10 +51,29 @@ def _in_iso_format(value: date) -> str:
     return value.isoformat()
 
 
+def _as_json(document: object) -> str:
+    return json.dumps(document, default=_in_iso_format, indent=2) + "\n"
+
+
 def render_rota(rota: Rota) -> str:
     # Pydantic would write an offset of +00:00 as Z, which reads as UTC and not as the
     # local time of a rota in London.
-    return json.dumps(rota.model_dump(), default=_in_iso_format, indent=2) + "\n"
+    return _as_json(rota.model_dump())
+
+
+def render_key(cases: Iterable[Case]) -> str:
+    return _as_json([case.model_dump(exclude={"rota"}) for case in cases])
+
+
+def _has_a_violation(case: Case) -> bool:
+    return any(each.severity is Severity.VIOLATION for each in case.answer)
+
+
+def summarise_cases(cases: Sequence[Case]) -> str:
+    total = _counted(len(cases), "case", "cases")
+    violating = sum(map(_has_a_violation, cases))
+    clean = sum(not case.answer for case in cases)
+    return f"{total}: {violating} with a violation, {clean} clean\n"
 
 
 def _error_line(error: ErrorDetails) -> str:

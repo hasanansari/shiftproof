@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import datetime
 from enum import IntEnum, StrEnum
 from pathlib import Path
@@ -7,6 +8,7 @@ import typer
 from pydantic import ValidationError
 
 from shiftproof import __version__
+from shiftproof.cases.build import Case, build_cases
 from shiftproof.cases.generate import generate_rota
 from shiftproof.cases.spec import RotaSpec
 from shiftproof.checker import CheckResult, check_rota
@@ -14,7 +16,14 @@ from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.render import render_config
 from shiftproof.config.resolve import NotConfiguredError
 from shiftproof.model import Jurisdiction, Rota, Severity
-from shiftproof.report import describe_invalid, render_json, render_rota, render_text
+from shiftproof.report import (
+    describe_invalid,
+    render_json,
+    render_key,
+    render_rota,
+    render_text,
+    summarise_cases,
+)
 from shiftproof.rules.registry import registered_rules
 
 app = typer.Typer(add_completion=False)
@@ -178,3 +187,40 @@ def generate(  # noqa: PLR0913
     except OverflowError as error:
         _refuse(str(error))
     _write(render_rota(rota), out)
+
+
+def _is_in_use(directory: Path) -> bool:
+    return directory.exists() and any(directory.iterdir())
+
+
+def _write_cases(cases: Sequence[Case], directory: Path) -> None:
+    rotas = directory / "rotas"
+    rotas.mkdir(parents=True)
+    for case in cases:
+        _write(render_rota(case.rota), rotas / f"{case.id}.json")
+    _write(render_key(cases), directory / "key.json")
+
+
+@app.command("cases")
+def write_cases(
+    *,
+    seed: Annotated[
+        int, typer.Option(min=0, help="The same seed gives the same cases.")
+    ],
+    copies: Annotated[
+        int, typer.Option(min=1, help="How many of each kind. A copy has 11 cases.")
+    ],
+    out: Annotated[Path, typer.Option(help="Directory to write, new or empty.")],
+) -> None:
+    """Write rotas with a known answer, and the answers in a file apart from them.
+
+    Show an agent only what is in rotas/. Exits 2 if the directory is in use.
+    """
+    try:
+        if _is_in_use(out):
+            _refuse(f"{out} is not empty")
+        cases = build_cases(seed, copies)
+        _write_cases(cases, out)
+    except OSError as error:
+        _refuse(f"cannot write {out}: {error.strerror}")
+    typer.echo(summarise_cases(cases), nl=False)
