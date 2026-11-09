@@ -1,4 +1,7 @@
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
+from functools import cache
+from operator import attrgetter
+from typing import NamedTuple
 
 import pytest
 
@@ -8,19 +11,47 @@ from shiftproof.cases.limits import (
     ADULT_AGE,
     YOUNG,
     YOUNG_AGE,
+    YOUNG_LONGEST_DAY,
     Limits,
     limits_for,
 )
+from shiftproof.cases.mutations import MUTATIONS, Family, Mutation
 from shiftproof.cases.spec import RotaSpec
+from shiftproof.cases.targets import Margin, breaks_made_shorter, days_off_filled
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.schema import BreakTier, RestOption
-from shiftproof.model import Jurisdiction
-from tests.builders import AGED_16, AGED_17, CHILD, TURNS_18_ON_3_NOV, worker
+from shiftproof.model import Jurisdiction, Rota, Shift
+from tests.builders import (
+    AGED_16,
+    AGED_17,
+    CHILD,
+    LONDON,
+    TURNS_18_ON_3_NOV,
+    worked,
+    worker,
+)
 
 SPEC = RotaSpec(
     seed=1, employees=6, weeks=2, first_monday=date(2026, 11, 2), young_workers=2
 )
 MINUTE = timedelta(minutes=1)
+HOUR = timedelta(hours=1)
+
+FIRST_MONDAYS = [
+    date(2026, 11, 2),
+    date(2026, 10, 19),  # The clocks go back on the Sunday of this week.
+    date(2027, 3, 22),  # They go forward on the Sunday of this one.
+]
+BASES = [
+    generate_rota(SPEC.model_copy(update={"seed": seed, "first_monday": monday}))
+    for monday in FIRST_MONDAYS
+    for seed in range(6)
+]
+AGED_16_ID, AGED_17_ID = "e01", "e02"
+
+with_every_mutation = pytest.mark.parametrize(
+    "mutation", [pytest.param(m, id=f"{m.family} {m.margin}") for m in MUTATIONS]
+)
 
 
 def break_tier(limits: Limits) -> BreakTier:
@@ -52,7 +83,7 @@ def test_limits_agree_with_the_configuration() -> None:
     assert config.weekly_rest.parameters.young == (rest_in_a_week(YOUNG),)
 
     hours = config.young_worker_hours.parameters
-    assert YOUNG.longest_day == timedelta(hours=hours.max_hours_per_day)
+    assert timedelta(hours=hours.max_hours_per_day) == YOUNG_LONGEST_DAY
 
     assert config.young_worker_under_age.parameters.age == ADULT_AGE
     # A finding at exactly the minimum age needs review and has no known answer.
@@ -73,3 +104,205 @@ def test_limits_follow_the_age_on_the_day(
     born: date, day: int, limits: Limits | None
 ) -> None:
     assert limits_for(worker(born), date(2026, 11, day)) == limits
+
+
+class Change(NamedTuple):
+    """What a mutation did, worked out from the two rotas alone."""
+
+    base: Rota
+    mutated: Rota
+    removed: list[Shift]
+    added: list[Shift]
+
+    def employee_id(self) -> str:
+        return self.added[0].employee_id
+
+    def own_shifts(self) -> list[Shift]:
+        own = (s for s in self.mutated.shifts if s.employee_id == self.employee_id())
+        return sorted(own, key=attrgetter("start"))
+
+
+@cache
+def every_change(mutation: Mutation) -> list[Change]:
+    changes = [
+        Change(
+            base,
+            mutated,
+            removed=list({*base.shifts} - {*mutated.shifts}),
+            added=list({*mutated.shifts} - {*base.shifts}),
+        )
+        for base in BASES
+        for target in mutation.targets(base)
+        for mutated in [mutation.apply(base, target).rota]
+    ]
+    assert changes
+    return changes
+
+
+def changes_of(family: Family, margin: Margin) -> list[Change]:
+    (mutation,) = (m for m in MUTATIONS if (m.family, m.margin) == (family, margin))
+    return every_change(mutation)
+
+
+def local_date(moment: datetime) -> date:
+    return moment.astimezone(LONDON).date()
+
+
+def midnight(day: date) -> datetime:
+    return datetime.combine(day, time(), LONDON)
+
+
+def working_time(shift: Shift) -> timedelta:
+    return shift.end - shift.start - shift.unpaid_break_minutes * MINUTE
+
+
+def gap_before(shift: Shift, change: Change) -> timedelta:
+    ends = [other.end for other in change.own_shifts() if other.start < shift.start]
+    return shift.start - max(ends)
+
+
+def longest_rest_touching(monday: date, change: Change) -> timedelta:
+    own, period = change.own_shifts(), change.base.period
+    assert period is not None
+    ends = [midnight(period.start), *(shift.end for shift in own)]
+    after_period = midnight(period.end + timedelta(days=1))
+    starts = [*(shift.start for shift in own), after_period]
+    return max(
+        start - end
+        for end, start in zip(ends, starts, strict=True)
+        if start > midnight(monday) and end < midnight(monday + timedelta(days=7))
+    )
+
+
+@with_every_mutation
+def test_one_shift_changes_or_two_are_added(mutation: Mutation) -> None:
+    counts = (0, 2) if mutation.family is Family.WEEKLY_REST else (1, 1)
+    for change in every_change(mutation):
+        assert (len(change.removed), len(change.added)) == counts
+        assert len({s.employee_id for s in change.removed + change.added}) == 1
+        base, mutated = change.base, change.mutated
+        assert (mutated.id, mutated.period) == (base.id, base.period)
+        assert (mutated.timezone, mutated.employees) == (base.timezone, base.employees)
+
+
+@with_every_mutation
+def test_sixteen_year_old_is_never_a_target(mutation: Mutation) -> None:
+    changed = {change.employee_id() for change in every_change(mutation)}
+    assert AGED_16_ID in {shift.employee_id for shift in BASES[0].shifts}
+    assert AGED_16_ID not in changed
+
+
+@with_every_mutation
+def test_changed_shifts_stay_in_the_daytime(mutation: Mutation) -> None:
+    for change in every_change(mutation):
+        for shift in change.added:
+            start, end = shift.start.astimezone(LONDON), shift.end.astimezone(LONDON)
+            assert start.date() == end.date()
+            assert time(6) <= start.time() < end.time() <= time(22)
+
+
+@with_every_mutation
+def test_changed_shifts_carry_the_offset_of_their_date(mutation: Mutation) -> None:
+    for change in every_change(mutation):
+        for shift in change.added:
+            for moment in (shift.start, shift.end):
+                local_offset = moment.astimezone(LONDON).utcoffset()
+                assert moment.utcoffset() == local_offset
+
+
+@with_every_mutation
+def test_shifts_keep_the_order_of_a_generated_rota(mutation: Mutation) -> None:
+    def in_order(rota: Rota) -> bool:
+        keys = [(shift.employee_id, shift.start) for shift in rota.shifts]
+        return keys == sorted(keys)
+
+    assert all(map(in_order, BASES))
+    assert all(in_order(change.mutated) for change in every_change(mutation))
+
+
+@pytest.mark.parametrize(
+    ("margin", "adult", "aged_17"),
+    [
+        pytest.param(Margin.CLEAR, 8 * HOUR, 8 * HOUR, id="clear"),
+        pytest.param(
+            Margin.JUST_UNDER, 11 * HOUR - MINUTE, 12 * HOUR - MINUTE, id="just under"
+        ),
+        pytest.param(Margin.JUST_ENOUGH, 11 * HOUR, 12 * HOUR, id="just enough"),
+    ],
+)
+def test_gap_before_the_moved_shift(
+    margin: Margin, adult: timedelta, aged_17: timedelta
+) -> None:
+    changes = changes_of(Family.DAILY_REST, margin)
+    assert {AGED_17_ID, "e03"} <= {change.employee_id() for change in changes}
+    for change in changes:
+        (old,), (new,) = change.removed, change.added
+        is_young = change.employee_id() == AGED_17_ID
+        assert gap_before(new, change) == (aged_17 if is_young else adult)
+        assert local_date(new.start) == local_date(old.start)
+        assert new.start < old.start
+        assert new.end - new.start == old.end - old.start
+        assert new.unpaid_break_minutes == old.unpaid_break_minutes
+
+
+@pytest.mark.parametrize(
+    ("margin", "minutes"),
+    [
+        pytest.param(Margin.CLEAR, {"adult": 0, "17": 0}, id="clear"),
+        pytest.param(Margin.JUST_UNDER, {"adult": 19, "17": 29}, id="just under"),
+        # At 17 the generated break is exactly long enough, so there is no change to it.
+        pytest.param(Margin.JUST_ENOUGH, {"adult": 20}, id="just enough"),
+    ],
+)
+def test_minutes_of_the_shorter_break(margin: Margin, minutes: dict[str, int]) -> None:
+    longest_without_break = {"adult": 6 * HOUR, "17": 4.5 * HOUR}
+    ages = set()
+    for change in changes_of(Family.BREAKS, margin):
+        (old,), (new,) = change.removed, change.added
+        age = "17" if change.employee_id() == AGED_17_ID else "adult"
+        ages.add(age)
+        assert new.unpaid_break_minutes == minutes[age] < old.unpaid_break_minutes
+        assert (new.start, new.end) == (old.start, old.end)
+        assert working_time(new) > longest_without_break[age]
+    assert ages == set(minutes)
+
+
+@pytest.mark.parametrize(
+    ("margin", "work"),
+    [
+        pytest.param(Margin.CLEAR, 8.75 * HOUR, id="clear"),
+        pytest.param(Margin.JUST_UNDER, 8 * HOUR + MINUTE, id="just under"),
+        pytest.param(Margin.JUST_ENOUGH, 8 * HOUR, id="just enough"),
+    ],
+)
+def test_working_time_of_the_longer_day(margin: Margin, work: timedelta) -> None:
+    for change in changes_of(Family.YOUNG_HOURS, margin):
+        (old,), (new,) = change.removed, change.added
+        assert change.employee_id() == AGED_17_ID
+        assert working_time(new) == work > working_time(old)
+        assert new.start == old.start
+        assert new.unpaid_break_minutes == old.unpaid_break_minutes
+
+
+def test_filled_week_has_seven_working_days_and_no_long_rest() -> None:
+    changes = changes_of(Family.WEEKLY_REST, Margin.CLEAR)
+    assert {AGED_17_ID, "e03"} <= {change.employee_id() for change in changes}
+    for change in changes:
+        own, first_added = change.own_shifts(), local_date(change.added[0].start)
+        monday = first_added - timedelta(days=first_added.weekday())
+        week = {monday + timedelta(days=n) for n in range(7)}
+        assert week <= {local_date(shift.start) for shift in own}
+        required = 48 * HOUR if change.employee_id() == AGED_17_ID else 24 * HOUR
+        assert longest_rest_touching(monday, change) < required
+
+
+def test_break_that_is_no_longer_needed_is_not_a_target() -> None:
+    shift = worked(("2026-11-02T09:00", "2026-11-02T14:00"), unpaid=30)
+    rota = Rota(id="r1", employees=(worker(),), shifts=shift)
+    assert list(breaks_made_shorter(rota, Margin.CLEAR)) == []
+
+
+def test_week_cannot_be_filled_without_a_declared_period() -> None:
+    rota = BASES[0].model_copy(update={"period": None})
+    with pytest.raises(ValueError, match="declares no period"):
+        list(days_off_filled(rota, Margin.CLEAR))

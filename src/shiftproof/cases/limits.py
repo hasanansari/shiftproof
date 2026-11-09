@@ -16,7 +16,6 @@ class Limits(NamedTuple):
     weekly_rest: timedelta
     longest_work_without_break: timedelta
     break_minutes: int
-    longest_day: timedelta | None
 
 
 ADULT_AGE = 18
@@ -25,7 +24,6 @@ ADULT = Limits(
     weekly_rest=timedelta(hours=24),
     longest_work_without_break=timedelta(minutes=360),
     break_minutes=20,
-    longest_day=None,
 )
 # Someone of 16 is left out, because their findings all need review (decision 38).
 YOUNG_AGE = 17
@@ -34,8 +32,8 @@ YOUNG = Limits(
     weekly_rest=timedelta(hours=48),
     longest_work_without_break=timedelta(minutes=270),
     break_minutes=30,
-    longest_day=timedelta(hours=8),
 )
+YOUNG_LONGEST_DAY = timedelta(hours=8)
 
 
 def limits_for(employee: Employee, on_date: date) -> Limits | None:

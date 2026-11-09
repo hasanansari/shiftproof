@@ -1,0 +1,112 @@
+"""Ways to change a clean rota, each with the finding it should cause.
+
+No rule is called here. build.py compares every answer with the checker.
+"""
+
+from datetime import date
+from enum import StrEnum
+from operator import attrgetter
+from typing import NamedTuple
+
+from shiftproof.cases.targets import (
+    Margin,
+    Target,
+    TargetFinder,
+    breaks_made_shorter,
+    days_made_longer,
+    days_off_filled,
+    shifts_moved_earlier,
+)
+from shiftproof.model import FrozenModel, Rota, Severity
+
+
+class Family(StrEnum):
+    """Each value is the id of the rule that the change is aimed at."""
+
+    DAILY_REST = "daily_rest"
+    BREAKS = "breaks"
+    YOUNG_HOURS = "young_hours"
+    WEEKLY_REST = "weekly_rest"
+
+
+class Expectation(FrozenModel):
+    rule_id: str
+    severity: Severity
+    employee_id: str
+    business_date: date
+
+
+class Mutated(NamedTuple):
+    rota: Rota
+    answer: tuple[Expectation, ...]
+
+
+class Mutation(NamedTuple):
+    family: Family
+    margin: Margin
+    find_targets: TargetFinder
+    needs: str
+
+    def targets(self, rota: Rota) -> list[Target]:
+        return list(self.find_targets(rota, self.margin))
+
+    def apply(self, rota: Rota, target: Target) -> Mutated:
+        return Mutated(_with_replacements(rota, target), self._answer(target))
+
+    def _answer(self, target: Target) -> tuple[Expectation, ...]:
+        if self.margin is Margin.JUST_ENOUGH:
+            return ()
+        expected = Expectation(
+            rule_id=self.family.value,
+            severity=Severity.VIOLATION,
+            employee_id=target.replacements[0].employee_id,
+            business_date=target.finding_date,
+        )
+        return (expected,)
+
+
+def _with_replacements(rota: Rota, target: Target) -> Rota:
+    kept = [shift for shift in rota.shifts if shift not in target.replaced]
+    # The order of a generated rota, or an added shift would stand out at the end.
+    shifts = sorted(
+        [*kept, *target.replacements], key=attrgetter("employee_id", "start")
+    )
+    return Rota(
+        id=rota.id,
+        timezone=rota.timezone,
+        period=rota.period,
+        employees=rota.employees,
+        shifts=tuple(shifts),
+    )
+
+
+def _in_every_margin(
+    family: Family, find_targets: TargetFinder, needs: str
+) -> list[Mutation]:
+    return [Mutation(family, margin, find_targets, needs) for margin in Margin]
+
+
+MUTATIONS = (
+    *_in_every_margin(
+        Family.DAILY_REST,
+        shifts_moved_earlier,
+        "a shift of an adult or a 17-year-old that stays between 06:00 and 22:00 "
+        "when it moves closer to the one before",
+    ),
+    *_in_every_margin(
+        Family.BREAKS,
+        breaks_made_shorter,
+        "a shift of an adult or a 17-year-old with a longer break than that",
+    ),
+    *_in_every_margin(
+        Family.YOUNG_HOURS,
+        days_made_longer,
+        "a shift of a 17-year-old that still ends by 22:00 when it gets longer",
+    ),
+    Mutation(
+        Family.WEEKLY_REST,
+        Margin.CLEAR,
+        days_off_filled,
+        "a week of an adult or a 17-year-old with two days off and no other long rest",
+    ),
+)
