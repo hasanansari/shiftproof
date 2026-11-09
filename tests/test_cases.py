@@ -40,8 +40,8 @@ from shiftproof.checker import check_rota
 from shiftproof.cli import app
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.schema import BreakTier, RestOption
-from shiftproof.model import Jurisdiction, Rota, Shift
-from shiftproof.report import render_rota
+from shiftproof.model import Jurisdiction, Period, Rota, Severity, Shift
+from shiftproof.report import render_rota, summarise_cases
 from tests.builders import (
     AGED_16,
     AGED_17,
@@ -330,6 +330,28 @@ def test_break_that_is_no_longer_needed_is_not_a_target() -> None:
     assert list(breaks_made_shorter(rota, Margin.CLEAR)) == []
 
 
+@pytest.mark.parametrize(
+    ("monday_ends_at", "targets"),
+    [
+        pytest.param("14:00", 0, id="24 hours off until Tuesday"),
+        pytest.param("14:01", 1, id="a minute less"),
+    ],
+)
+def test_filled_week_must_leave_less_than_a_weekly_rest(
+    monday_ends_at: str, targets: int
+) -> None:
+    shifts = worked(
+        ("2026-11-02T10:00", f"2026-11-02T{monday_ends_at}"),
+        ("2026-11-03T14:00", "2026-11-03T18:00"),
+        ("2026-11-04T10:00", "2026-11-04T16:00"),
+        ("2026-11-05T10:00", "2026-11-05T16:00"),
+        ("2026-11-06T10:00", "2026-11-06T16:00"),
+    )
+    week = Period(start=date(2026, 11, 2), end=date(2026, 11, 8))
+    rota = Rota(id="r1", period=week, employees=(worker(),), shifts=shifts)
+    assert len(list(days_off_filled(rota, Margin.CLEAR))) == targets
+
+
 def test_week_cannot_be_filled_without_a_declared_period() -> None:
     rota = BASES[0].model_copy(update={"period": None})
     with pytest.raises(ValueError, match="declares no period"):
@@ -447,7 +469,7 @@ def test_target_that_breaks_another_rule_is_skipped(drawn: float, used: Target) 
 
 
 def test_search_goes_on_from_the_top_after_the_last_target() -> None:
-    mutation = fake(Margin.CLEAR, RIGHT, BREAKS_ANOTHER_RULE)
+    mutation = fake(Margin.CLEAR, RIGHT, RIGHT_TOO, BREAKS_ANOTHER_RULE)
     mutated = mutate(BASES[0], mutation, Fixed(0.9))
     assert mutated == mutation.apply(BASES[0], RIGHT)
 
@@ -541,6 +563,20 @@ def test_another_base_rota_is_drawn_when_one_has_no_target(
         assert len({*case.rota.shifts} - {*base.shifts}) == 1
 
 
+def test_disagreement_is_not_answered_with_another_base_rota(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    margins = iter([Margin.CLEAR])
+
+    def wrong_once(rota: Rota, _: Margin) -> Iterator[Target]:
+        return breaks_made_shorter(rota, next(margins, Margin.JUST_ENOUGH))
+
+    wrong = Mutation(Family.BREAKS, Margin.JUST_ENOUGH, wrong_once, needs="nothing")
+    monkeypatch.setattr("shiftproof.cases.build.MUTATIONS", (wrong,))
+    with pytest.raises(DisagreementError, match=r"case-\d{3}, breaks just_enough"):
+        build_cases(1, copies=1)
+
+
 def test_drawing_base_rotas_ends_with_the_reason(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -550,6 +586,17 @@ def test_drawing_base_rotas_ends_with_the_reason(
         NoTargetError, match=r"case-\d{3}, young_hours .* a 17-year-old"
     ):
         build_cases(1, copies=1)
+
+
+def test_summary_counts_a_case_that_needs_review_as_neither() -> None:
+    review = Expectation(
+        rule_id="breaks",
+        severity=Severity.NEEDS_REVIEW,
+        employee_id=AGED_16_ID,
+        business_date=date(2026, 11, 2),
+    )
+    case = Case(id="case-001", answer=(review,), rota=BASES[0])
+    assert summarise_cases([case]) == "1 case: 0 with a violation, 0 clean\n"
 
 
 def run_cases(options: str, out: Path) -> Result:
