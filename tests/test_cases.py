@@ -612,6 +612,15 @@ def test_command_writes_the_golden_key(tmp_path: Path) -> None:
     assert (tmp_path / "key.json").read_bytes() == GOLDEN_KEY.read_bytes()
 
 
+def test_readme_shows_the_real_summary(tmp_path: Path) -> None:
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    options = "--seed 1 --copies 3"
+    result = run_cases(options, tmp_path)
+    assert (
+        f"shiftproof cases {options} --out suite\n```\n\n```text\n{result.stdout}```\n"
+    ) in readme
+
+
 def test_command_writes_a_file_for_every_case_and_an_entry_in_the_key(
     tmp_path: Path,
 ) -> None:

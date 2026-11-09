@@ -43,6 +43,20 @@ no findings
 
 The generator and the rules share one reading of the law, so a mistake in it would not show here. [docs/DESIGN.md](docs/DESIGN.md) says what else the generator leaves out.
 
+## Cases with a known answer
+
+`cases` changes generated rotas in ten known ways, such as a break one minute too short, and leaves some as they are. Each rota gets its own file in `rotas/`, and `key.json` holds the findings each should have. An agent must only see `rotas/`.
+
+```sh
+uv run shiftproof cases --seed 1 --copies 3 --out suite
+```
+
+```text
+33 cases: 21 with a violation, 12 clean
+```
+
+An agent that flags every rota is right on 21 of these 33.
+
 ## Limits
 
 There are four rules and one jurisdiction, Great Britain. Ireland is meant to follow as configuration alone, and US law is out of scope.
