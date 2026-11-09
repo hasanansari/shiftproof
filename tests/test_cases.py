@@ -1,10 +1,13 @@
+from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
 from functools import cache
 from operator import attrgetter
+from random import Random
 from typing import NamedTuple
 
 import pytest
 
+from shiftproof.cases.build import DisagreementError, NoTargetError, mutate
 from shiftproof.cases.generate import generate_rota
 from shiftproof.cases.limits import (
     ADULT,
@@ -17,7 +20,13 @@ from shiftproof.cases.limits import (
 )
 from shiftproof.cases.mutations import MUTATIONS, Family, Mutation
 from shiftproof.cases.spec import RotaSpec
-from shiftproof.cases.targets import Margin, breaks_made_shorter, days_off_filled
+from shiftproof.cases.targets import (
+    Margin,
+    Target,
+    breaks_made_shorter,
+    days_off_filled,
+)
+from shiftproof.checker import check_rota
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.schema import BreakTier, RestOption
 from shiftproof.model import Jurisdiction, Rota, Shift
@@ -42,10 +51,12 @@ FIRST_MONDAYS = [
     date(2026, 10, 19),  # The clocks go back on the Sunday of this week.
     date(2027, 3, 22),  # They go forward on the Sunday of this one.
 ]
+# In the rota of seed 4 no day of the 17-year-old can be made longer.
+SEEDS, SEED_WITHOUT_TARGET = (0, 1, 2, 3, 5), 4
 BASES = [
     generate_rota(SPEC.model_copy(update={"seed": seed, "first_monday": monday}))
     for monday in FIRST_MONDAYS
-    for seed in range(6)
+    for seed in SEEDS
 ]
 AGED_16_ID, AGED_17_ID = "e01", "e02"
 
@@ -139,8 +150,12 @@ def every_change(mutation: Mutation) -> list[Change]:
     return changes
 
 
+def mutations_of(family: Family, margin: Margin) -> list[Mutation]:
+    return [m for m in MUTATIONS if (m.family, m.margin) == (family, margin)]
+
+
 def changes_of(family: Family, margin: Margin) -> list[Change]:
-    (mutation,) = (m for m in MUTATIONS if (m.family, m.margin) == (family, margin))
+    (mutation,) = mutations_of(family, margin)
     return every_change(mutation)
 
 
@@ -306,3 +321,131 @@ def test_week_cannot_be_filled_without_a_declared_period() -> None:
     rota = BASES[0].model_copy(update={"period": None})
     with pytest.raises(ValueError, match="declares no period"):
         list(days_off_filled(rota, Margin.CLEAR))
+
+
+def answer_of(rota: Rota) -> list[tuple[str, str, str, date]]:
+    return [
+        (f.rule_id, f.severity, f.employee_id, f.business_date)
+        for f in check_rota(rota).findings
+    ]
+
+
+@with_every_mutation
+def test_checker_returns_exactly_the_answer(mutation: Mutation) -> None:
+    for number, base in enumerate(BASES):
+        mutated = mutate(base, mutation, Random(number))
+        expected = [
+            (each.rule_id, each.severity, each.employee_id, each.business_date)
+            for each in mutated.answer
+        ]
+        assert answer_of(mutated.rota) == expected
+        severities = [] if mutation.margin is Margin.JUST_ENOUGH else ["VIOLATION"]
+        assert [each.severity for each in mutated.answer] == severities
+
+
+class Fixed(Random):
+    """Starts at a chosen place in the list of targets."""
+
+    def __init__(self, drawn: float) -> None:
+        super().__init__(0)
+        self.drawn = drawn
+
+    def random(self) -> float:
+        return self.drawn
+
+
+def fake(margin: Margin, *targets: Target) -> Mutation:
+    def find(_: Rota, __: Margin) -> Iterator[Target]:
+        return iter(targets)
+
+    return Mutation(Family.BREAKS, margin, find, needs="nothing")
+
+
+def without_break(employee_id: str, longer_by: timedelta = 0 * HOUR) -> Target:
+    """The first shift of someone in the first base rota, with its break taken out."""
+    shift = next(
+        shift
+        for shift in BASES[0].shifts
+        if shift.employee_id == employee_id and shift.unpaid_break_minutes
+    )
+    update = {"unpaid_break_minutes": 0, "end": shift.end + longer_by}
+    changed = shift.model_copy(update=update)
+    return Target((shift,), (changed,), local_date(shift.start))
+
+
+RIGHT = without_break("e03")
+RIGHT_TOO = without_break("e04")
+# Without the break and with two hours more it is also too long a day at 17.
+BREAKS_ANOTHER_RULE = without_break(AGED_17_ID, longer_by=2 * HOUR)
+
+
+@pytest.mark.parametrize(
+    ("wrong", "answers"),
+    [
+        pytest.param(
+            fake(Margin.CLEAR, RIGHT._replace(finding_date=date(2026, 11, 30))),
+            "expects VIOLATION e03 2026-11-30 breaks, "
+            f"the checker returns VIOLATION e03 {RIGHT.finding_date} breaks",
+            id="wrong date",
+        ),
+        pytest.param(
+            fake(Margin.CLEAR, without_break(AGED_16_ID)),
+            "expects VIOLATION e01 .* breaks, "
+            "the checker returns NEEDS_REVIEW e01 .* breaks",
+            id="wrong severity",
+        ),
+        pytest.param(
+            fake(Margin.CLEAR, RIGHT._replace(replacements=RIGHT.replaced)),
+            "expects VIOLATION e03 .* breaks, the checker returns no finding",
+            id="no change",
+        ),
+        pytest.param(
+            fake(Margin.JUST_ENOUGH, RIGHT),
+            "expects no finding, the checker returns VIOLATION e03 .* breaks",
+            id="finding where none is expected",
+        ),
+    ],
+)
+def test_disagreement_with_the_rule_is_an_error(wrong: Mutation, answers: str) -> None:
+    where = f"{BASES[0].id}, breaks {wrong.margin}: the mutation "
+    with pytest.raises(DisagreementError, match=where + answers):
+        mutate(BASES[0], wrong, Random(0))
+
+
+@pytest.mark.parametrize(
+    ("drawn", "used"),
+    [
+        pytest.param(0.0, RIGHT, id="start at the first"),
+        pytest.param(0.5, RIGHT_TOO, id="skip the second"),
+        pytest.param(0.9, RIGHT_TOO, id="start at the last"),
+    ],
+)
+def test_target_that_breaks_another_rule_is_skipped(drawn: float, used: Target) -> None:
+    mutation = fake(Margin.CLEAR, RIGHT, BREAKS_ANOTHER_RULE, RIGHT_TOO)
+    assert len(answer_of(mutation.apply(BASES[0], BREAKS_ANOTHER_RULE).rota)) == 2
+    mutated = mutate(BASES[0], mutation, Fixed(drawn))
+    assert mutated == mutation.apply(BASES[0], used)
+
+
+def test_search_goes_on_from_the_top_after_the_last_target() -> None:
+    mutation = fake(Margin.CLEAR, RIGHT, BREAKS_ANOTHER_RULE)
+    mutated = mutate(BASES[0], mutation, Fixed(0.9))
+    assert mutated == mutation.apply(BASES[0], RIGHT)
+
+
+def test_error_when_every_target_breaks_another_rule() -> None:
+    rota = generate_rota(SPEC.model_copy(update={"seed": SEED_WITHOUT_TARGET}))
+    (mutation,) = mutations_of(Family.YOUNG_HOURS, Margin.CLEAR)
+    count = len(mutation.targets(rota))
+    assert count > 0
+    with pytest.raises(NoTargetError, match=f"none of {count} targets"):
+        mutate(rota, mutation, Random(0))
+
+
+@pytest.mark.parametrize("margin", list(Margin))
+@pytest.mark.parametrize("young_workers", [0, 1])
+def test_error_when_nobody_is_seventeen(margin: Margin, young_workers: int) -> None:
+    rota = generate_rota(SPEC.model_copy(update={"young_workers": young_workers}))
+    (mutation,) = mutations_of(Family.YOUNG_HOURS, margin)
+    with pytest.raises(NoTargetError, match=r"none of 0 targets .* a 17-year-old"):
+        mutate(rota, mutation, Random(0))
