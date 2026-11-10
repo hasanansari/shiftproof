@@ -17,7 +17,6 @@ from shiftproof.config.render import render_config
 from shiftproof.config.resolve import NotConfiguredError
 from shiftproof.model import Jurisdiction, Rota, Severity
 from shiftproof.report import (
-    describe_invalid,
     render_json,
     render_key,
     render_rota,
@@ -25,6 +24,7 @@ from shiftproof.report import (
     summarise_cases,
 )
 from shiftproof.rules.registry import registered_rules
+from shiftproof.wording import describe_invalid
 
 app = typer.Typer(add_completion=False)
 
