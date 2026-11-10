@@ -96,12 +96,12 @@ class Period(FrozenModel):
         return self.start <= day <= self.end
 
 
-def _repeated(values: Iterable[str]) -> list[str]:
+def repeated(values: Iterable[str]) -> list[str]:
     return sorted(value for value, count in Counter(values).items() if count > 1)
 
 
 def _reject_duplicate_ids(employees: Iterable[Employee]) -> None:
-    duplicates = _repeated(employee.id for employee in employees)
+    duplicates = repeated(employee.id for employee in employees)
     if duplicates:
         raise ValueError(f"duplicate employee ids: {duplicates}")
 

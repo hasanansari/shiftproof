@@ -1,12 +1,50 @@
 import json
 from datetime import date
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
+from shiftproof.cases.key import KeyEntry
+from shiftproof.cases.mutations import Expectation
 from shiftproof.scoring.answers import Claim, Claims, NoAnswer, read_predictions
+from shiftproof.scoring.key import read_key
+from shiftproof.scoring.score import CaseScore, FailureKind
+from shiftproof.scoring.stats import wilson_interval
+from shiftproof.scoring.summary import Rate, ScoreReport, score_runs
+
+GOLDEN_KEY = Path(__file__).parent / "golden" / "cases_seed_1_key.json"
 
 RIGHT = {"rule_id": "breaks", "employee_id": "e03", "business_date": "2026-11-05"}
+WRONG_DATE = RIGHT | {"business_date": "2026-11-06"}
+WRONG_RULE = RIGHT | {"rule_id": "daily_rest"}
+WRONG_EMPLOYEE = RIGHT | {"employee_id": "e04"}
+
+
+def violation(case_id: str, margin: str = "clear") -> dict[str, object]:
+    answer = [RIGHT | {"severity": "VIOLATION"}]
+    return {"id": case_id, "family": "breaks", "margin": margin, "answer": answer}
+
+
+def control(case_id: str) -> dict[str, object]:
+    return {
+        "id": case_id,
+        "family": "breaks",
+        "margin": "just_enough",
+        "answer": [],
+    }
+
+
+def untouched(case_id: str) -> dict[str, object]:
+    return {"id": case_id, "family": None, "margin": None, "answer": []}
+
+
+def key_of(*entries: dict[str, object]) -> tuple[KeyEntry, ...]:
+    return read_key(json.dumps(entries).encode())
+
+
+def claiming(*claims: dict[str, str]) -> dict[str, object]:
+    return {"claims": list(claims)}
 
 
 def predictions(*runs: dict[str, object]) -> bytes:
@@ -84,3 +122,226 @@ def test_malformed_entry_costs_only_its_own_case(entry: object, reason: str) -> 
 def test_file_without_the_right_frame_is_rejected(document: bytes) -> None:
     with pytest.raises(ValidationError):
         read_predictions(document)
+
+
+def test_key_written_by_the_cases_command_can_be_read_back() -> None:
+    entries = read_key(GOLDEN_KEY.read_bytes())
+    assert [entry.id for entry in entries] == [f"case-{n:03}" for n in range(1, 12)]
+    (answer,) = entries[1].answer
+    assert isinstance(answer, Expectation)
+    assert sum(entry.answer == () for entry in entries) == 4
+
+
+@pytest.mark.parametrize(
+    ("entries", "message"),
+    [
+        pytest.param([], "at least 1 item", id="empty"),
+        pytest.param(
+            [untouched("case-001"), violation("case-001")],
+            r"duplicate case ids: \['case-001'\]",
+            id="repeated id",
+        ),
+        pytest.param(
+            [
+                violation("case-001")
+                | {"answer": [RIGHT | {"severity": "NEEDS_REVIEW"}]}
+            ],
+            "case-001 has an answer that is not a VIOLATION",
+            id="answer that needs review",
+        ),
+        pytest.param(
+            [{"id": "case-001", "family": None, "margin": None}],
+            "answer\n  Field required",
+            id="answer left out",
+        ),
+    ],
+)
+def test_key_that_cannot_be_scored_is_rejected(
+    entries: list[dict[str, object]], message: str
+) -> None:
+    with pytest.raises(ValidationError, match=message):
+        key_of(*entries)
+
+
+# One case for each way to fail and two that pass, with a malformed entry and a missing
+# one for the two ways to give no answer.
+KEY = key_of(
+    violation("right"),
+    control("rightly clean"),
+    violation("missed", "just_under"),
+    untouched("false alarm"),
+    violation("extra claims"),
+    violation("wrong date", "just_under"),
+    violation("wrong place"),
+    violation("malformed"),
+    untouched("missing"),
+)
+RUN: dict[str, object] = {
+    "right": claiming(RIGHT),
+    "rightly clean": claiming(),
+    "missed": claiming(),
+    "false alarm": claiming(RIGHT),
+    "extra claims": claiming(RIGHT, WRONG_EMPLOYEE),
+    "wrong date": claiming(WRONG_DATE),
+    "wrong place": claiming(WRONG_RULE),
+    "malformed": "I found a problem with the break.",
+}
+
+
+def score(key: tuple[KeyEntry, ...], *runs: dict[str, object]) -> ScoreReport:
+    return score_runs(key, read_predictions(predictions(*runs)))
+
+
+def levels(scored: CaseScore) -> tuple[bool, bool, bool]:
+    return scored.verdict, scored.located, scored.is_exact()
+
+
+def test_each_way_to_fail_at_each_level() -> None:
+    failed = {each.key.id: each for each in score(KEY, RUN).failed_cases}
+    assert {case_id: each.failure for case_id, each in failed.items()} == {
+        "missed": FailureKind.MISSED,
+        "false alarm": FailureKind.FALSE_ALARM,
+        "extra claims": FailureKind.EXTRA_CLAIMS,
+        "wrong date": FailureKind.WRONG_DATE,
+        "wrong place": FailureKind.WRONG_PLACE,
+        "malformed": FailureKind.NO_ANSWER,
+        "missing": FailureKind.NO_ANSWER,
+    }
+    assert {case_id: levels(each) for case_id, each in failed.items()} == {
+        "missed": (False, False, False),
+        "false alarm": (False, False, False),
+        "extra claims": (True, False, False),
+        "wrong date": (True, True, False),
+        "wrong place": (True, False, False),
+        "malformed": (False, False, False),
+        "missing": (False, False, False),
+    }
+
+
+def test_counts_and_rates_of_a_run() -> None:
+    scores = score(KEY, RUN).all_runs
+    assert scores.cases == 9
+    levels = (scores.verdict, scores.located, scores.exact)
+    assert [(rate.count, rate.attempts) for rate in levels] == [(5, 9), (3, 9), (2, 9)]
+    assert (scores.exact.low, scores.exact.high) == wilson_interval(2 / 9, 9)
+    assert scores.failures == {
+        FailureKind.NO_ANSWER: 2,
+        FailureKind.MISSED: 1,
+        FailureKind.FALSE_ALARM: 1,
+        FailureKind.EXTRA_CLAIMS: 1,
+        FailureKind.WRONG_DATE: 1,
+        FailureKind.WRONG_PLACE: 1,
+    }
+
+
+def test_verdicts_leave_out_the_cases_without_an_answer() -> None:
+    verdicts = score(KEY, RUN).all_runs.verdicts
+    assert (verdicts.true_positives, verdicts.false_negatives) == (4, 1)
+    assert (verdicts.false_positives, verdicts.true_negatives) == (1, 1)
+    assert (verdicts.precision, verdicts.recall) == (4 / 5, 4 / 5)
+    alarms = verdicts.false_positive_rate
+    assert alarms is not None
+    assert (alarms.count, alarms.cases, alarms.rate) == (1, 2, 1 / 2)
+    assert (alarms.low, alarms.high) == wilson_interval(1 / 2, 2)
+
+
+def test_exact_rates_by_family_and_margin() -> None:
+    scores = score(KEY, RUN).all_runs
+
+    def counts(rates: dict[str, Rate]) -> dict[str, tuple[int, int]]:
+        return {name: (rate.count, rate.cases) for name, rate in rates.items()}
+
+    assert counts(scores.exact_by_family) == {"breaks": (2, 7), "unchanged": (0, 2)}
+    assert counts(scores.exact_by_margin) == {
+        "clear": (1, 4),
+        "just_under": (0, 2),
+        "just_enough": (1, 1),
+        "unchanged": (0, 2),
+    }
+
+
+@pytest.mark.parametrize(
+    ("claims", "located", "failure"),
+    [
+        pytest.param([RIGHT, RIGHT], True, None, id="same claim twice"),
+        pytest.param(
+            [RIGHT, WRONG_DATE],
+            True,
+            FailureKind.EXTRA_CLAIMS,
+            id="right date and another",
+        ),
+        pytest.param(
+            [WRONG_DATE, WRONG_EMPLOYEE],
+            False,
+            FailureKind.WRONG_DATE,
+            id="wrong date and wrong employee",
+        ),
+        pytest.param(
+            [WRONG_RULE, WRONG_EMPLOYEE],
+            False,
+            FailureKind.WRONG_PLACE,
+            id="rule and employee right, but in two claims",
+        ),
+    ],
+)
+def test_first_kind_of_failure_that_applies(
+    claims: list[dict[str, str]], located: bool, failure: FailureKind | None
+) -> None:
+    report = score(key_of(violation("case-001")), {"case-001": claiming(*claims)})
+    assert report.all_runs.verdict.count == 1
+    assert report.all_runs.located.count == located
+    assert [each.failure for each in report.failed_cases] == (
+        [failure] if failure else []
+    )
+
+
+def test_run_with_only_malformed_entries_still_gives_a_report() -> None:
+    report = score(KEY, {entry.id: 0 for entry in KEY})
+    scores = report.all_runs
+    assert scores.failures[FailureKind.NO_ANSWER] == len(KEY)
+    assert (scores.verdict.count, scores.exact.count) == (0, 0)
+    assert (scores.verdicts.precision, scores.verdicts.recall) == (None, None)
+    assert scores.verdicts.false_positive_rate is None
+    assert all(isinstance(each.answer, NoAnswer) for each in report.failed_cases)
+
+
+def test_repeating_a_run_does_not_narrow_the_interval() -> None:
+    once, five_times = score(KEY, RUN), score(KEY, *[RUN] * 5)
+    assert five_times.runs == once.runs * 5
+    for one, five in [
+        (once.all_runs.exact, five_times.all_runs.exact),
+        (
+            once.all_runs.verdicts.false_positive_rate,
+            five_times.all_runs.verdicts.false_positive_rate,
+        ),
+    ]:
+        assert one is not None
+        assert five is not None
+        assert (five.count, five.attempts) == (5 * one.count, 5 * one.attempts)
+        assert (five.cases, five.rate) == (one.cases, one.rate)
+        assert (five.low, five.high) == (one.low, one.high)
+
+
+def test_runs_that_differ_are_averaged_and_give_pass_hat_k() -> None:
+    key = key_of(violation("a"), untouched("b"))
+    report = score(
+        key,
+        {"a": claiming(RIGHT), "b": claiming()},
+        {"a": claiming(), "b": claiming()},
+        {"a": claiming(RIGHT), "b": claiming()},
+    )
+    assert [run.exact.count for run in report.runs] == [2, 1, 2]
+    assert report.all_runs.exact.rate == 5 / 6
+    assert (report.all_runs.exact.attempts, report.all_runs.exact.cases) == (6, 2)
+    assert report.pass_hat_k == pytest.approx((5 / 6, 4 / 6, 1 / 2))
+    assert [(each.run, each.key.id) for each in report.failed_cases] == [(2, "a")]
+
+
+def test_one_run_has_only_pass_hat_1() -> None:
+    assert score(KEY, RUN).pass_hat_k == pytest.approx((2 / 9,))
+
+
+def test_case_that_is_not_in_the_key_is_listed_and_not_scored() -> None:
+    report = score(KEY, RUN, RUN | {"case-999": claiming(RIGHT)})
+    assert [(each.run, each.id) for each in report.not_in_the_key] == [(2, "case-999")]
+    assert report.runs[0] == report.runs[1]
