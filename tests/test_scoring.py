@@ -1,13 +1,19 @@
+import inspect
 import json
 from datetime import date
+from itertools import combinations
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 from pydantic import ValidationError
 
+from shiftproof.cases.build import build_cases
 from shiftproof.cases.key import KeyEntry
 from shiftproof.cases.mutations import Expectation
+from shiftproof.model import Rota
 from shiftproof.scoring.answers import Claim, Claims, NoAnswer, read_predictions
+from shiftproof.scoring.baselines import Method, baselines
 from shiftproof.scoring.key import read_key
 from shiftproof.scoring.score import CaseScore, FailureKind
 from shiftproof.scoring.stats import wilson_interval
@@ -345,3 +351,84 @@ def test_case_that_is_not_in_the_key_is_listed_and_not_scored() -> None:
     report = score(KEY, RUN, RUN | {"case-999": claiming(RIGHT)})
     assert [(each.run, each.id) for each in report.not_in_the_key] == [(2, "case-999")]
     assert report.runs[0] == report.runs[1]
+
+
+CASES = build_cases(1, copies=3)
+ROTAS = [case.rota for case in CASES]
+
+
+class Measured(NamedTuple):
+    """Cases counted over all runs of a method, 33 cases a run."""
+
+    true_positives: int
+    false_positives: int
+    false_negatives: int
+    true_negatives: int
+    located: int
+    exact: int
+
+
+def measure(method: Method) -> Measured:
+    scores = score_runs(CASES, method.answer_all(ROTAS)).all_runs
+    verdicts = scores.verdicts
+    return Measured(
+        verdicts.true_positives,
+        verdicts.false_positives,
+        verdicts.false_negatives,
+        verdicts.true_negatives,
+        scores.located.count,
+        scores.exact.count,
+    )
+
+
+# What each method scores on seed 1 with three copies. A change to the generator, the
+# mutations or the draws moves these numbers, and then has to be explained.
+MEASURED = {
+    "null": Measured(0, 0, 21, 12, located=12, exact=12),
+    "flag_all": Measured(21, 12, 0, 0, located=0, exact=0),
+    "random": Measured(51, 30, 54, 30, located=33, exact=30),
+}
+
+
+@pytest.mark.parametrize("name", MEASURED)
+def test_measured_numbers(name: str) -> None:
+    (method,) = (each for each in baselines() if each.name == name)
+    assert measure(method) == MEASURED[name]
+
+
+def test_every_method_has_measured_numbers() -> None:
+    assert [method.name for method in baselines()] == list(MEASURED)
+
+
+def test_null_is_right_on_the_clean_cases_and_flag_all_on_the_others() -> None:
+    clean = sum(not case.answer for case in CASES)
+    assert MEASURED["null"].exact == MEASURED["null"].true_negatives == clean
+    assert MEASURED["flag_all"].true_positives == len(CASES) - clean
+    assert MEASURED["flag_all"].exact == 0
+
+
+def test_flag_all_always_holds_the_answer() -> None:
+    (flag_all,) = (each for each in baselines() if each.name == "flag_all")
+    report = score_runs(CASES, flag_all.answer_all(ROTAS))
+    kinds = {each.failure for each in report.failed_cases}
+    assert kinds == {FailureKind.EXTRA_CLAIMS, FailureKind.FALSE_ALARM}
+
+
+def test_methods_give_the_same_answers_when_built_again() -> None:
+    first = [method.answer_all(ROTAS) for method in baselines()]
+    assert first == [method.answer_all(ROTAS) for method in baselines()]
+
+
+def test_random_differs_between_its_five_runs() -> None:
+    (random,) = (each for each in baselines() if each.name == "random")
+    runs = random.answer_all(ROTAS)
+    assert len(runs) == 5
+    assert all(run != other for run, other in combinations(runs, 2))
+
+
+# The type checker enforces the signature as well.
+@pytest.mark.parametrize("method", baselines(), ids=lambda method: method.name)
+def test_method_is_given_a_rota_and_nothing_else(method: Method) -> None:
+    (parameter,) = inspect.signature(method.answer).parameters.values()
+    assert parameter.annotation is Rota
+    assert all(isinstance(claim, Claim) for claim in method.answer(ROTAS[0]))
