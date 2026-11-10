@@ -23,6 +23,7 @@ class Method(NamedTuple):
     name: str
     answer: Baseline
     runs: int = 1
+    is_probe: bool = False
 
     def answer_all(self, rotas: Sequence[Rota]) -> tuple[Run, ...]:
         return tuple(

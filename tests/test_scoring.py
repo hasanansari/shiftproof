@@ -1,5 +1,6 @@
 import inspect
 import json
+from collections.abc import Sequence
 from datetime import date
 from itertools import combinations
 from pathlib import Path
@@ -11,13 +12,16 @@ from pydantic import ValidationError
 from shiftproof.cases.build import build_cases
 from shiftproof.cases.key import KeyEntry
 from shiftproof.cases.mutations import Expectation
-from shiftproof.model import Rota
-from shiftproof.scoring.answers import Claim, Claims, NoAnswer, read_predictions
+from shiftproof.model import Rota, Shift
+from shiftproof.rules.registry import registered_rule_ids
+from shiftproof.scoring.answers import Claim, Claims, NoAnswer, Run, read_predictions
 from shiftproof.scoring.baselines import Method, baselines
 from shiftproof.scoring.key import read_key
+from shiftproof.scoring.probes import probes
 from shiftproof.scoring.score import CaseScore, FailureKind
 from shiftproof.scoring.stats import wilson_interval
 from shiftproof.scoring.summary import Rate, ScoreReport, score_runs
+from tests.builders import worked, worker
 
 GOLDEN_KEY = Path(__file__).parent / "golden" / "cases_seed_1_key.json"
 
@@ -387,17 +391,23 @@ MEASURED = {
     "null": Measured(0, 0, 21, 12, located=12, exact=12),
     "flag_all": Measured(21, 12, 0, 0, located=0, exact=0),
     "random": Measured(51, 30, 54, 30, located=33, exact=30),
+    "off_template": Measured(21, 9, 0, 3, located=3, exact=3),
+    "odd_details": Measured(21, 0, 0, 12, located=12, exact=12),
 }
+METHODS = {method.name: method for method in (*baselines(), *probes())}
 
 
 @pytest.mark.parametrize("name", MEASURED)
 def test_measured_numbers(name: str) -> None:
-    (method,) = (each for each in baselines() if each.name == name)
+    # Built here, because the random baseline of METHODS may have drawn numbers already.
+    (method,) = (each for each in (*baselines(), *probes()) if each.name == name)
     assert measure(method) == MEASURED[name]
 
 
-def test_every_method_has_measured_numbers() -> None:
-    assert [method.name for method in baselines()] == list(MEASURED)
+def test_every_method_has_measured_numbers_and_only_probes_are_marked() -> None:
+    assert list(METHODS) == list(MEASURED)
+    marked = [name for name, method in METHODS.items() if method.is_probe]
+    assert marked == ["off_template", "odd_details"]
 
 
 def test_null_is_right_on_the_clean_cases_and_flag_all_on_the_others() -> None:
@@ -408,8 +418,7 @@ def test_null_is_right_on_the_clean_cases_and_flag_all_on_the_others() -> None:
 
 
 def test_flag_all_always_holds_the_answer() -> None:
-    (flag_all,) = (each for each in baselines() if each.name == "flag_all")
-    report = score_runs(CASES, flag_all.answer_all(ROTAS))
+    report = score_runs(CASES, METHODS["flag_all"].answer_all(ROTAS))
     kinds = {each.failure for each in report.failed_cases}
     assert kinds == {FailureKind.EXTRA_CLAIMS, FailureKind.FALSE_ALARM}
 
@@ -420,15 +429,71 @@ def test_methods_give_the_same_answers_when_built_again() -> None:
 
 
 def test_random_differs_between_its_five_runs() -> None:
-    (random,) = (each for each in baselines() if each.name == "random")
-    runs = random.answer_all(ROTAS)
+    runs = METHODS["random"].answer_all(ROTAS)
     assert len(runs) == 5
     assert all(run != other for run, other in combinations(runs, 2))
 
 
 # The type checker enforces the signature as well.
-@pytest.mark.parametrize("method", baselines(), ids=lambda method: method.name)
+@pytest.mark.parametrize("method", METHODS.values(), ids=METHODS)
 def test_method_is_given_a_rota_and_nothing_else(method: Method) -> None:
     (parameter,) = inspect.signature(method.answer).parameters.values()
     assert parameter.annotation is Rota
     assert all(isinstance(claim, Claim) for claim in method.answer(ROTAS[0]))
+
+
+def wrong_verdicts(runs: Sequence[Run]) -> list[CaseScore]:
+    failed = score_runs(CASES, runs).failed_cases
+    return [each for each in failed if not each.verdict]
+
+
+def test_off_template_is_held_back_only_by_the_controls() -> None:
+    runs = METHODS["off_template"].answer_all(ROTAS)
+    wrong = {str(each.key.margin) for each in wrong_verdicts(runs)}
+    assert wrong == {"just_enough"}
+
+
+def claimed_dates(name: str, *shifts: Shift) -> set[date]:
+    rota = Rota(id="r1", employees=(worker(),), shifts=shifts)
+    claims = METHODS[name].answer(rota)
+    rules_by_date: dict[date, set[str]] = {}
+    for claim in claims:
+        rules_by_date.setdefault(claim.business_date, set()).add(claim.rule_id)
+    assert all(rules == set(registered_rule_ids()) for rules in rules_by_date.values())
+    return set(rules_by_date)
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "unpaid", "off_template", "odd_details"),
+    [
+        pytest.param("07:00", "15:00", 30, False, False, id="a generated shift"),
+        pytest.param("14:00", "18:00", 0, False, False, id="a short generated shift"),
+        pytest.param("09:00", "17:00", 30, True, False, id="another round hour"),
+        pytest.param("14:00", "22:00", 20, True, False, id="20 minute break"),
+        pytest.param("14:00", "22:00", 19, True, True, id="19 minute break"),
+        pytest.param("14:00", "22:00", 0, True, True, id="no break"),
+        pytest.param("08:59", "15:30", 30, True, True, id="start at an odd minute"),
+        pytest.param("10:00", "18:31", 30, True, True, id="end at an odd minute"),
+        pytest.param("06:00", "14:00", 30, True, True, id="start at 06:00"),
+    ],
+)
+def test_shift_that_a_probe_flags(
+    start: str, end: str, unpaid: int, off_template: bool, odd_details: bool
+) -> None:
+    shifts = worked((f"2026-11-04T{start}", f"2026-11-04T{end}"), unpaid=unpaid)
+    day = {date(2026, 11, 4)}
+    assert claimed_dates("off_template", *shifts) == (day if off_template else set())
+    assert claimed_dates("odd_details", *shifts) == (day if odd_details else set())
+
+
+def test_length_of_a_shift_is_real_time_across_a_clock_change() -> None:
+    # Five hours by the clock and four in fact, so no break is missing.
+    night = worked(("2026-03-28T22:00", "2026-03-29T03:00"))
+    assert claimed_dates("odd_details", *night) == set()
+
+
+@pytest.mark.parametrize("name", ["off_template", "odd_details"])
+def test_seven_days_in_a_week_are_flagged_on_the_monday(name: str) -> None:
+    spans = [(f"2026-11-0{n}T14:00", f"2026-11-0{n}T18:00") for n in range(2, 9)]
+    assert claimed_dates(name, *worked(*spans)) == {date(2026, 11, 2)}
+    assert claimed_dates(name, *worked(*spans[1:])) == set()
