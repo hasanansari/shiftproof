@@ -7,17 +7,12 @@ from random import Random
 
 from shiftproof.cases.draws import pick, shuffled
 from shiftproof.cases.generate import generate_rota
-from shiftproof.cases.mutations import (
-    MUTATIONS,
-    Expectation,
-    Family,
-    Mutated,
-    Mutation,
-)
+from shiftproof.cases.key import KeyEntry
+from shiftproof.cases.mutations import MUTATIONS, Expectation, Mutated, Mutation
 from shiftproof.cases.spec import RotaSpec
-from shiftproof.cases.targets import Margin, Target
+from shiftproof.cases.targets import Target
 from shiftproof.checker import check_rota
-from shiftproof.model import FrozenModel, Rota
+from shiftproof.model import Rota
 
 # The second of the two young workers is 17, and only they can work too long a day.
 BASE = RotaSpec(
@@ -37,13 +32,7 @@ class NoTargetError(Exception):
     """The rota has nothing that the mutation can be made to."""
 
 
-class Case(FrozenModel):
-    """A clean case has no family and no margin."""
-
-    id: str
-    family: Family | None = None
-    margin: Margin | None = None
-    answer: tuple[Expectation, ...] = ()
+class Case(KeyEntry):
     rota: Rota
 
 
@@ -116,7 +105,8 @@ def _mutate_some_base(case_id: str, mutation: Mutation, random: Random) -> Mutat
 
 def _build_case(case_id: str, mutation: Mutation | None, random: Random) -> Case:
     if mutation is None:
-        return Case(id=case_id, rota=_base_rota(case_id, random))
+        rota = _base_rota(case_id, random)
+        return Case(id=case_id, family=None, margin=None, answer=(), rota=rota)
     rota, answer = _mutate_some_base(case_id, mutation, random)
     return Case(
         id=case_id,

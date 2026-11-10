@@ -595,7 +595,9 @@ def test_summary_counts_a_case_that_needs_review_as_neither() -> None:
         employee_id=AGED_16_ID,
         business_date=date(2026, 11, 2),
     )
-    case = Case(id="case-001", answer=(review,), rota=BASES[0])
+    case = Case(
+        id="case-001", family=None, margin=None, answer=(review,), rota=BASES[0]
+    )
     assert summarise_cases([case]) == "1 case: 0 with a violation, 0 clean\n"
 
 
