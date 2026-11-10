@@ -24,8 +24,9 @@ from shiftproof.report import (
     summarise_cases,
 )
 from shiftproof.rules.registry import registered_rules
-from shiftproof.score_report import render_scores, render_scores_as_json
+from shiftproof.score_report import render_as_json, render_comparison, render_scores
 from shiftproof.scoring.answers import read_predictions
+from shiftproof.scoring.compare import compare_methods
 from shiftproof.scoring.key import read_key
 from shiftproof.scoring.summary import score_runs
 from shiftproof.wording import describe_invalid
@@ -47,9 +48,10 @@ class OutputFormat(StrEnum):
 # The Monday that the example rotas start on.
 _DEFAULT_START = datetime.fromisoformat("2026-11-02")
 _RENDERERS = {OutputFormat.TEXT: render_text, OutputFormat.JSON: render_json}
-_SCORE_RENDERERS = {
-    OutputFormat.TEXT: render_scores,
-    OutputFormat.JSON: render_scores_as_json,
+_SCORE_RENDERERS = {OutputFormat.TEXT: render_scores, OutputFormat.JSON: render_as_json}
+_COMPARISON_RENDERERS = {
+    OutputFormat.TEXT: render_comparison,
+    OutputFormat.JSON: render_as_json,
 }
 ParsedT = TypeVar("ParsedT")
 
@@ -260,3 +262,23 @@ def score(
     key = _read_input(key_file, read_key)
     runs = _read_input(predictions_file, read_predictions)
     typer.echo(_SCORE_RENDERERS[output_format](score_runs(key, runs)), nl=False)
+
+
+@app.command("baselines")
+def show_baselines(
+    cases_directory: Annotated[Path, typer.Argument(metavar="CASES_DIR")],
+    output_format: Annotated[
+        OutputFormat, typer.Option("--format")
+    ] = OutputFormat.TEXT,
+) -> None:
+    """Score methods that know no rules on a set written by the cases command.
+
+    Exits 2 if the set cannot be read or its rotas do not match its key.
+    """
+    key = _read_input(cases_directory / "key.json", read_key)
+    files = sorted((cases_directory / "rotas").glob("*.json"))
+    rotas = [_read_input(path, Rota.model_validate_json) for path in files]
+    if sorted(rota.id for rota in rotas) != sorted(entry.id for entry in key):
+        _refuse(f"the rotas in {cases_directory} are not the ones in its key")
+    comparison = compare_methods(key, rotas)
+    typer.echo(_COMPARISON_RENDERERS[output_format](comparison), nl=False)

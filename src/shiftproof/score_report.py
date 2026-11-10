@@ -4,6 +4,7 @@ from collections.abc import Mapping
 
 from shiftproof.cases.key import KeyEntry
 from shiftproof.scoring.answers import Claim, NoAnswer
+from shiftproof.scoring.compare import Comparison, MethodScore
 from shiftproof.scoring.score import CaseScore
 from shiftproof.scoring.summary import UNCHANGED, Rate, ScoreReport, Scores, Verdicts
 from shiftproof.wording import counted, on_one_line
@@ -150,5 +151,34 @@ def render_scores(report: ScoreReport) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_scores_as_json(report: ScoreReport) -> str:
+def render_as_json(report: ScoreReport | Comparison) -> str:
     return report.model_dump_json(indent=2) + "\n"
+
+
+def _row(*cells: str) -> str:
+    name, *rates = cells
+    return f"{name:<14}{''.join(f'{rate:<17}' for rate in rates)}".rstrip()
+
+
+def _method_row(method: MethodScore) -> str:
+    scores = method.scores
+    return _row(
+        f"{method.name}{'*' if method.is_probe else ''}",
+        _with_interval(scores.verdict),
+        _with_interval(scores.verdicts.false_positive_rate),
+        _with_interval(scores.located),
+        _with_interval(scores.exact),
+    )
+
+
+def render_comparison(comparison: Comparison) -> str:
+    cases = counted(comparison.cases, "case", "cases")
+    lines = [
+        f"{cases}, {comparison.clean_cases} clean, with 95% intervals",
+        "",
+        _row("method", "verdict", "false positives", "located", "exact"),
+        *map(_method_row, comparison.methods),
+        "",
+        "* a probe that looks for traces of how the cases were built",
+    ]
+    return "\n".join(lines) + "\n"

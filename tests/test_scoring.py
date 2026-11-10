@@ -1,5 +1,6 @@
 import inspect
 import json
+import shutil
 from collections.abc import Sequence
 from datetime import date
 from itertools import combinations
@@ -597,3 +598,93 @@ def test_score_refuses_predictions_without_runs(files: Files) -> None:
         f"{files.predictions} is not valid\n"
         "runs: Field required\ncases: Extra inputs are not permitted\n"
     )
+
+
+@pytest.fixture(scope="module")
+def cases_directory(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    directory = tmp_path_factory.mktemp("cases")
+    result = run_command("cases", "--seed", 1, "--copies", 3, "--out", directory)
+    assert result.exit_code == 0
+    return directory
+
+
+@pytest.fixture
+def damaged(cases_directory: Path, tmp_path: Path) -> Path:
+    """A copy that a test may change."""
+    return Path(shutil.copytree(cases_directory, tmp_path / "set"))
+
+
+def test_baselines_has_a_row_for_every_method(cases_directory: Path) -> None:
+    result = run_command("baselines", cases_directory)
+    assert result.exit_code == 0
+    heading, _, columns, *rows, _, note = result.stdout.splitlines()
+    assert heading == "33 cases, 12 clean, with 95% intervals"
+    assert columns.split() == [
+        "method",
+        "verdict",
+        "false",
+        "positives",
+        "located",
+        "exact",
+    ]
+    assert [row.split()[0] for row in rows] == [
+        f"{name}*" if method.is_probe else name for name, method in METHODS.items()
+    ]
+    assert note.startswith("* a probe")
+
+
+def test_baselines_as_json_has_the_measured_numbers(cases_directory: Path) -> None:
+    result = run_command("baselines", cases_directory, "--format", "json")
+    assert result.exit_code == 0
+    comparison = json.loads(result.stdout)
+    assert (comparison["cases"], comparison["clean_cases"]) == (33, 12)
+    for method in comparison["methods"]:
+        scores, measured = method["scores"], MEASURED[method["name"]]
+        assert scores["located"]["count"] == measured.located
+        assert scores["exact"]["count"] == measured.exact
+        verdicts = scores["verdicts"]
+        assert [verdicts[name] for name in Measured._fields[:4]] == list(measured[:4])
+        assert len(method["pass_hat_k"]) == method["runs"]
+
+
+@pytest.mark.parametrize("name", MEASURED)
+def test_answers_in_a_file_score_the_same_as_in_the_table(
+    name: str, cases_directory: Path, tmp_path: Path
+) -> None:
+    (method,) = (each for each in (*baselines(), *probes()) if each.name == name)
+    runs: list[dict[str, object]] = [
+        {case_id: answer.model_dump(mode="json") for case_id, answer in run.items()}
+        for run in method.answer_all(ROTAS)
+    ]
+    answers = tmp_path / "answers.json"
+    answers.write_bytes(predictions(*runs))
+    key = cases_directory / "key.json"
+    report = json.loads(run_command("score", key, answers, "--format", "json").stdout)
+    table = json.loads(
+        run_command("baselines", cases_directory, "--format", "json").stdout
+    )
+    (row,) = (each for each in table["methods"] if each["name"] == name)
+    assert row["scores"] == report["all_runs"]
+    assert row["pass_hat_k"] == report["pass_hat_k"]
+
+
+def test_baselines_refuses_a_set_with_a_rota_missing(damaged: Path) -> None:
+    (damaged / "rotas" / "case-007.json").unlink()
+    result = run_command("baselines", damaged)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == f"the rotas in {damaged} are not the ones in its key\n"
+
+
+def test_baselines_names_a_rota_that_does_not_validate(damaged: Path) -> None:
+    broken = damaged / "rotas" / "case-007.json"
+    broken.write_text("{}")
+    result = run_command("baselines", damaged)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr.startswith(f"{broken} is not valid\nid: Field required\n")
+
+
+def test_baselines_refuses_a_directory_without_a_key(tmp_path: Path) -> None:
+    result = run_command("baselines", tmp_path)
+    assert (result.exit_code, result.stdout) == (2, "")
+    missing = tmp_path / "key.json"
+    assert result.stderr == f"cannot read {missing}: No such file or directory\n"
