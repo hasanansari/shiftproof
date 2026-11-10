@@ -152,7 +152,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **84.** `cases/limits.py` writes the Great Britain limits down a second time. If the cases read them from `gb.yaml`, a wrong figure there would move the case and the check of it together, and they would still agree (79). A test compares the two copies, so a change to either one fails until someone has looked at both.
 
-**85.** Three kinds of case sit exactly on a limit and have a clean answer. Without them every shift at an odd time such as 08:59 would be part of a breach, and an agent could score well by flagging whatever looks unusual. The one for breaks exists only for adults. A generated break is 30 minutes, which is already the exact minimum at 17, so there is nothing to change.
+**85.** Three kinds of case sit exactly on a limit and have a clean answer. Without them every shift at an odd time such as 08:59 would be part of a breach, and an agent could score well by flagging whatever looks unusual. The one for breaks exists only for adults. A generated break is 30 minutes, which is already the exact minimum at 17, so there is nothing to change. These controls hold back a crude shortcut and not a careful one (103).
 
 **86.** Changes are made only to adults and 17-year-olds. Every finding for a 16-year-old is NEEDS_REVIEW while the minimum working age is UNVERIFIED (38), and an answer that leaves the decision to a person is another kind of case. The 16-year-old stays in every rota with clean shifts.
 
@@ -167,6 +167,34 @@ The numbers follow the order in which the decisions were made, so they jump arou
 **91.** Case ids are numbers and the rota has the same id. The id of a generated rota holds its seed, which is enough to rebuild the clean rota and compare. The shifts of a changed rota are sorted like those of a generated one, because a shift added at the end of the file would stand out.
 
 **92.** The order of the cases is shuffled before they get their ids, by sorting on numbers from `random()` (76). `Random.shuffle` would be shorter, but Python does not promise that it stays the same between versions.
+
+## Scoring
+
+**93.** A case passes when the claims match the key exactly, in rule, employee and business date. A vague answer sends someone to check a whole rota again, so it does not count as correct. This is known to be unfair in one way. A daily rest finding is dated to the shift before the short gap, and an agent that names the later day has understood the problem. The located level leaves the date out and shows how many failures are of that kind. An agent will have to be told the convention.
+
+**94.** An answer file holds runs, a run holds cases, and each case is read on its own. An entry that does not validate becomes a case without an answer, with the reason. Models often return something malformed, and one bad entry must not cost the other 32. Unknown fields are errors here as in every other model (3). The frame around the cases is written by code, so a mistake in it refuses the file.
+
+**95.** A claim has no severity. Every answer in the key is a VIOLATION or nothing, so there is nothing to tell apart yet. A key with a NEEDS_REVIEW in it is refused, because a claim would be scored as if it had said VIOLATION.
+
+**96.** Every failed case gets one failure kind, the first that applies out of no answer, missed, false alarm, extra claims, wrong date and wrong place. A claim on the wrong date next to one about another employee is a wrong date, because the right rule and employee are in it.
+
+**97.** A case without an answer fails at every level and stays out of the four verdict counts. Precision, recall and the false positive rate then describe only what the agent did say. If such a case counted as a clean verdict, an agent could lower its false positive rate by returning something unreadable.
+
+**98.** Rates have a 95 percent Wilson interval, which stays between 0 and 1 and works for 0 or all of a few cases. For all runs together it rests on the number of cases, because asking about the same rota again says nothing about other rotas. Counting every attempt gives a narrower interval that claims too much. I simulated an agent with a true rate of 70 percent that gives the same answers to 33 cases in all of five runs. An interval on the 165 attempts held the true rate 65 percent of the time, and one on the 33 cases 97 percent. The cost is an interval that is wider than it has to be when the runs differ a lot.
+
+**99.** pass^k is the chance that k runs of one case all pass. It is estimated from all choices of k runs, because raising a case's own pass rate to the power k comes out too high on average. It is shown without an interval. Its values for different k come from the same runs, and I know no simple interval for it that I would trust with a few dozen cases.
+
+**100.** A baseline is a function from a rota to claims, so the key cannot be passed to it. The tests hold the measured numbers as literals. A change to the generator or the mutations that moves them has to be explained.
+
+**101.** `off_template` and `odd_details` are probes and are marked as such in the output. They use what only the author of the cases knows, so an agent should not be compared with them. They answer whether a set gives itself away.
+
+**102.** `off_template` flags every shift that the generator would not make, and seven working days in a week. On seed 1 with three copies it gets 24 of 33 verdicts right, and `flag_all` gets 21. The difference is the three rotas that nothing touched.
+
+**103.** `odd_details` was added because `off_template` made the leak look small. It looks for times off the half hour, a break other than 0, 20 or 30 minutes, a start at 06:00, a shift over 4 hours without a break, and seven working days. It compares no gap, age or legal limit, and it gets all 33 verdicts right. Over 150 seeds it gets 98 percent. Until clean rotas look as irregular as changed ones, a verdict score does not show that an agent knows the rules.
+
+**104.** `score` exits 0 however poor the score is, because it did its work, and 2 if a file cannot be read or used. A gate that fails a build on a low score will be a command of its own. An answer to a case that is not in the key is reported and not scored. Answers to another set cannot be noticed, because every set has the same neutral ids (91).
+
+**105.** The text output shows five failed cases and prints an explanation as a quoted string on one line. The explanation comes from a model, and a line break in it could otherwise pass for a line of the report. The JSON output has everything.
 
 ## Tooling and layout
 
