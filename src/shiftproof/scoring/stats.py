@@ -19,10 +19,10 @@ def wilson_interval(rate: float, n: int) -> Bounds:
     per_case = Z_95**2 / n
     centre = rate + per_case / 2
     half_width = sqrt(rate * (1 - rate) * per_case + per_case**2 / 4)
-    # Rounding can put a bound a hair outside the range that a rate can have.
-    low = max(0.0, (centre - half_width) / (1 + per_case))
-    high = min(1.0, (centre + half_width) / (1 + per_case))
-    return Bounds(low, high)
+    low = (centre - half_width) / (1 + per_case)
+    high = (centre + half_width) / (1 + per_case)
+    # Rounding can put the upper bound a hair above 1.
+    return Bounds(low, min(1.0, high))
 
 
 def pass_hat_k(passes_per_case: Sequence[int], runs: int) -> tuple[float, ...]:

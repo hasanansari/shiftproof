@@ -1,7 +1,7 @@
 import inspect
 import json
 import shutil
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date
 from itertools import combinations
 from pathlib import Path
@@ -61,7 +61,7 @@ def claiming(*claims: dict[str, str]) -> dict[str, object]:
     return {"claims": list(claims)}
 
 
-def predictions(*runs: dict[str, object]) -> bytes:
+def predictions(*runs: Mapping[str, object]) -> bytes:
     return json.dumps({"runs": [{"cases": run} for run in runs]}).encode()
 
 
@@ -202,7 +202,7 @@ RUN: dict[str, object] = {
 }
 
 
-def score(key: tuple[KeyEntry, ...], *runs: dict[str, object]) -> ScoreReport:
+def score(key: tuple[KeyEntry, ...], *runs: Mapping[str, object]) -> ScoreReport:
     return score_runs(key, read_predictions(predictions(*runs)))
 
 
@@ -257,6 +257,19 @@ def test_verdicts_leave_out_the_cases_without_an_answer() -> None:
     assert alarms is not None
     assert (alarms.count, alarms.cases, alarms.rate) == (1, 2, 1 / 2)
     assert (alarms.low, alarms.high) == wilson_interval(1 / 2, 2)
+
+
+def test_precision_recall_and_false_positive_rate_divide_by_different_counts() -> None:
+    violating = [violation(f"v{n}") for n in range(4)]
+    clean = [control(f"c{n}") for n in range(4)]
+    found = {f"v{n}": claiming(RIGHT) for n in range(2)}
+    missed = {f"v{n}": claiming() for n in range(2, 4)}
+    left_alone = {f"c{n}": claiming() for n in range(3)}
+    run = found | missed | left_alone | {"c3": claiming(RIGHT)}
+    verdicts = score(key_of(*violating, *clean), run).all_runs.verdicts
+    assert (verdicts.precision, verdicts.recall) == (2 / 3, 2 / 4)
+    assert verdicts.false_positive_rate is not None
+    assert verdicts.false_positive_rate.rate == 1 / 4
 
 
 def test_exact_rates_by_family_and_margin() -> None:
@@ -565,6 +578,25 @@ def test_text_for_several_runs_has_a_line_for_each_and_pass_hat_k(
     assert "\n5 of 23 failed cases\n" in text
 
 
+@pytest.mark.parametrize(
+    ("cases", "runs", "is_wide"),
+    [
+        pytest.param(9, 1, True, id="9 cases"),
+        pytest.param(10, 1, False, id="10 cases"),
+        pytest.param(9, 2, True, id="9 cases asked twice"),
+    ],
+)
+def test_text_says_when_an_interval_is_wide(
+    cases: int, runs: int, is_wide: bool, files: Files
+) -> None:
+    files.key.write_text(json.dumps([violation(f"v{n}") for n in range(cases)]))
+    files.predictions.write_bytes(predictions(*[{}] * runs))
+    lines = run_command("score", *files).stdout.splitlines()
+    (line,) = (line for line in lines if line.startswith("  breaks"))
+    note = ", so the interval is wide" if is_wide else ""
+    assert line.endswith(f", n is {cases}{note}")
+
+
 def test_text_of_a_perfect_score_lists_no_failures(files: Files) -> None:
     files.key.write_text(json.dumps([violation("case-001")]))
     files.predictions.write_bytes(predictions({"case-001": claiming(RIGHT)}))
@@ -652,7 +684,7 @@ def test_answers_in_a_file_score_the_same_as_in_the_table(
     name: str, cases_directory: Path, tmp_path: Path
 ) -> None:
     (method,) = (each for each in (*baselines(), *probes()) if each.name == name)
-    runs: list[dict[str, object]] = [
+    runs = [
         {case_id: answer.model_dump(mode="json") for case_id, answer in run.items()}
         for run in method.answer_all(ROTAS)
     ]
