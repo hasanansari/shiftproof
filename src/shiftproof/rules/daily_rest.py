@@ -100,6 +100,8 @@ def _to_finding(employee: Employee, group: Sequence[_RestWindow]) -> Finding:
 
 @register_rule
 class DailyRest:
+    rule_id = RULE_ID
+
     def check(self, rota: Rota, jurisdiction_config: ResolvedConfig) -> list[Finding]:
         return [
             _to_finding(employee, group)

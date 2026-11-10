@@ -104,6 +104,8 @@ def _to_finding(employee: Employee, day: _WorkingDay) -> Finding:
 
 @register_rule
 class Breaks:
+    rule_id = RULE_ID
+
     def check(self, rota: Rota, jurisdiction_config: ResolvedConfig) -> list[Finding]:
         return [
             _to_finding(employee, day)

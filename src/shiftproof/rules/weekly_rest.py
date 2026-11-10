@@ -139,6 +139,8 @@ def _findings_for(
 
 @register_rule
 class WeeklyRest:
+    rule_id = RULE_ID
+
     def check(self, rota: Rota, jurisdiction_config: ResolvedConfig) -> list[Finding]:
         return [
             finding

@@ -5,6 +5,8 @@ from shiftproof.model import Finding, Rota
 
 
 class Rule(Protocol):
+    rule_id: str
+
     def check(
         self, rota: Rota, jurisdiction_config: ResolvedConfig
     ) -> list[Finding]: ...
@@ -22,3 +24,7 @@ def register_rule(rule_class: type[_RuleType]) -> type[_RuleType]:
 
 def registered_rules() -> tuple[Rule, ...]:
     return tuple(_registry)
+
+
+def registered_rule_ids() -> tuple[str, ...]:
+    return tuple(sorted(rule.rule_id for rule in _registry))
