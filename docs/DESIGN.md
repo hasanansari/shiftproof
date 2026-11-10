@@ -1,12 +1,12 @@
 # Design
 
-A language model gets one job in shiftproof, which is to write a rota. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, and cases with a known answer made from those rotas. Agents and scoring are planned, and nothing in the repository calls a model yet.
+A language model gets two jobs in shiftproof, to write a rota and to say what is wrong with one. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, cases with a known answer made from those rotas, and a scorer for claims about them. Agents are planned, and nothing in the repository calls a model yet.
 
 ## The model proposes and code decides
 
 I kept models out of the judging because a model's verdict is hard to reproduce or audit. Every check and all arithmetic are plain deterministic code and no model scores compliance, so a result can be reproduced and traced to the rule that produced it.
 
-A model is only ever asked for a rota. Its answer is validated as JSON against typed Pydantic models, and an answer that does not validate never reaches a rule. Validation already catches some bad rotas. It rejects overlapping shifts for one person, for example, and a shift for someone the rota does not list as an employee.
+A model is asked for a rota or for claims about one, and it never decides whether an answer is right. Its answer is validated as JSON against typed Pydantic models. A rota that does not validate never reaches a rule, and claims that do not validate fail their case. Validation already catches some bad rotas. It rejects overlapping shifts for one person, for example, and a shift for someone the rota does not list as an employee.
 
 The same rota and configuration must give the same findings. A rota cannot change after validation, so no rule can alter what the next one reads. Findings have a total sort order, so once sorted they come out the same whatever order the rules ran in.
 
@@ -77,13 +77,40 @@ Each case is a clean generated rota with one change, or with none. One fault per
 | `young_hours` | end a 17-year-old's shift later | 8h45 of work | 8h01 | 8h |
 | `weekly_rest` | fill both days off in a week | seven days in a row | | |
 
-The margins ask different things of an agent. A clear breach shows whether it knows the rule at all, and one minute short shows whether it did the sums. A rota that is exactly on the limit is lawful and has a clean answer, which catches an agent that flags anything close to a line or at an odd time. For every clean rota that was not touched there are three of these and seven with a violation, so an agent that flags everything gets 21 of 33 cases right. A score has to be read against that.
+The margins ask different things of an agent. A clear breach shows whether it knows the rule at all, and one minute short shows whether it did the sums. A rota that is exactly on the limit is lawful and has a clean answer, which catches an agent that flags anything close to a line. For every clean rota that was not touched there are three of these and seven with a violation, so an agent that flags everything gets 21 of 33 cases right. A score has to be read against that.
 
 A mutation works out its answer without calling a rule, and the checker is then run on the changed rota. If the checker reports the expected finding and one from another rule, the target is skipped and another is tried. A 17-year-old's 4 hour shift has no break, for example, so stretching it to 8h45 breaks two rules. If the rule that the change was aimed at gives a different answer, building stops with an error that shows both. Either the mutation or the rule is wrong then, and I want to see it ([decision 89](DECISIONS.md)).
 
 The date in an answer follows the rule's own convention. A short gap before a Saturday shift is dated to Friday, because daily rest is judged over the 24 hours from the start of the shift before the gap. Weekly rest is dated to the Monday of the week.
 
 The checker and the mutations share one reading of the law, as the generator does, so an answer is only as good as that reading. Some kinds of case do not exist yet. No answer is a NEEDS_REVIEW, no change is made to a 16-year-old, no rota has more than one fault, and there are no night shifts or split shifts.
+
+## Scoring
+
+`shiftproof score` compares a file of answers with the key. An answer names the violations in a rota, each as a rule, an employee and a business date, and an empty list says that the rota is clean. The scorer does not know where the file came from, so a model, a baseline and a file written by hand are treated alike. A file with one run of two cases looks like this:
+
+```json
+{"runs": [{"cases": {
+  "case-001": {"claims": []},
+  "case-002": {"claims": [
+    {"rule_id": "breaks", "employee_id": "e03", "business_date": "2026-11-05", "explanation": "7 hours without a break"}
+  ]}
+}}]}
+```
+
+The explanation is optional. It is shown with a failed case and never scored.
+
+Each case is scored at three levels. The verdict is right if the agent claims something exactly when there is something to find. The case is located if the rules and employees are the ones in the key, and it is exact if the dates are too. A case passes only when it is exact, because an answer that names the wrong day still sends someone looking. Daily rest makes this strict, since the finding is dated to the shift before the short gap. If many cases are located and not exact, the agent found the problem and named another day, which may only be the convention ([decision 93](DECISIONS.md)).
+
+A failed case has one kind. It is `missed` if the agent claimed nothing, and a `false alarm` if it claimed something about a clean rota. `extra claims` holds the right answer and more, `wrong date` has the right rule and employee, and `wrong place` has neither together. `no answer` means that the entry was missing or could not be read. That costs the agent one case and never the run.
+
+The false positive rate has a line of its own. I count a false violation as worse than a missed one, and in a set where most cases have a violation a good verdict rate can hide many of them. `flag_all` below is right more often than not and flags every clean rota.
+
+A set of 33 cases gives wide intervals. `flag_all` is right on 64 percent of them, and the 95 percent interval runs from 47 to 78. With 30 copies, or 330 cases, the same rate would have 58 to 69. Repeating a run does not narrow it, because the interval counts cases and not attempts ([decision 98](DECISIONS.md)). What several runs do show is pass^k, the chance that an agent gets one case right k times in a row. An agent that passes a case in two runs out of three has a pass^1 of 67 percent, a pass^2 of 33 and a pass^3 of 0.
+
+`shiftproof baselines` runs three methods that know no rules through the same scorer. `null` claims nothing, `flag_all` claims everything, and `random` guesses in five runs. An agent has to beat them before its score means anything.
+
+The other two rows are probes, and they show that the set gives itself away. `off_template` flags shifts that the generator would never make and gets 24 of 33 verdicts right on seed 1 with three copies, against 21 for `flag_all`. `odd_details` looks for things such as times off the half hour and a start at 06:00. It compares no gap, age or limit, and it gets all 33 right, and 98 percent over 150 seeds. A high verdict score on this set is therefore no sign that an agent knows the rules. The located and exact rates hold up better. Neither probe can say which rule was broken, so neither gets above the 36 percent of `null`, which is the share of clean cases. The clean rotas would have to look less regular to close this, and that is not done yet ([decision 103](DECISIONS.md)).
 
 ## The optional model layer
 
