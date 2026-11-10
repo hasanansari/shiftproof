@@ -8,7 +8,7 @@ from datetime import date
 from shiftproof.cases.build import Case
 from shiftproof.checker import CheckResult
 from shiftproof.model import Finding, Rota, Severity
-from shiftproof.wording import on_one_line
+from shiftproof.wording import counted, on_one_line
 
 
 def _finding_line(finding: Finding) -> str:
@@ -18,16 +18,12 @@ def _finding_line(finding: Finding) -> str:
     )
 
 
-def _counted(count: int, one: str, several: str) -> str:
-    return f"{count} {one if count == 1 else several}"
-
-
 def _summary(findings: Sequence[Finding]) -> str:
     if not findings:
         return "no findings"
     totals = Counter(finding.severity for finding in findings)
-    violations = _counted(totals[Severity.VIOLATION], "violation", "violations")
-    reviews = _counted(totals[Severity.NEEDS_REVIEW], "needs review", "need review")
+    violations = counted(totals[Severity.VIOLATION], "violation", "violations")
+    reviews = counted(totals[Severity.NEEDS_REVIEW], "needs review", "need review")
     return f"{violations}, {reviews}"
 
 
@@ -63,7 +59,7 @@ def _has_a_violation(case: Case) -> bool:
 
 
 def summarise_cases(cases: Sequence[Case]) -> str:
-    total = _counted(len(cases), "case", "cases")
+    total = counted(len(cases), "case", "cases")
     violating = sum(map(_has_a_violation, cases))
     clean = sum(not case.answer for case in cases)
     return f"{total}: {violating} with a violation, {clean} clean\n"

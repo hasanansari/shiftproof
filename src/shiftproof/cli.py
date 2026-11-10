@@ -1,8 +1,8 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from enum import IntEnum, StrEnum
 from pathlib import Path
-from typing import Annotated, NoReturn
+from typing import Annotated, NoReturn, TypeVar
 
 import typer
 from pydantic import ValidationError
@@ -24,6 +24,10 @@ from shiftproof.report import (
     summarise_cases,
 )
 from shiftproof.rules.registry import registered_rules
+from shiftproof.score_report import render_scores, render_scores_as_json
+from shiftproof.scoring.answers import read_predictions
+from shiftproof.scoring.key import read_key
+from shiftproof.scoring.summary import score_runs
 from shiftproof.wording import describe_invalid
 
 app = typer.Typer(add_completion=False)
@@ -43,6 +47,11 @@ class OutputFormat(StrEnum):
 # The Monday that the example rotas start on.
 _DEFAULT_START = datetime.fromisoformat("2026-11-02")
 _RENDERERS = {OutputFormat.TEXT: render_text, OutputFormat.JSON: render_json}
+_SCORE_RENDERERS = {
+    OutputFormat.TEXT: render_scores,
+    OutputFormat.JSON: render_scores_as_json,
+}
+ParsedT = TypeVar("ParsedT")
 
 
 def _print_version_and_exit(requested: bool) -> None:
@@ -224,3 +233,30 @@ def write_cases(
     except OSError as error:
         _refuse(f"cannot write {out}: {error.strerror}")
     typer.echo(summarise_cases(cases), nl=False)
+
+
+def _read_input(path: Path, parse: Callable[[bytes], ParsedT]) -> ParsedT:
+    # A command that reads several files has to say which one is wrong.
+    try:
+        return parse(path.read_bytes())
+    except OSError as error:
+        _refuse(f"cannot read {path}: {error.strerror}")
+    except ValidationError as error:
+        _refuse(f"{path} is not valid\n{describe_invalid(error)}")
+
+
+@app.command()
+def score(
+    key_file: Annotated[Path, typer.Argument(metavar="KEY")],
+    predictions_file: Annotated[Path, typer.Argument(metavar="PREDICTIONS")],
+    output_format: Annotated[
+        OutputFormat, typer.Option("--format")
+    ] = OutputFormat.TEXT,
+) -> None:
+    """Compare an agent's claims with the key of a set of cases.
+
+    Exits 0 however poor the score is, and 2 if a file cannot be read or used.
+    """
+    key = _read_input(key_file, read_key)
+    runs = _read_input(predictions_file, read_predictions)
+    typer.echo(_SCORE_RENDERERS[output_format](score_runs(key, runs)), nl=False)

@@ -1,7 +1,11 @@
-"""Turns input that came from outside into text that is safe to print."""
+"""Small pieces of text that more than one report or message needs."""
 
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
+
+
+def counted(count: int, one: str, several: str) -> str:
+    return f"{count} {one if count == 1 else several}"
 
 
 def on_one_line(text: str) -> str:

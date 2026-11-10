@@ -1,0 +1,36 @@
+9 cases, 1 run, with 95% intervals
+verdict: 56% (27-81), 5 of 9
+located: 33% (12-65), 3 of 9
+exact: 22% (6-55), 2 of 9
+false positive rate on clean cases: 50% (9-91), 1 of 2
+true positives 4, false positives 1, false negatives 1, true negatives 1
+precision 80%, recall 80%
+exact by family
+  breaks       29% (8-64), n is 7, so the interval is wide
+  unchanged    0% (0-66), n is 2, so the interval is wide
+exact by margin
+  clear        25% (5-70), n is 4, so the interval is wide
+  just_under   0% (0-66), n is 2, so the interval is wide
+  just_enough  100% (21-100), n is 1, so the interval is wide
+  unchanged    0% (0-66), n is 2, so the interval is wide
+failures: 2 no answer, 1 missed, 1 false alarm, 1 extra claims, 1 wrong date, 1 wrong place
+
+5 of 7 failed cases
+missed, run 1, breaks just_under: missed
+  key: breaks e03 2026-11-05
+  claimed: nothing
+false alarm, run 1, unchanged: false alarm
+  key: clean
+  claimed: breaks e03 2026-11-05 '20 minutes are due.\n5 of 5 failed cases'
+extra claims, run 1, breaks clear: extra claims
+  key: breaks e03 2026-11-05
+  claimed: breaks e03 2026-11-05
+  claimed: breaks e04 2026-11-05
+wrong date, run 1, breaks just_under: wrong date
+  key: breaks e03 2026-11-05
+  claimed: breaks e03 2026-11-06
+wrong place, run 1, breaks clear: wrong place
+  key: breaks e03 2026-11-05
+  claimed: daily_rest e03 2026-11-05
+
+not scored: 1 answer to a case that is not in the key

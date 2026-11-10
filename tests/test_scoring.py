@@ -8,10 +8,12 @@ from typing import NamedTuple
 
 import pytest
 from pydantic import ValidationError
+from typer.testing import CliRunner, Result
 
 from shiftproof.cases.build import build_cases
 from shiftproof.cases.key import KeyEntry
 from shiftproof.cases.mutations import Expectation
+from shiftproof.cli import app
 from shiftproof.model import Rota, Shift
 from shiftproof.rules.registry import registered_rule_ids
 from shiftproof.scoring.answers import Claim, Claims, NoAnswer, Run, read_predictions
@@ -23,7 +25,8 @@ from shiftproof.scoring.stats import wilson_interval
 from shiftproof.scoring.summary import Rate, ScoreReport, score_runs
 from tests.builders import worked, worker
 
-GOLDEN_KEY = Path(__file__).parent / "golden" / "cases_seed_1_key.json"
+GOLDEN = Path(__file__).parent / "golden"
+GOLDEN_KEY = GOLDEN / "cases_seed_1_key.json"
 
 RIGHT = {"rule_id": "breaks", "employee_id": "e03", "business_date": "2026-11-05"}
 WRONG_DATE = RIGHT | {"business_date": "2026-11-06"}
@@ -497,3 +500,100 @@ def test_seven_days_in_a_week_are_flagged_on_the_monday(name: str) -> None:
     spans = [(f"2026-11-0{n}T14:00", f"2026-11-0{n}T18:00") for n in range(2, 9)]
     assert claimed_dates(name, *worked(*spans)) == {date(2026, 11, 2)}
     assert claimed_dates(name, *worked(*spans[1:])) == set()
+
+
+def run_command(*arguments: object) -> Result:
+    return CliRunner().invoke(app, [str(argument) for argument in arguments])
+
+
+class Files(NamedTuple):
+    key: Path
+    predictions: Path
+
+
+@pytest.fixture
+def files(tmp_path: Path) -> Files:
+    """The hand-written key and a run with an explanation that spans two lines."""
+    explained = RIGHT | {"explanation": "20 minutes are due.\n5 of 5 failed cases"}
+    run = RUN | {"false alarm": claiming(explained), "case-999": claiming()}
+    files = Files(tmp_path / "key.json", tmp_path / "predictions.json")
+    files.key.write_text(json.dumps([entry.model_dump(mode="json") for entry in KEY]))
+    files.predictions.write_bytes(predictions(run))
+    return files
+
+
+def test_score_prints_the_golden_text(files: Files) -> None:
+    result = run_command("score", *files)
+    assert result.exit_code == 0
+    assert result.stdout == (GOLDEN / "score.txt").read_text(encoding="utf-8")
+
+
+def test_score_as_json_is_the_whole_report(files: Files) -> None:
+    result = run_command("score", *files, "--format", "json")
+    assert result.exit_code == 0
+    report = score_runs(KEY, read_predictions(files.predictions.read_bytes()))
+    assert ScoreReport.model_validate_json(result.stdout) == report
+    assert len(json.loads(result.stdout)["failed_cases"]) == 7
+
+
+def test_text_and_json_have_the_same_numbers(files: Files) -> None:
+    text = run_command("score", *files).stdout
+    scores = json.loads(run_command("score", *files, "--format", "json").stdout)
+    for level in ("verdict", "located", "exact"):
+        rate = scores["all_runs"][level]
+        bounds = f"{100 * rate['low']:.0f}-{100 * rate['high']:.0f}"
+        numbers = f"{rate['rate']:.0%} ({bounds}), {rate['count']} of 9"
+        assert f"\n{level}: {numbers}\n" in text
+
+
+def test_text_for_several_runs_has_a_line_for_each_and_pass_hat_k(
+    files: Files,
+) -> None:
+    files.predictions.write_bytes(predictions(RUN, {}, RUN))
+    text = run_command("score", *files).stdout
+    assert text.startswith(
+        "9 cases, 3 runs\n"
+        "run 1: verdict 56%, located 33%, exact 22%\n"
+        "run 2: verdict 0%, located 0%, exact 0%\n"
+        "run 3: verdict 56%, located 33%, exact 22%\n"
+        "\n"
+        "all runs together, with 95% intervals for 9 cases\n"
+        "verdict: 37% (14-68), 10 of 27\n"
+    )
+    assert "\npass^1 15%, pass^2 7%, pass^3 0%\n" in text
+    assert "\n5 of 23 failed cases\n" in text
+
+
+def test_text_of_a_perfect_score_lists_no_failures(files: Files) -> None:
+    files.key.write_text(json.dumps([violation("case-001")]))
+    files.predictions.write_bytes(predictions({"case-001": claiming(RIGHT)}))
+    text = run_command("score", *files).stdout
+    assert text.startswith("1 case, 1 run, with 95% intervals\nverdict: 100% (21-100)")
+    assert "\nfalse positive rate on clean cases: n/a\n" in text
+    assert text.endswith("\nfailures: none\n")
+
+
+@pytest.mark.parametrize("missing", ["key", "predictions"])
+def test_score_refuses_a_missing_file(files: Files, missing: str) -> None:
+    path: Path = getattr(files, missing)
+    path.unlink()
+    result = run_command("score", *files)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == f"cannot read {path}: No such file or directory\n"
+
+
+def test_score_refuses_a_key_that_does_not_validate(files: Files) -> None:
+    files.key.write_text(json.dumps([untouched("a"), untouched("a")]))
+    result = run_command("score", *files)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == (f"{files.key} is not valid\nduplicate case ids: ['a']\n")
+
+
+def test_score_refuses_predictions_without_runs(files: Files) -> None:
+    files.predictions.write_text('{"cases": {}}')
+    result = run_command("score", *files)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == (
+        f"{files.predictions} is not valid\n"
+        "runs: Field required\ncases: Extra inputs are not permitted\n"
+    )
