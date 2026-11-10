@@ -13,7 +13,7 @@ VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift st
 
 ## Where it stands
 
-It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. There are no agents or scoring yet.
+It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. There is no agent yet, and nothing here calls a model.
 
 `check` exits 1 if it finds a violation and 2 if it cannot judge the file. `config` prints the Great Britain parameters for a date with the source and status of each. You need uv.
 
@@ -55,7 +55,24 @@ uv run shiftproof cases --seed 1 --copies 3 --out suite
 33 cases: 21 with a violation, 12 clean
 ```
 
-An agent that flags every rota is right on 21 of these 33.
+## Scoring answers
+
+An agent's task is to say what is wrong with each rota. `shiftproof score` compares its answers with `key.json`, and a case passes when the rule, employee and date of every finding match. `baselines` puts five methods without a model through the same scorer. The two with a star are probes, which look for traces of how the cases were built. The brackets hold 95 percent intervals.
+
+```sh
+uv run shiftproof baselines suite
+```
+
+```text
+method        verdict          false positives  located          exact
+null          36% (22-53)      0% (0-24)        36% (22-53)      36% (22-53)
+flag_all      64% (47-78)      100% (76-100)    0% (0-10)        0% (0-10)
+random        49% (33-65)      50% (25-75)      20% (10-36)      18% (9-34)
+off_template* 73% (56-85)      75% (47-91)      9% (3-24)        9% (3-24)
+odd_details*  100% (90-100)    0% (0-24)        36% (22-53)      36% (22-53)
+```
+
+`odd_details` compares no gap, age or limit and still gets every verdict right, so a good verdict score on this set does not show that an agent knows the rules.
 
 ## Limits
 

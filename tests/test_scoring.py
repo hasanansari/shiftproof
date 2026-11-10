@@ -665,6 +665,12 @@ def test_baselines_has_a_row_for_every_method(cases_directory: Path) -> None:
     assert note.startswith("* a probe")
 
 
+def test_readme_shows_the_real_table(cases_directory: Path) -> None:
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    _, table, _ = run_command("baselines", cases_directory).stdout.split("\n\n")
+    assert f"shiftproof baselines suite\n```\n\n```text\n{table}\n```\n" in readme
+
+
 def test_baselines_as_json_has_the_measured_numbers(cases_directory: Path) -> None:
     result = run_command("baselines", cases_directory, "--format", "json")
     assert result.exit_code == 0
