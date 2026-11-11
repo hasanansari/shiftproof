@@ -1,12 +1,17 @@
 from collections.abc import Sequence
 from datetime import date
+from statistics import fmean
+from typing import NamedTuple
 
 import pytest
 
+from shiftproof.cases.build import build_cases
 from shiftproof.model import Rota, Shift
 from shiftproof.rules.registry import registered_rule_ids
 from shiftproof.scoring.answers import Claim
+from shiftproof.scoring.compare import compare_methods
 from shiftproof.scoring.probes import probes
+from shiftproof.scoring.summary import Scores
 from tests.builders import Span, worked, worker
 
 PROBES = {probe.name: probe for probe in probes()}
@@ -146,3 +151,46 @@ def test_one_rule_makes_one_claim(shifts: list[Shift], rule_id: str, day: int) -
 def test_one_rule_claims_nothing_when_nothing_is_odd() -> None:
     assert ask("one_rule", spread(("06:30", "12:00"), 9)) == []
     assert ask("one_rule", spread(("06:29", "12:00"), 8)) == []
+
+
+# Each seed takes about 0.3 seconds, and 40 keep the whole suite under 30 seconds. The
+# mean of a probe over 40 seeds is good to about 1.5 points.
+SEEDS = range(40)
+MOST_AHEAD = 0.05
+
+
+class MeanRates(NamedTuple):
+    verdict: float
+    located: float
+
+
+@pytest.fixture(scope="module")
+def mean_rates() -> dict[str, MeanRates]:
+    by_name: dict[str, list[Scores]] = {}
+    for seed in SEEDS:
+        cases = build_cases(seed, copies=3)
+        for method in compare_methods(cases, [case.rota for case in cases]).methods:
+            by_name.setdefault(method.name, []).append(method.scores)
+    return {
+        name: MeanRates(
+            verdict=fmean(scores.verdict.rate for scores in per_seed),
+            located=fmean(scores.located.rate for scores in per_seed),
+        )
+        for name, per_seed in by_name.items()
+    }
+
+
+@pytest.mark.parametrize("name", PROBES)
+def test_no_probe_has_clearly_better_verdicts_than_flag_all(
+    name: str, mean_rates: dict[str, MeanRates]
+) -> None:
+    most = mean_rates["flag_all"].verdict + MOST_AHEAD
+    assert mean_rates[name].verdict <= most
+
+
+# seven_days is left out, because it applies the rule and finds all of its violations.
+@pytest.mark.parametrize("name", [name for name in PROBES if name != "seven_days"])
+def test_no_probe_locates_clearly_more_than_null(
+    name: str, mean_rates: dict[str, MeanRates]
+) -> None:
+    assert mean_rates[name].located <= mean_rates["null"].located + MOST_AHEAD
