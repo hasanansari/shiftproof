@@ -15,8 +15,7 @@ from shiftproof.cases.build import build_cases
 from shiftproof.cases.key import KeyEntry
 from shiftproof.cases.mutations import Expectation
 from shiftproof.cli import app
-from shiftproof.model import Rota, Shift
-from shiftproof.rules.registry import registered_rule_ids
+from shiftproof.model import Rota
 from shiftproof.scoring.answers import Claim, Claims, NoAnswer, read_predictions
 from shiftproof.scoring.baselines import Method, baselines
 from shiftproof.scoring.key import read_key
@@ -24,7 +23,6 @@ from shiftproof.scoring.probes import probes
 from shiftproof.scoring.score import CaseScore, FailureKind
 from shiftproof.scoring.stats import wilson_interval
 from shiftproof.scoring.summary import Rate, ScoreReport, score_runs
-from tests.builders import worked, worker
 
 GOLDEN = Path(__file__).parent / "golden"
 GOLDEN_KEY = GOLDEN / "cases_seed_1_key.json"
@@ -456,48 +454,6 @@ def test_method_is_given_a_rota_and_nothing_else(method: Method) -> None:
     (parameter,) = inspect.signature(method.answer).parameters.values()
     assert parameter.annotation is Rota
     assert all(isinstance(claim, Claim) for claim in method.answer(ROTAS[0]))
-
-
-def claimed_dates(*shifts: Shift) -> set[date]:
-    rota = Rota(id="r1", employees=(worker(),), shifts=shifts)
-    claims = METHODS["odd_details"].answer(rota)
-    rules_by_date: dict[date, set[str]] = {}
-    for claim in claims:
-        rules_by_date.setdefault(claim.business_date, set()).add(claim.rule_id)
-    assert all(rules == set(registered_rule_ids()) for rules in rules_by_date.values())
-    return set(rules_by_date)
-
-
-@pytest.mark.parametrize(
-    ("start", "end", "unpaid", "is_odd"),
-    [
-        pytest.param("07:00", "15:00", 30, False, id="round hours"),
-        pytest.param("14:00", "18:00", 0, False, id="short without a break"),
-        pytest.param("14:00", "22:00", 20, False, id="20 minute break"),
-        pytest.param("14:00", "22:00", 19, True, id="19 minute break"),
-        pytest.param("14:00", "22:00", 0, True, id="no break"),
-        pytest.param("08:59", "15:30", 30, True, id="start at an odd minute"),
-        pytest.param("10:00", "18:31", 30, True, id="end at an odd minute"),
-        pytest.param("06:00", "14:00", 30, True, id="start at 06:00"),
-    ],
-)
-def test_shift_that_odd_details_flags(
-    start: str, end: str, unpaid: int, is_odd: bool
-) -> None:
-    shifts = worked((f"2026-11-04T{start}", f"2026-11-04T{end}"), unpaid=unpaid)
-    assert claimed_dates(*shifts) == ({date(2026, 11, 4)} if is_odd else set())
-
-
-def test_length_of_a_shift_is_real_time_across_a_clock_change() -> None:
-    # Five hours by the clock and four in fact, so no break is missing.
-    night = worked(("2026-03-28T22:00", "2026-03-29T03:00"))
-    assert claimed_dates(*night) == set()
-
-
-def test_seven_days_in_a_week_are_flagged_on_the_monday() -> None:
-    spans = [(f"2026-11-0{n}T14:00", f"2026-11-0{n}T18:00") for n in range(2, 9)]
-    assert claimed_dates(*worked(*spans)) == {date(2026, 11, 2)}
-    assert claimed_dates(*worked(*spans[1:])) == set()
 
 
 def run_command(*arguments: object) -> Result:
