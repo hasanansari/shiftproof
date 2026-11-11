@@ -405,8 +405,14 @@ def measure(method: Method) -> Measured:
 MEASURED = {
     "null": Measured(0, 0, 21, 12, located=12, exact=12),
     "flag_all": Measured(21, 12, 0, 0, located=0, exact=0),
-    "random": Measured(51, 30, 54, 30, located=33, exact=30),
-    "odd_details": Measured(21, 0, 0, 12, located=12, exact=12),
+    "random": Measured(51, 30, 54, 30, located=34, exact=30),
+    "odd_details": Measured(21, 12, 0, 0, located=0, exact=0),
+    "long_shifts": Measured(13, 8, 8, 4, located=4, exact=4),
+    "odd_breaks": Measured(13, 4, 8, 8, located=8, exact=8),
+    "late_ends": Measured(4, 3, 17, 9, located=9, exact=9),
+    "many_shifts": Measured(7, 3, 14, 9, located=9, exact=9),
+    "one_rule": Measured(20, 11, 1, 1, located=6, exact=4),
+    "seven_days": Measured(3, 0, 18, 12, located=15, exact=15),
 }
 METHODS = {method.name: method for method in (*baselines(), *probes())}
 
@@ -420,8 +426,8 @@ def test_measured_numbers(name: str) -> None:
 
 def test_every_method_has_measured_numbers_and_only_probes_are_marked() -> None:
     assert list(METHODS) == list(MEASURED)
-    marked = [name for name, method in METHODS.items() if method.is_probe]
-    assert marked == ["odd_details"]
+    unmarked = [name for name, method in METHODS.items() if not method.is_probe]
+    assert unmarked == ["null", "flag_all", "random"]
 
 
 def test_null_is_right_on_the_clean_cases_and_flag_all_on_the_others() -> None:

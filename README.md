@@ -57,7 +57,7 @@ uv run shiftproof cases --seed 1 --copies 3 --out suite
 
 ## Scoring answers
 
-An agent's task is to say what is wrong with each rota. `shiftproof score` compares its answers with `key.json`, and a case passes when the rule, employee and date of every finding match. `baselines` puts four methods without a model through the same scorer. The one with a star is a probe, which looks for traces of how the cases were built. The brackets hold 95 percent intervals.
+An agent's task is to say what is wrong with each rota. `shiftproof score` compares its answers with `key.json`, and a case passes when the rule, employee and date of every finding match. `baselines` puts ten methods without a model through the same scorer. Those with a star are probes, which look for traces of how the cases were built. The brackets hold 95 percent intervals.
 
 ```sh
 uv run shiftproof baselines suite
@@ -67,11 +67,17 @@ uv run shiftproof baselines suite
 method        verdict          false positives  located          exact
 null          36% (22-53)      0% (0-24)        36% (22-53)      36% (22-53)
 flag_all      64% (47-78)      100% (76-100)    0% (0-10)        0% (0-10)
-random        49% (33-65)      50% (25-75)      20% (10-36)      18% (9-34)
-odd_details*  100% (90-100)    0% (0-24)        36% (22-53)      36% (22-53)
+random        49% (33-65)      50% (25-75)      21% (10-37)      18% (9-34)
+odd_details*  64% (47-78)      100% (76-100)    0% (0-10)        0% (0-10)
+long_shifts*  52% (35-67)      67% (39-86)      12% (5-27)       12% (5-27)
+odd_breaks*   64% (47-78)      33% (14-61)      24% (13-41)      24% (13-41)
+late_ends*    39% (25-56)      25% (9-53)       27% (15-44)      27% (15-44)
+many_shifts*  48% (33-65)      25% (9-53)       27% (15-44)      27% (15-44)
+one_rule*     64% (47-78)      92% (65-99)      18% (9-34)       12% (5-27)
+seven_days*   45% (30-62)      0% (0-24)        45% (30-62)      45% (30-62)
 ```
 
-`odd_details` compares no gap, age or limit and still gets every verdict right, so a good verdict score on this set does not show that an agent knows the rules.
+No probe gets more verdicts right than `flag_all`, which flags every rota. `seven_days` finds three violations, because seven working days in a week are the violation itself.
 
 ## Limits
 
