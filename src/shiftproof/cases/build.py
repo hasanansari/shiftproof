@@ -19,7 +19,7 @@ BASE = RotaSpec(
     seed=0, employees=6, weeks=2, first_monday=date(2026, 11, 2), young_workers=2
 )
 BASE_SEEDS = range(10**9)
-# At worst one base rota in 25 has no target for a mutation, so a search that fails 20
+# At worst one base rota in nine has no target for a mutation, so a search that fails 20
 # times has another cause and should stop.
 BASES_TO_TRY = 20
 

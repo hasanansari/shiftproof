@@ -1,10 +1,9 @@
 import json
 from collections.abc import Iterator
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from itertools import groupby, pairwise
 from operator import attrgetter
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import pytest
 from hypothesis import given, settings
@@ -18,6 +17,7 @@ from shiftproof.checker import check_rota
 from shiftproof.cli import app
 from shiftproof.model import Rota, Shift
 from shiftproof.report import render_rota
+from tests.builders import LONDON
 
 SMALLEST = RotaSpec(seed=0, employees=1, weeks=1, first_monday=date(2026, 11, 2))
 LARGE = RotaSpec(
@@ -30,7 +30,7 @@ FIRST_MONDAYS = [
     date(2026, 12, 21),
     date(2028, 2, 28),
 ]
-HALF_HOUR = timedelta(minutes=30)
+HOUR = timedelta(hours=1)
 GOLDEN = Path(__file__).parent / "golden" / "generated_seed_7.json"
 GOLDEN_OPTIONS = "--seed 7 --employees 4 --weeks 1 --young 1"
 
@@ -39,7 +39,7 @@ GOLDEN_OPTIONS = "--seed 7 --employees 4 --weeks 1 --young 1"
 def specs(draw: st.DrawFn) -> RotaSpec:
     employees = draw(st.integers(1, 12))
     return RotaSpec(
-        seed=draw(st.integers(0, 10_000)),
+        seed=draw(st.integers(0, 1_000_000)),
         employees=employees,
         weeks=draw(st.integers(1, 8)),
         first_monday=draw(st.sampled_from(FIRST_MONDAYS)),
@@ -54,7 +54,11 @@ def shifts_by_employee(rota: Rota) -> dict[str, list[Shift]]:
 
 
 def local_date(moment: datetime) -> date:
-    return moment.astimezone(ZoneInfo("Europe/London")).date()
+    return moment.astimezone(LONDON).date()
+
+
+def midnight(day: date) -> datetime:
+    return datetime.combine(day, time(), LONDON).astimezone(UTC)
 
 
 def working_time(shift: Shift) -> timedelta:
@@ -120,13 +124,18 @@ def test_impossible_spec_is_rejected(changed: dict[str, object], message: str) -
         RotaSpec.model_validate(SMALLEST.model_dump() | changed)
 
 
-# 100 rotas of up to 12 people and 8 weeks take about 1.5 seconds, which keeps the suite
+# 100 rotas of up to 12 people and 8 weeks take about 2 seconds, which keeps the suite
 # quick enough to run before every commit. The time for one rota varies too much for the
 # default deadline.
 @settings(max_examples=100, deadline=None)
-@given(spec=specs())
-def test_generated_rota_has_no_findings(spec: RotaSpec) -> None:
-    assert check_rota(generate_rota(spec)).findings == ()
+@given(spec=specs(), exact_share=st.sampled_from([0.0, 0.1, 0.5, 0.9]))
+def test_generated_rota_has_no_findings(spec: RotaSpec, exact_share: float) -> None:
+    # With higher shares most of a rota sits exactly at its limits.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("shiftproof.cases.shifts.EXACT_SHARE", exact_share)
+        patch.setattr("shiftproof.cases.shifts.EXACT_REST_SHARE", exact_share)
+        rota = generate_rota(spec)
+    assert check_rota(rota).findings == ()
 
 
 @pytest.mark.parametrize("timezone", ["America/New_York", "Australia/Lord_Howe"])
@@ -137,52 +146,104 @@ def test_rota_in_another_time_zone_has_no_findings(timezone: str) -> None:
 
 # The tests from here on work the promises out for themselves and call no rule, so a
 # misreading in the rules cannot hide a mistake in the generator.
-@given(spec=specs())
-def test_shifts_are_at_least_13_hours_apart(spec: RotaSpec) -> None:
-    for shifts in shifts_by_employee(generate_rota(spec)).values():
-        for earlier, later in pairwise(shifts):
-            assert later.start - earlier.end >= timedelta(hours=13)
+def young_ids(spec: RotaSpec) -> set[str]:
+    return {f"e{number:02}" for number in range(1, spec.young_workers + 1)}
 
 
-@given(spec=specs())
-def test_every_week_has_two_free_days_in_a_row(spec: RotaSpec) -> None:
-    by_employee = shifts_by_employee(generate_rota(spec))
-    assert len(by_employee) == spec.employees
-    for shifts in by_employee.values():
-        busy = {local_date(shift.start) for shift in shifts}
-        busy |= {local_date(shift.end) for shift in shifts}
-        for week in weeks_of(spec):
-            assert any(not busy & {day, after} for day, after in pairwise(week))
-
-
-@given(spec=specs())
-def test_young_workers_stay_well_below_their_limits(spec: RotaSpec) -> None:
-    by_employee = shifts_by_employee(generate_rota(spec))
-    for number in range(1, spec.young_workers + 1):
-        shifts = by_employee[f"e{number:02}"]
-        assert all(working_time(shift) <= 15 * HALF_HOUR for shift in shifts)
-        for week in weeks_of(spec):
-            in_week = [shift for shift in shifts if local_date(shift.start) in week]
-            total = sum(map(working_time, in_week), timedelta())
-            assert total <= 75 * HALF_HOUR
+def in_week(shifts_of_one: list[Shift], week: list[date]) -> list[Shift]:
+    return [shift for shift in shifts_of_one if local_date(shift.start) in week]
 
 
 @given(spec=specs())
 def test_each_day_has_one_shift_inside_the_day_and_the_period(spec: RotaSpec) -> None:
     rota = generate_rota(spec)
     days = {day for week in weeks_of(spec) for day in week}
-    assert all(local_date(shift.start) in days for shift in rota.shifts)
-    assert all(local_date(s.start) == local_date(s.end) for s in rota.shifts)
+    for shift in rota.shifts:
+        start, end = shift.start.astimezone(LONDON), shift.end.astimezone(LONDON)
+        assert start.date() == end.date()
+        assert start.date() in days
+        assert time(6) <= start.time() < end.time() <= time(22)
     worked = [(shift.employee_id, local_date(shift.start)) for shift in rota.shifts]
     assert len(worked) == len(set(worked))
 
 
 @given(spec=specs())
-def test_break_is_half_an_hour_above_four_and_a_half_hours(spec: RotaSpec) -> None:
+def test_gap_between_two_shifts_is_at_least_the_daily_rest(spec: RotaSpec) -> None:
+    for employee_id, own in shifts_by_employee(generate_rota(spec)).items():
+        required = 12 * HOUR if employee_id in young_ids(spec) else 11 * HOUR
+        for earlier, later in pairwise(own):
+            assert later.start - earlier.end >= required
+
+
+@given(spec=specs())
+def test_every_week_holds_a_long_rest(spec: RotaSpec) -> None:
+    by_employee = shifts_by_employee(generate_rota(spec))
+    assert len(by_employee) == spec.employees
+    for employee_id, own in by_employee.items():
+        required = 48 * HOUR if employee_id in young_ids(spec) else 36 * HOUR
+        for week in weeks_of(spec):
+            # Counted from midnight to midnight, so no rest is borrowed from the weeks
+            # on either side or from time outside the rota.
+            monday, after = midnight(week[0]), midnight(week[-1] + timedelta(days=1))
+            shifts_then = in_week(own, week)
+            free_from = [monday, *(shift.end for shift in shifts_then)]
+            free_until = [*(shift.start for shift in shifts_then), after]
+            pairs = zip(free_from, free_until, strict=True)
+            assert max(until - start for start, until in pairs) >= required
+
+
+@given(spec=specs())
+def test_working_time_stays_within_its_limits(spec: RotaSpec) -> None:
+    for employee_id, own in shifts_by_employee(generate_rota(spec)).items():
+        is_young = employee_id in young_ids(spec)
+        longest_day, longest_week = (8, 40) if is_young else (9.5, 48)
+        assert all(3 * HOUR <= working_time(s) <= longest_day * HOUR for s in own)
+        for week in weeks_of(spec):
+            in_total = sum(map(working_time, in_week(own, week)), timedelta())
+            assert in_total <= longest_week * HOUR
+            assert len(in_week(own, week)) in ((4, 5) if is_young else (4, 5, 6))
+
+
+@given(spec=specs())
+def test_break_is_long_enough_and_not_longer_than_45_minutes(spec: RotaSpec) -> None:
     for shift in generate_rota(spec).shifts:
-        long = working_time(shift) > 9 * HALF_HOUR
-        assert shift.unpaid_break_minutes == (30 if long else 0)
-        assert working_time(shift) <= 18 * HALF_HOUR
+        if shift.employee_id in young_ids(spec):
+            allowed = (30, 45) if working_time(shift) > 4.5 * HOUR else (0, 30)
+        else:
+            allowed = (20, 45) if working_time(shift) > 6 * HOUR else (0, 45)
+        assert allowed[0] <= shift.unpaid_break_minutes <= allowed[1]
+
+
+def share(matches: list[bool]) -> float:
+    return sum(matches) / len(matches)
+
+
+def test_one_in_ten_is_exactly_at_each_limit() -> None:
+    gaps, breaks, days = [], [], []
+    young = young_ids(LARGE)
+    for seed in range(20):
+        rota = generate_rota(LARGE.model_copy(update={"seed": seed}))
+        for employee_id, own in shifts_by_employee(rota).items():
+            rest = 12 * HOUR if employee_id in young else 11 * HOUR
+            gaps += [
+                later.start - earlier.end == rest
+                for earlier, later in pairwise(own)
+                if (local_date(later.start) - local_date(earlier.start)).days == 1
+            ]
+        adults = [shift for shift in rota.shifts if shift.employee_id not in young]
+        long = [shift for shift in adults if working_time(shift) > 6 * HOUR]
+        breaks += [shift.unpaid_break_minutes == 20 for shift in long]
+        teenagers = [shift for shift in rota.shifts if shift.employee_id in young]
+        days += [working_time(shift) == 8 * HOUR for shift in teenagers]
+    assert 0.08 < share(gaps) < 0.12
+    assert 0.08 < share(breaks) < 0.12
+    assert 0.08 < share(days) < 0.12
+
+
+def test_shifts_start_and_end_at_every_minute_of_the_hour() -> None:
+    drawn = generate_rota(LARGE.model_copy(update={"employees": 50})).shifts
+    assert {shift.start.minute for shift in drawn} == {*range(60)}
+    assert {shift.end.minute for shift in drawn} == {*range(60)}
 
 
 @given(spec=specs())
@@ -251,19 +312,20 @@ def test_period_is_the_whole_weeks_of_the_spec() -> None:
 @pytest.mark.parametrize(
     ("day", "hour_in_utc"),
     [
-        pytest.param(date(2027, 3, 27), 7, id="before the clocks change"),
-        pytest.param(date(2027, 3, 28), 6, id="after the clocks change"),
+        pytest.param(date(2027, 3, 27), 6, id="before the clocks change"),
+        pytest.param(date(2027, 3, 28), 5, id="after the clocks change"),
     ],
 )
 def test_start_times_follow_the_local_clock(day: date, hour_in_utc: int) -> None:
-    spec = LARGE.model_copy(update={"first_monday": date(2027, 3, 22), "weeks": 1})
+    changed = {"first_monday": date(2027, 3, 22), "weeks": 1, "employees": 50}
+    spec = LARGE.model_copy(update=changed)
     starts = [
         shift.start.astimezone(UTC)
         for shift in generate_rota(spec).shifts
         if local_date(shift.start) == day
     ]
-    # The earliest pattern starts at 07:00 in London.
-    assert min(starts).hour == hour_in_utc
+    # With 50 people somebody starts at 06:00 in London, the earliest there is.
+    assert min(starts).time() == time(hour_in_utc)
 
 
 def test_json_carries_the_offset_of_each_side_of_a_clock_change() -> None:

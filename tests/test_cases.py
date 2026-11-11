@@ -3,6 +3,7 @@ from collections import Counter
 from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
 from functools import cache
+from itertools import pairwise
 from operator import attrgetter
 from pathlib import Path
 from random import Random
@@ -65,8 +66,9 @@ FIRST_MONDAYS = [
     date(2026, 10, 19),  # The clocks go back on the Sunday of this week.
     date(2027, 3, 22),  # They go forward on the Sunday of this one.
 ]
-# In the rota of seed 4 no day of the 17-year-old can be made longer.
-SEEDS, SEED_WITHOUT_TARGET = (0, 1, 2, 3, 5), 4
+# The rotas of these seeds have a target for every mutation. In the rota of seed 703 no
+# day of the 17-year-old can be made longer.
+SEEDS, SEED_WITHOUT_TARGET = (0, 2, 4, 7, 8), 703
 BASES = [
     generate_rota(SPEC.model_copy(update={"seed": seed, "first_monday": monday}))
     for monday in FIRST_MONDAYS
@@ -233,6 +235,14 @@ def test_changed_shifts_stay_in_the_daytime(mutation: Mutation) -> None:
 
 
 @with_every_mutation
+def test_changed_shifts_are_no_longer_than_generated_ones(mutation: Mutation) -> None:
+    for change in every_change(mutation):
+        for shift in change.added:
+            assert 3 * HOUR <= working_time(shift) <= 9.5 * HOUR
+            assert 0 <= shift.unpaid_break_minutes <= 45
+
+
+@with_every_mutation
 def test_changed_shifts_carry_the_offset_of_their_date(mutation: Mutation) -> None:
     for change in every_change(mutation):
         for shift in change.added:
@@ -298,7 +308,9 @@ def test_moved_shift_starts_earlier_and_keeps_its_length(margin: Margin) -> None
 
 @pytest.mark.parametrize("margin", list(Margin))
 def test_shorter_break_was_needed(margin: Margin) -> None:
-    for change in changes_of(Family.BREAKS, margin):
+    changes = changes_of(Family.BREAKS, margin)
+    assert {AGED_17_ID, "e03"} <= {change.employee_id() for change in changes}
+    for change in changes:
         (old,), (new,) = change.removed, change.added
         is_young = change.employee_id() == AGED_17_ID
         assert (new.start, new.end) == (old.start, old.end)
@@ -330,8 +342,12 @@ def test_filled_week_has_seven_working_days_and_no_long_rest() -> None:
         monday = first_added - timedelta(days=first_added.weekday())
         week = {monday + timedelta(days=n) for n in range(7)}
         assert week <= {local_date(shift.start) for shift in own}
-        required = 48 * HOUR if change.employee_id() == AGED_17_ID else 24 * HOUR
+        is_young = change.employee_id() == AGED_17_ID
+        required = 48 * HOUR if is_young else 24 * HOUR
         assert longest_rest_touching(monday, change) < required
+        # The added shifts keep the daily rest on both sides.
+        daily = 12 * HOUR if is_young else 11 * HOUR
+        assert all(b.start - a.end >= daily for a, b in pairwise(own))
 
 
 def test_break_that_is_no_longer_needed_is_not_a_target() -> None:
@@ -435,11 +451,11 @@ def fake(margin: Margin, *targets: Target) -> Mutation:
 
 
 def without_break(employee_id: str, longer_by: timedelta = 0 * HOUR) -> Target:
-    """The first shift of someone in the first base rota, with its break taken out."""
+    """Someone's first shift over 6 hours in the first base rota, without its break."""
     shift = next(
         shift
         for shift in BASES[0].shifts
-        if shift.employee_id == employee_id and shift.unpaid_break_minutes
+        if shift.employee_id == employee_id and shift.end - shift.start > 6 * HOUR
     )
     update = {"unpaid_break_minutes": 0, "end": shift.end + longer_by}
     changed = shift.model_copy(update=update)
