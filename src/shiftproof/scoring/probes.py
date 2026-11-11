@@ -2,9 +2,9 @@
 
 A probe is no baseline, because it uses what only the builder knows. If its verdicts are
 clearly better than those of flag_all, the set gives itself away, and a good score does
-not show that an agent knows the rules. No probe compares a gap, an age or a limit, with
-one exception. Seven working days in a week are the violation itself, so seven_days
-shows how much a set gives away that cannot be hidden.
+not show that an agent knows the rules. No probe compares a gap, an age or a limit. The
+closest is seven_days, because no clean rota has seven working days in a week and an
+added pair of shifts makes one (decision 115).
 """
 
 from collections.abc import Callable, Sequence

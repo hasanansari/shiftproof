@@ -50,7 +50,7 @@ def _working_days(monday: date, terms: WorkTerms, random: Random) -> list[date]:
     week = [monday + timedelta(days=n) for n in range(7)]
     days_off = pick(terms.days_off, random)
     # The rest around a single day off has to lie inside the week. On a Monday or a
-    # Sunday it could reach past the end of the rota, where nothing counts (A20).
+    # Sunday it could reach past the end of the rota, where nothing counts (A21).
     kept_free = 1 if days_off == 1 else 0
     first_off = pick(range(kept_free, len(week) - days_off - kept_free + 1), random)
     return week[:first_off] + week[first_off + days_off :]

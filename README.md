@@ -77,7 +77,7 @@ one_rule*     64% (47-78)      92% (65-99)      18% (9-34)       12% (5-27)
 seven_days*   45% (30-62)      0% (0-24)        45% (30-62)      45% (30-62)
 ```
 
-No probe gets more verdicts right than `flag_all`, which flags every rota. `seven_days` finds three violations, because seven working days in a week are the violation itself.
+No probe gets more verdicts right than `flag_all`, which flags every rota. `seven_days` finds three violations, because no clean rota here has seven working days in a week.
 
 ## Limits
 
