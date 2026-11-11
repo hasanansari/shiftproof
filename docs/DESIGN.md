@@ -58,11 +58,15 @@ A jurisdiction without a configuration file stops the whole check. Ireland has n
 
 `shiftproof generate` writes a rota on which no rule has a finding, and that includes NEEDS_REVIEW. An eval can ask an agent whether such a rota breaks the law and compare the reply with a known answer. Rotas with a known breach are made by changing clean ones, as the next section describes.
 
-A rota follows from its `RotaSpec` alone, which holds a seed, the first Monday, the time zone and the number of weeks, employees and young workers. Each employee gets two or three days off in a row every week and one shift on each of the other days. The shift is drawn from nine patterns that start at 07:00, 10:00 or 14:00 and hold 4 to 9 hours of work, and a pattern is left out if it would start less than 13 hours after the last shift. Every draw is between patterns that are all allowed, so no rota is ever thrown away.
+A rota follows from its `RotaSpec` alone, which holds a seed, the first Monday, the time zone and the number of weeks, employees and young workers. An adult works four to six days a week and a young worker four or five, with the days off in a row and one shift on each of the other days. Every shift is drawn to the minute between 06:00 and 22:00, with 3 to 9h30 of work for an adult and 3 to 8 hours for a young worker.
+
+What the law asks for is built in before anything is drawn. A shift can start only once the rest after the last one is over, so the generator takes the earliest start that is allowed and adds a slack to it. The break is the minimum plus a slack too, and a young worker's day is 8 hours minus a slack. No rota is ever thrown away.
+
+A slack of zero is a normal draw. About one gap in ten is exactly 11 hours, or 12 for a young worker. One in ten of the breaks that are due is exactly long enough, and one in ten of a young worker's days has exactly 8 hours. The first version kept shifts at least 13 hours apart on a grid of half hours, and then every shift near a limit or off the grid had to be a changed one ([decision 106](DECISIONS.md)).
 
 A generated rota is clean because the rules say so. The generator is only as good as the reading of the law behind them, and a mistake in that reading would be in both ([decision 72](DECISIONS.md)). The tests repeat the sums for gaps, days off and hours without calling a rule. That finds a slip in the code. It cannot find a misreading of the law.
 
-Some things are left out on purpose. There are no night shifts, split shifts or fortnightly rest, and only one thing sits exactly at a legal limit, which is the 30 minute break of a young worker. The generator does not know how many people a day needs either, so a day can have nobody on it.
+Some things are left out on purpose. There are no night shifts, split shifts or fortnightly rest, and no adult works more than 48 hours a week, which no rule here checks ([decision 111](DECISIONS.md)). The generator does not know how many people a day needs either, so a day can have nobody on it. Nor do its shifts look planned. One from 08:37 to 12:45 is ordinary.
 
 ## Cases with a known answer
 
@@ -72,14 +76,14 @@ Each case is a clean generated rota with one change, or with none. One fault per
 
 | Family | Change | clear | just_under | just_enough |
 | --- | --- | --- | --- | --- |
-| `daily_rest` | start a shift earlier | gap of 8h | 1 minute short | 11h, or 12h at 17 |
-| `breaks` | shorten an unpaid break | no break | 1 minute short | 20 minutes |
-| `young_hours` | end a 17-year-old's shift later | 8h45 of work | 8h01 | 8h |
+| `daily_rest` | start a shift earlier | 1h to 4h short | 1 minute short | 11h, or 12h at 17 |
+| `breaks` | shorten an unpaid break | 5 minutes short to none | 1 minute short | 20 minutes, or 30 at 17 |
+| `young_hours` | end a 17-year-old's shift later | 8h15 to 9h30 of work | 8h01 | 8h |
 | `weekly_rest` | fill both days off in a week | seven days in a row | | |
 
-The margins ask different things of an agent. A clear breach shows whether it knows the rule at all, and one minute short shows whether it did the sums. A rota that is exactly on the limit is lawful and has a clean answer, which catches an agent that flags anything close to a line. For every clean rota that was not touched there are three of these and seven with a violation, so an agent that flags everything gets 21 of 33 cases right. A score has to be read against that.
+The margins ask different things of an agent. A clear breach shows whether it knows the rule at all, and one minute short shows whether it did the sums. A rota that is exactly on the limit is lawful and has a clean answer, which catches an agent that flags anything close to a line. How far a clear case goes past the limit is drawn, because a fixed number would give it away ([decision 110](DECISIONS.md)). For every clean rota that was not touched there are three of these and seven with a violation, so an agent that flags everything gets 21 of 33 cases right. A score has to be read against that.
 
-A mutation works out its answer without calling a rule, and the checker is then run on the changed rota. If the checker reports the expected finding and one from another rule, the target is skipped and another is tried. A 17-year-old's 4 hour shift has no break, for example, so stretching it to 8h45 breaks two rules. If the rule that the change was aimed at gives a different answer, building stops with an error that shows both. Either the mutation or the rule is wrong then, and I want to see it ([decision 89](DECISIONS.md)).
+A mutation works out its answer without calling a rule, and the checker is then run on the changed rota. If the checker reports the expected finding and one from another rule, the target is skipped and another is tried. A 17-year-old's 4 hour shift may have no break, for example, and stretching it to 9 hours then breaks two rules. If the rule that the change was aimed at gives a different answer, building stops with an error that shows both. Either the mutation or the rule is wrong then, and I want to see it ([decision 89](DECISIONS.md)).
 
 The date in an answer follows the rule's own convention. A short gap before a Saturday shift is dated to Friday, because daily rest is judged over the 24 hours from the start of the shift before the gap. Weekly rest is dated to the Monday of the week.
 
@@ -110,7 +114,27 @@ A set of 33 cases gives wide intervals. `flag_all` is right on 64 percent of the
 
 `shiftproof baselines` runs three methods that know no rules through the same scorer. `null` claims nothing, `flag_all` claims everything, and `random` guesses in five runs. An agent has to beat them before its score means anything.
 
-The other two rows are probes, and they show that the set gives itself away. `off_template` flags shifts that the generator would never make and gets 24 of 33 verdicts right on seed 1 with three copies, against 21 for `flag_all`. `odd_details` looks for things such as times off the half hour and a start at 06:00. It compares no gap, age or limit, and it gets all 33 right, and 98 percent over 150 seeds. A high verdict score on this set is therefore no sign that an agent knows the rules. The located and exact rates hold up better. Neither probe can say which rule was broken, so neither gets above the 36 percent of `null`, which is the share of clean cases. The clean rotas would have to look less regular to close this, and that is not done yet ([decision 103](DECISIONS.md)).
+The other rows are probes. A probe looks at the surface of a rota, such as times, lengths, breaks and the number of shifts, and compares no gap, age or limit. If one of them gets clearly more verdicts right than `flag_all`, the set gives itself away and a good score says little about an agent. The first set did. These are mean verdict rates over 50 seeds with three copies each:
+
+| Method | Before | After |
+| --- | --- | --- |
+| `null` | 36.4% | 36.4% |
+| `flag_all` | 63.6% | 63.6% |
+| `random` | 49.1% | 49.1% |
+| `off_template` | 73.0% | dropped |
+| `odd_details` | 97.8% | 63.6% |
+| `long_shifts` | | 51.9% |
+| `odd_breaks` | | 51.9% |
+| `late_ends` | | 42.1% |
+| `many_shifts` | | 51.3% |
+| `one_rule` | | 61.6% |
+| `seven_days` | | 45.5% |
+
+`odd_details` looks for times off the half hour, unusual breaks, a start at 06:00 and a longer shift without a break. All of these are now common in clean rotas, so it flags every case and does as well as `flag_all`. A test fails if any probe gets more than 5 points ahead again ([decision 114](DECISIONS.md)).
+
+One tell is left. No clean rota has seven working days in a week, so `seven_days` finds every weekly rest case. Such a week can be lawful if the next Monday is free, and the generator does not make one ([decision 115](DECISIONS.md)).
+
+Tells are removed only as far as the probes can find them. A program that is trained on enough answers can also learn a rule from the surface, for example that a long shift with a short break is always a violation ([decision 116](DECISIONS.md)).
 
 ## The optional model layer
 
