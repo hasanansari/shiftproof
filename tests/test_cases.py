@@ -348,12 +348,30 @@ def test_filled_week_has_seven_working_days_and_no_long_rest() -> None:
         # The added shifts keep the daily rest on both sides.
         daily = 12 * HOUR if is_young else 11 * HOUR
         assert all(b.start - a.end >= daily for a, b in pairwise(own))
+        if is_young:
+            assert all(working_time(shift) <= 8 * HOUR for shift in change.added)
 
 
 def test_break_that_is_no_longer_needed_is_not_a_target() -> None:
     shift = worked(("2026-11-02T09:00", "2026-11-02T14:00"), unpaid=30)
     rota = Rota(id="r1", employees=(worker(),), shifts=shift)
     assert list(breaks_made_shorter(rota, Margin.CLEAR, Random(0))) == []
+
+
+@pytest.mark.parametrize(
+    ("ends_at", "targets"),
+    [
+        pytest.param("18:50", 1, id="9h30 of work, the longest that is generated"),
+        pytest.param("18:51", 0, id="a minute more"),
+    ],
+)
+def test_break_is_not_made_shorter_when_too_much_work_would_be_left(
+    ends_at: str, targets: int
+) -> None:
+    shifts = worked(("2026-11-02T09:00", f"2026-11-02T{ends_at}"), unpaid=45)
+    rota = Rota(id="r1", employees=(worker(),), shifts=shifts)
+    found = list(breaks_made_shorter(rota, Margin.JUST_ENOUGH, Random(0)))
+    assert len(found) == targets
 
 
 @pytest.mark.parametrize(
