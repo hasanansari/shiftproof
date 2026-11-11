@@ -34,6 +34,7 @@ YOUNG = Limits(
     break_minutes=30,
 )
 YOUNG_LONGEST_DAY = timedelta(hours=8)
+YOUNG_LONGEST_WEEK = timedelta(hours=40)
 
 
 def limits_for(employee: Employee, on_date: date) -> Limits | None:

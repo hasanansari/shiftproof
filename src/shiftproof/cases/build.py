@@ -76,7 +76,7 @@ def _from_a_random_start(targets: Sequence[Target], random: Random) -> list[Targ
 
 
 def mutate(rota: Rota, mutation: Mutation, random: Random) -> Mutated:
-    targets = mutation.targets(rota)
+    targets = mutation.targets(rota, random)
     for target in _from_a_random_start(targets, random):
         mutated = mutation.apply(rota, target)
         found = _found_in(mutated.rota)

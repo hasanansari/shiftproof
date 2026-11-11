@@ -25,6 +25,7 @@ from shiftproof.cases.limits import (
     YOUNG,
     YOUNG_AGE,
     YOUNG_LONGEST_DAY,
+    YOUNG_LONGEST_WEEK,
     Limits,
     limits_for,
 )
@@ -34,6 +35,7 @@ from shiftproof.cases.targets import (
     Margin,
     Target,
     breaks_made_shorter,
+    days_made_longer,
     days_off_filled,
 )
 from shiftproof.checker import check_rota
@@ -108,6 +110,7 @@ def test_limits_agree_with_the_configuration() -> None:
 
     hours = config.young_worker_hours.parameters
     assert timedelta(hours=hours.max_hours_per_day) == YOUNG_LONGEST_DAY
+    assert timedelta(hours=hours.max_hours_per_week) == YOUNG_LONGEST_WEEK
 
     assert config.young_worker_under_age.parameters.age == ADULT_AGE
     # A finding at exactly the minimum age needs review and has no known answer.
@@ -155,8 +158,8 @@ def every_change(mutation: Mutation) -> list[Change]:
             removed=list({*base.shifts} - {*mutated.shifts}),
             added=list({*mutated.shifts} - {*base.shifts}),
         )
-        for base in BASES
-        for target in mutation.targets(base)
+        for number, base in enumerate(BASES)
+        for target in mutation.targets(base, Random(number))
         for mutated in [mutation.apply(base, target).rota]
     ]
     assert changes
@@ -248,68 +251,75 @@ def test_shifts_keep_the_order_of_a_generated_rota(mutation: Mutation) -> None:
     assert all(in_order(change.mutated) for change in every_change(mutation))
 
 
+def minutes_past_the_limit(change: Change) -> int:
+    """How far the changed shift goes past the limit that the mutation is aimed at."""
+    (old,), (new,) = change.removed, change.added
+    is_young = change.employee_id() == AGED_17_ID
+    if new.unpaid_break_minutes != old.unpaid_break_minutes:
+        return (30 if is_young else 20) - new.unpaid_break_minutes
+    if new.start != old.start:
+        return ((12 if is_young else 11) * HOUR - gap_before(new, change)) // MINUTE
+    return (working_time(new) - 8 * HOUR) // MINUTE
+
+
 @pytest.mark.parametrize(
-    ("margin", "adult", "aged_17"),
+    ("family", "clear"),
     [
-        pytest.param(Margin.CLEAR, 8 * HOUR, 8 * HOUR, id="clear"),
-        pytest.param(
-            Margin.JUST_UNDER, 11 * HOUR - MINUTE, 12 * HOUR - MINUTE, id="just under"
-        ),
-        pytest.param(Margin.JUST_ENOUGH, 11 * HOUR, 12 * HOUR, id="just enough"),
+        pytest.param(Family.DAILY_REST, range(60, 241), id="gap"),
+        pytest.param(Family.BREAKS, range(5, 31), id="break"),
+        pytest.param(Family.YOUNG_HOURS, range(15, 91), id="long day"),
     ],
 )
-def test_gap_before_the_moved_shift(
-    margin: Margin, adult: timedelta, aged_17: timedelta
-) -> None:
+def test_distance_from_the_limit(family: Family, clear: range) -> None:
+    missed_by = {
+        margin: {
+            minutes_past_the_limit(change) for change in changes_of(family, margin)
+        }
+        for margin in Margin
+    }
+    assert missed_by[Margin.JUST_ENOUGH] == {0}
+    assert missed_by[Margin.JUST_UNDER] == {1}
+    # A single value would be enough to recognise the clear cases by.
+    assert len(missed_by[Margin.CLEAR]) > 5
+    assert missed_by[Margin.CLEAR] <= {*clear}
+
+
+@pytest.mark.parametrize("margin", list(Margin))
+def test_moved_shift_starts_earlier_and_keeps_its_length(margin: Margin) -> None:
     changes = changes_of(Family.DAILY_REST, margin)
     assert {AGED_17_ID, "e03"} <= {change.employee_id() for change in changes}
     for change in changes:
         (old,), (new,) = change.removed, change.added
-        is_young = change.employee_id() == AGED_17_ID
-        assert gap_before(new, change) == (aged_17 if is_young else adult)
         assert local_date(new.start) == local_date(old.start)
         assert new.start < old.start
         assert new.end - new.start == old.end - old.start
         assert new.unpaid_break_minutes == old.unpaid_break_minutes
 
 
-@pytest.mark.parametrize(
-    ("margin", "minutes"),
-    [
-        pytest.param(Margin.CLEAR, {"adult": 0, "17": 0}, id="clear"),
-        pytest.param(Margin.JUST_UNDER, {"adult": 19, "17": 29}, id="just under"),
-        # At 17 the generated break is exactly long enough, so there is no change to it.
-        pytest.param(Margin.JUST_ENOUGH, {"adult": 20}, id="just enough"),
-    ],
-)
-def test_minutes_of_the_shorter_break(margin: Margin, minutes: dict[str, int]) -> None:
-    longest_without_break = {"adult": 6 * HOUR, "17": 4.5 * HOUR}
-    ages = set()
+@pytest.mark.parametrize("margin", list(Margin))
+def test_shorter_break_was_needed(margin: Margin) -> None:
     for change in changes_of(Family.BREAKS, margin):
         (old,), (new,) = change.removed, change.added
-        age = "17" if change.employee_id() == AGED_17_ID else "adult"
-        ages.add(age)
-        assert new.unpaid_break_minutes == minutes[age] < old.unpaid_break_minutes
+        is_young = change.employee_id() == AGED_17_ID
         assert (new.start, new.end) == (old.start, old.end)
-        assert working_time(new) > longest_without_break[age]
-    assert ages == set(minutes)
+        assert 0 <= new.unpaid_break_minutes < old.unpaid_break_minutes
+        assert working_time(new) > (4.5 if is_young else 6) * HOUR
 
 
-@pytest.mark.parametrize(
-    ("margin", "work"),
-    [
-        pytest.param(Margin.CLEAR, 8.75 * HOUR, id="clear"),
-        pytest.param(Margin.JUST_UNDER, 8 * HOUR + MINUTE, id="just under"),
-        pytest.param(Margin.JUST_ENOUGH, 8 * HOUR, id="just enough"),
-    ],
-)
-def test_working_time_of_the_longer_day(margin: Margin, work: timedelta) -> None:
+@pytest.mark.parametrize("margin", list(Margin))
+def test_longer_day_leaves_the_week_within_40_hours(margin: Margin) -> None:
     for change in changes_of(Family.YOUNG_HOURS, margin):
         (old,), (new,) = change.removed, change.added
         assert change.employee_id() == AGED_17_ID
-        assert working_time(new) == work > working_time(old)
         assert new.start == old.start
+        assert new.end > old.end
         assert new.unpaid_break_minutes == old.unpaid_break_minutes
+        in_week = [
+            shift
+            for shift in change.own_shifts()
+            if shift.start.isocalendar()[:2] == new.start.isocalendar()[:2]
+        ]
+        assert sum(map(working_time, in_week), timedelta()) <= 40 * HOUR
 
 
 def test_filled_week_has_seven_working_days_and_no_long_rest() -> None:
@@ -327,7 +337,29 @@ def test_filled_week_has_seven_working_days_and_no_long_rest() -> None:
 def test_break_that_is_no_longer_needed_is_not_a_target() -> None:
     shift = worked(("2026-11-02T09:00", "2026-11-02T14:00"), unpaid=30)
     rota = Rota(id="r1", employees=(worker(),), shifts=shift)
-    assert list(breaks_made_shorter(rota, Margin.CLEAR)) == []
+    assert list(breaks_made_shorter(rota, Margin.CLEAR, Random(0))) == []
+
+
+@pytest.mark.parametrize(
+    ("friday_ends_at", "targets"),
+    [
+        pytest.param("17:30", 1, id="40 hours"),
+        pytest.param("17:31", 0, id="a minute more"),
+    ],
+)
+def test_day_is_not_made_longer_when_the_week_would_pass_its_limit(
+    friday_ends_at: str, targets: int
+) -> None:
+    # Monday can grow from 4 to 8 hours. The other days are at 8 hours or over.
+    ends = ["17:30", "17:30", "17:30", friday_ends_at]
+    long_days = [
+        (f"2026-11-0{day}T09:00", f"2026-11-0{day}T{end}")
+        for day, end in enumerate(ends, start=3)
+    ]
+    shifts = worked(("2026-11-02T09:00", "2026-11-02T13:30"), *long_days, unpaid=30)
+    rota = Rota(id="r1", employees=(worker(AGED_17),), shifts=shifts)
+    found = list(days_made_longer(rota, Margin.JUST_ENOUGH, Random(0)))
+    assert len(found) == targets
 
 
 @pytest.mark.parametrize(
@@ -349,13 +381,13 @@ def test_filled_week_must_leave_less_than_a_weekly_rest(
     )
     week = Period(start=date(2026, 11, 2), end=date(2026, 11, 8))
     rota = Rota(id="r1", period=week, employees=(worker(),), shifts=shifts)
-    assert len(list(days_off_filled(rota, Margin.CLEAR))) == targets
+    assert len(list(days_off_filled(rota, Margin.CLEAR, Random(0)))) == targets
 
 
 def test_week_cannot_be_filled_without_a_declared_period() -> None:
     rota = BASES[0].model_copy(update={"period": None})
     with pytest.raises(ValueError, match="declares no period"):
-        list(days_off_filled(rota, Margin.CLEAR))
+        list(days_off_filled(rota, Margin.CLEAR, Random(0)))
 
 
 Answer = list[tuple[str, str, str, date]]
@@ -396,7 +428,7 @@ class Fixed(Random):
 
 
 def fake(margin: Margin, *targets: Target) -> Mutation:
-    def find(_: Rota, __: Margin) -> Iterator[Target]:
+    def find(_: Rota, __: Margin, ___: Random) -> Iterator[Target]:
         return iter(targets)
 
     return Mutation(Family.BREAKS, margin, find, needs="nothing")
@@ -477,7 +509,7 @@ def test_search_goes_on_from_the_top_after_the_last_target() -> None:
 def test_error_when_every_target_breaks_another_rule() -> None:
     rota = generate_rota(SPEC.model_copy(update={"seed": SEED_WITHOUT_TARGET}))
     mutation = mutation_of(Family.YOUNG_HOURS, Margin.CLEAR)
-    count = len(mutation.targets(rota))
+    count = len(mutation.targets(rota, Random(0)))
     assert count > 0
     with pytest.raises(NoTargetError, match=f"none of {count} targets"):
         mutate(rota, mutation, Random(0))
@@ -568,8 +600,9 @@ def test_disagreement_is_not_answered_with_another_base_rota(
 ) -> None:
     margins = iter([Margin.CLEAR])
 
-    def wrong_once(rota: Rota, _: Margin) -> Iterator[Target]:
-        return breaks_made_shorter(rota, next(margins, Margin.JUST_ENOUGH))
+    def wrong_once(rota: Rota, _: Margin, random: Random) -> Iterator[Target]:
+        margin = next(margins, Margin.JUST_ENOUGH)
+        return breaks_made_shorter(rota, margin, random)
 
     wrong = Mutation(Family.BREAKS, Margin.JUST_ENOUGH, wrong_once, needs="nothing")
     monkeypatch.setattr("shiftproof.cases.build.MUTATIONS", (wrong,))

@@ -8,10 +8,18 @@ from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 from itertools import pairwise
 from operator import attrgetter
+from random import Random
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
-from shiftproof.cases.limits import YOUNG, YOUNG_LONGEST_DAY, Limits, limits_for
+from shiftproof.cases.draws import pick
+from shiftproof.cases.limits import (
+    YOUNG,
+    YOUNG_LONGEST_DAY,
+    YOUNG_LONGEST_WEEK,
+    Limits,
+    limits_for,
+)
 from shiftproof.cases.patterns import MIDDLE, ShiftPattern
 from shiftproof.intervals import (
     Interval,
@@ -28,8 +36,11 @@ from shiftproof.selection import shifts_by_start, shifts_by_week
 from shiftproof.weeks import window_of_period, window_of_weeks
 
 MINUTE = timedelta(minutes=1)
-CLEARLY_SHORT_GAP = timedelta(hours=8)
-CLEARLY_LONG_DAY = timedelta(hours=8, minutes=45)
+# By how many minutes a clear case misses the limit. One fixed number would be enough to
+# recognise these cases by.
+GAP_CLEARLY_SHORT_BY = range(60, 241)
+DAY_CLEARLY_OVER_BY = range(15, 91)
+LEAST_CLEAR_BREAK_MISS = 5
 
 # Night work by young workers has limits that no rule checks (decision 87).
 DAYTIME_STARTS, DAYTIME_ENDS = time(6), time(22)
@@ -52,7 +63,7 @@ class Target(NamedTuple):
     finding_date: date
 
 
-TargetFinder = Callable[[Rota, Margin], Iterator[Target]]
+TargetFinder = Callable[[Rota, Margin, Random], Iterator[Target]]
 
 
 class _Worker(NamedTuple):
@@ -90,31 +101,35 @@ def _in_the_daytime(rota: Rota, day: date, shift: Shift) -> bool:
     return contains(daytime, working_interval(shift))
 
 
-def shifts_moved_earlier(rota: Rota, margin: Margin) -> Iterator[Target]:
+def _minutes_past_the_limit(margin: Margin, clear: range, random: Random) -> int:
+    allowed = {
+        Margin.CLEAR: clear,
+        Margin.JUST_UNDER: range(1, 2),
+        Margin.JUST_ENOUGH: range(1),
+    }[margin]
+    return pick(allowed, random)
+
+
+def shifts_moved_earlier(
+    rota: Rota, margin: Margin, random: Random
+) -> Iterator[Target]:
     for worker in _workers_with_limits(rota):
-        required = worker.limits.daily_rest
-        gap = {
-            Margin.CLEAR: CLEARLY_SHORT_GAP,
-            Margin.JUST_UNDER: required - MINUTE,
-            Margin.JUST_ENOUGH: required,
-        }[margin]
         for previous, shift in pairwise(worker.shifts):
-            length = shift.end - shift.start
-            moved = _retimed(rota, shift, previous.end + gap, length)
-            if _in_the_daytime(rota, rota.business_date(shift), moved):
+            short_by = _minutes_past_the_limit(margin, GAP_CLEARLY_SHORT_BY, random)
+            start = previous.end + worker.limits.daily_rest - short_by * MINUTE
+            moved = _retimed(rota, shift, start, shift.end - shift.start)
+            in_daytime = _in_the_daytime(rota, rota.business_date(shift), moved)
+            if in_daytime and moved.start < shift.start:
                 # Daily rest is judged from the start of the shift before the gap.
                 yield Target((shift,), (moved,), rota.business_date(previous))
 
 
-def breaks_made_shorter(rota: Rota, margin: Margin) -> Iterator[Target]:
+def breaks_made_shorter(rota: Rota, margin: Margin, random: Random) -> Iterator[Target]:
     for worker in _workers_with_limits(rota):
         required = worker.limits.break_minutes
-        minutes = {
-            Margin.CLEAR: 0,
-            Margin.JUST_UNDER: required - 1,
-            Margin.JUST_ENOUGH: required,
-        }[margin]
+        clear = range(LEAST_CLEAR_BREAK_MISS, required + 1)
         for shift in worker.shifts:
+            minutes = required - _minutes_past_the_limit(margin, clear, random)
             changed = shift.model_copy(update={"unpaid_break_minutes": minutes})
             work = working_time(changed)
             still_needed = work > worker.limits.longest_work_without_break
@@ -122,23 +137,31 @@ def breaks_made_shorter(rota: Rota, margin: Margin) -> Iterator[Target]:
                 yield Target((shift,), (changed,), rota.business_date(shift))
 
 
-def _shifts_of_young_workers(rota: Rota) -> Iterator[Shift]:
+def _weeks_of_young_workers(rota: Rota) -> Iterator[Sequence[Shift]]:
     for worker in _workers_with_limits(rota):
         if worker.limits is YOUNG:
-            yield from worker.shifts
+            yield from shifts_by_week(rota, worker.employee).values()
 
 
-def days_made_longer(rota: Rota, margin: Margin) -> Iterator[Target]:
-    work = {
-        Margin.CLEAR: CLEARLY_LONG_DAY,
-        Margin.JUST_UNDER: YOUNG_LONGEST_DAY + MINUTE,
-        Margin.JUST_ENOUGH: YOUNG_LONGEST_DAY,
-    }[margin]
-    for shift in _shifts_of_young_workers(rota):
-        day = rota.business_date(shift)
-        longer = _retimed(rota, shift, shift.start, work + unpaid_break(shift))
-        if _in_the_daytime(rota, day, longer):
-            yield Target((shift,), (longer,), day)
+def _work_on_other_days(shift: Shift, in_week: Sequence[Shift]) -> timedelta:
+    others = (other for other in in_week if other != shift)
+    return sum(map(working_time, others), timedelta())
+
+
+def days_made_longer(rota: Rota, margin: Margin, random: Random) -> Iterator[Target]:
+    for in_week in _weeks_of_young_workers(rota):
+        for shift in in_week:
+            over_by = _minutes_past_the_limit(margin, DAY_CLEARLY_OVER_BY, random)
+            work = YOUNG_LONGEST_DAY + over_by * MINUTE
+            longer = _retimed(rota, shift, shift.start, work + unpaid_break(shift))
+            day = rota.business_date(shift)
+            # A week over its limit would be a second finding of the same rule.
+            week_allows_it = (
+                _work_on_other_days(shift, in_week) + work <= YOUNG_LONGEST_WEEK
+            )
+            is_allowed = week_allows_it and _in_the_daytime(rota, day, longer)
+            if is_allowed and longer.end > shift.end:
+                yield Target((shift,), (longer,), day)
 
 
 def _shifts_on_days_off(
@@ -163,7 +186,7 @@ def _longest_rest(rota: Rota, monday: date, shifts: Iterable[Shift]) -> timedelt
     return max(clip(rest, period).length() for rest in free if overlap(rest, week))
 
 
-def days_off_filled(rota: Rota, _: Margin) -> Iterator[Target]:
+def days_off_filled(rota: Rota, _: Margin, __: Random) -> Iterator[Target]:
     for worker in _workers_with_limits(rota):
         for monday, in_week in shifts_by_week(rota, worker.employee).items():
             added = _shifts_on_days_off(rota, monday, in_week)

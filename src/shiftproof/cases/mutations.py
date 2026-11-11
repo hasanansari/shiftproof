@@ -6,6 +6,7 @@ No rule is called here. build.py compares every answer with the checker.
 from datetime import date
 from enum import StrEnum
 from operator import attrgetter
+from random import Random
 from typing import NamedTuple
 
 from shiftproof.cases.targets import (
@@ -47,8 +48,8 @@ class Mutation(NamedTuple):
     find_targets: TargetFinder
     needs: str
 
-    def targets(self, rota: Rota) -> list[Target]:
-        return list(self.find_targets(rota, self.margin))
+    def targets(self, rota: Rota, random: Random) -> list[Target]:
+        return list(self.find_targets(rota, self.margin, random))
 
     def apply(self, rota: Rota, target: Target) -> Mutated:
         return Mutated(_with_replacements(rota, target), self._answer(target))
@@ -101,7 +102,8 @@ MUTATIONS = (
     *_in_every_margin(
         Family.YOUNG_HOURS,
         days_made_longer,
-        "a shift of a 17-year-old that still ends by 22:00 when it gets longer",
+        "a shift of a 17-year-old that still ends by 22:00 when it gets longer, "
+        "in a week that stays within 40 hours",
     ),
     Mutation(
         Family.WEEKLY_REST,
