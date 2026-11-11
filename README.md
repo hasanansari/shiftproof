@@ -57,7 +57,7 @@ uv run shiftproof cases --seed 1 --copies 3 --out suite
 
 ## Scoring answers
 
-An agent's task is to say what is wrong with each rota. `shiftproof score` compares its answers with `key.json`, and a case passes when the rule, employee and date of every finding match. `baselines` puts five methods without a model through the same scorer. The two with a star are probes, which look for traces of how the cases were built. The brackets hold 95 percent intervals.
+An agent's task is to say what is wrong with each rota. `shiftproof score` compares its answers with `key.json`, and a case passes when the rule, employee and date of every finding match. `baselines` puts four methods without a model through the same scorer. The one with a star is a probe, which looks for traces of how the cases were built. The brackets hold 95 percent intervals.
 
 ```sh
 uv run shiftproof baselines suite
@@ -68,7 +68,6 @@ method        verdict          false positives  located          exact
 null          36% (22-53)      0% (0-24)        36% (22-53)      36% (22-53)
 flag_all      64% (47-78)      100% (76-100)    0% (0-10)        0% (0-10)
 random        49% (33-65)      50% (25-75)      20% (10-36)      18% (9-34)
-off_template* 73% (56-85)      75% (47-91)      9% (3-24)        9% (3-24)
 odd_details*  100% (90-100)    0% (0-24)        36% (22-53)      36% (22-53)
 ```
 

@@ -10,7 +10,6 @@ from collections.abc import Callable, Sequence
 from datetime import date, time, timedelta
 from zoneinfo import ZoneInfo
 
-from shiftproof.cases.patterns import ADULT_PATTERNS
 from shiftproof.model import Rota, Shift
 from shiftproof.rest_readings import DAYS_PER_WEEK
 from shiftproof.scoring.answers import Claim
@@ -27,15 +26,6 @@ def _seven_day_weeks(rota: Rota) -> list[tuple[str, date]]:
         for monday, shifts in shifts_by_week(rota, employee).items()
         if len(set(map(rota.business_date, shifts))) == DAYS_PER_WEEK
     ]
-
-
-def _is_off_template(rota: Rota, shift: Shift) -> bool:
-    day, zone = rota.business_date(shift), ZoneInfo(rota.timezone)
-    # The patterns of young workers are among those of adults.
-    return all(
-        pattern.worked_by(shift.employee_id, day, zone) != shift
-        for pattern in ADULT_PATTERNS
-    )
 
 
 def _has_an_odd_detail(rota: Rota, shift: Shift) -> bool:
@@ -63,7 +53,4 @@ def _flagging(is_odd: Callable[[Rota, Shift], bool]) -> Baseline:
 
 
 def probes() -> tuple[Method, ...]:
-    return (
-        Method("off_template", _flagging(_is_off_template), is_probe=True),
-        Method("odd_details", _flagging(_has_an_odd_detail), is_probe=True),
-    )
+    return (Method("odd_details", _flagging(_has_an_odd_detail), is_probe=True),)

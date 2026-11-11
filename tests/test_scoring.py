@@ -1,7 +1,7 @@
 import inspect
 import json
 import shutil
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from datetime import date
 from itertools import combinations
 from pathlib import Path
@@ -17,7 +17,7 @@ from shiftproof.cases.mutations import Expectation
 from shiftproof.cli import app
 from shiftproof.model import Rota, Shift
 from shiftproof.rules.registry import registered_rule_ids
-from shiftproof.scoring.answers import Claim, Claims, NoAnswer, Run, read_predictions
+from shiftproof.scoring.answers import Claim, Claims, NoAnswer, read_predictions
 from shiftproof.scoring.baselines import Method, baselines
 from shiftproof.scoring.key import read_key
 from shiftproof.scoring.probes import probes
@@ -408,7 +408,6 @@ MEASURED = {
     "null": Measured(0, 0, 21, 12, located=12, exact=12),
     "flag_all": Measured(21, 12, 0, 0, located=0, exact=0),
     "random": Measured(51, 30, 54, 30, located=33, exact=30),
-    "off_template": Measured(21, 9, 0, 3, located=3, exact=3),
     "odd_details": Measured(21, 0, 0, 12, located=12, exact=12),
 }
 METHODS = {method.name: method for method in (*baselines(), *probes())}
@@ -424,7 +423,7 @@ def test_measured_numbers(name: str) -> None:
 def test_every_method_has_measured_numbers_and_only_probes_are_marked() -> None:
     assert list(METHODS) == list(MEASURED)
     marked = [name for name, method in METHODS.items() if method.is_probe]
-    assert marked == ["off_template", "odd_details"]
+    assert marked == ["odd_details"]
 
 
 def test_null_is_right_on_the_clean_cases_and_flag_all_on_the_others() -> None:
@@ -459,20 +458,9 @@ def test_method_is_given_a_rota_and_nothing_else(method: Method) -> None:
     assert all(isinstance(claim, Claim) for claim in method.answer(ROTAS[0]))
 
 
-def wrong_verdicts(runs: Sequence[Run]) -> list[CaseScore]:
-    failed = score_runs(CASES, runs).failed_cases
-    return [each for each in failed if not each.verdict]
-
-
-def test_off_template_is_held_back_only_by_the_controls() -> None:
-    runs = METHODS["off_template"].answer_all(ROTAS)
-    wrong = {str(each.key.margin) for each in wrong_verdicts(runs)}
-    assert wrong == {"just_enough"}
-
-
-def claimed_dates(name: str, *shifts: Shift) -> set[date]:
+def claimed_dates(*shifts: Shift) -> set[date]:
     rota = Rota(id="r1", employees=(worker(),), shifts=shifts)
-    claims = METHODS[name].answer(rota)
+    claims = METHODS["odd_details"].answer(rota)
     rules_by_date: dict[date, set[str]] = {}
     for claim in claims:
         rules_by_date.setdefault(claim.business_date, set()).add(claim.rule_id)
@@ -481,39 +469,35 @@ def claimed_dates(name: str, *shifts: Shift) -> set[date]:
 
 
 @pytest.mark.parametrize(
-    ("start", "end", "unpaid", "off_template", "odd_details"),
+    ("start", "end", "unpaid", "is_odd"),
     [
-        pytest.param("07:00", "15:00", 30, False, False, id="a generated shift"),
-        pytest.param("14:00", "18:00", 0, False, False, id="a short generated shift"),
-        pytest.param("09:00", "17:00", 30, True, False, id="another round hour"),
-        pytest.param("14:00", "22:00", 20, True, False, id="20 minute break"),
-        pytest.param("14:00", "22:00", 19, True, True, id="19 minute break"),
-        pytest.param("14:00", "22:00", 0, True, True, id="no break"),
-        pytest.param("08:59", "15:30", 30, True, True, id="start at an odd minute"),
-        pytest.param("10:00", "18:31", 30, True, True, id="end at an odd minute"),
-        pytest.param("06:00", "14:00", 30, True, True, id="start at 06:00"),
+        pytest.param("07:00", "15:00", 30, False, id="round hours"),
+        pytest.param("14:00", "18:00", 0, False, id="short without a break"),
+        pytest.param("14:00", "22:00", 20, False, id="20 minute break"),
+        pytest.param("14:00", "22:00", 19, True, id="19 minute break"),
+        pytest.param("14:00", "22:00", 0, True, id="no break"),
+        pytest.param("08:59", "15:30", 30, True, id="start at an odd minute"),
+        pytest.param("10:00", "18:31", 30, True, id="end at an odd minute"),
+        pytest.param("06:00", "14:00", 30, True, id="start at 06:00"),
     ],
 )
-def test_shift_that_a_probe_flags(
-    start: str, end: str, unpaid: int, off_template: bool, odd_details: bool
+def test_shift_that_odd_details_flags(
+    start: str, end: str, unpaid: int, is_odd: bool
 ) -> None:
     shifts = worked((f"2026-11-04T{start}", f"2026-11-04T{end}"), unpaid=unpaid)
-    day = {date(2026, 11, 4)}
-    assert claimed_dates("off_template", *shifts) == (day if off_template else set())
-    assert claimed_dates("odd_details", *shifts) == (day if odd_details else set())
+    assert claimed_dates(*shifts) == ({date(2026, 11, 4)} if is_odd else set())
 
 
 def test_length_of_a_shift_is_real_time_across_a_clock_change() -> None:
     # Five hours by the clock and four in fact, so no break is missing.
     night = worked(("2026-03-28T22:00", "2026-03-29T03:00"))
-    assert claimed_dates("odd_details", *night) == set()
+    assert claimed_dates(*night) == set()
 
 
-@pytest.mark.parametrize("name", ["off_template", "odd_details"])
-def test_seven_days_in_a_week_are_flagged_on_the_monday(name: str) -> None:
+def test_seven_days_in_a_week_are_flagged_on_the_monday() -> None:
     spans = [(f"2026-11-0{n}T14:00", f"2026-11-0{n}T18:00") for n in range(2, 9)]
-    assert claimed_dates(name, *worked(*spans)) == {date(2026, 11, 2)}
-    assert claimed_dates(name, *worked(*spans[1:])) == set()
+    assert claimed_dates(*worked(*spans)) == {date(2026, 11, 2)}
+    assert claimed_dates(*worked(*spans[1:])) == set()
 
 
 def run_command(*arguments: object) -> Result:
