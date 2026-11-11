@@ -126,11 +126,11 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 ## Generated rotas
 
-**72.** A generated rota is built from shift patterns that leave a margin over every limit but one. The break is exactly the 30 minutes that a young worker must have. Drawing rotas at random until one passes would be simpler, but then the checker would define what a clean rota is and could not be tested by one. The weakness is that I wrote the generator and the rules from the same reading of the law, so a misreading would be in both and the rota would still pass. The tests also check gaps, days off, hours and ages without calling a rule, which reduces that risk and does not remove it.
+**72.** A generated rota is built from shift patterns that leave a margin over every limit but one. The break is exactly the 30 minutes that a young worker must have. Drawing rotas at random until one passes would be simpler, but then the checker would define what a clean rota is and could not be tested by one. The weakness is that I wrote the generator and the rules from the same reading of the law, so a misreading would be in both and the rota would still pass. The tests also check gaps, days off, hours and ages without calling a rule, which reduces that risk and does not remove it. Superseded by 106 and 107 where it speaks of patterns and margins.
 
 **73.** Clean means no finding at all. A rota with a NEEDS_REVIEW needs a person to decide, so it cannot be a test case with a known answer.
 
-**74.** There are at least 13 hours between one shift and the next, although the law asks for 11 or 12. Daily rest accepts one long rest anywhere in the 24 hours from a shift start and can pass a short night (A7). GOV.UK describes the rest as time between working days. A gap of 13 hours satisfies both readings with an hour to spare. The cost is that generated rotas never come near the limit, so they say nothing about how the rule behaves there.
+**74.** There are at least 13 hours between one shift and the next, although the law asks for 11 or 12. Daily rest accepts one long rest anywhere in the 24 hours from a shift start and can pass a short night (A7). GOV.UK describes the rest as time between working days. A gap of 13 hours satisfies both readings with an hour to spare. The cost is that generated rotas never come near the limit, so they say nothing about how the rule behaves there. Superseded by 108.
 
 **75.** Each employee has at most one shift a day, and it starts and ends on the same local date. Night shifts and split shifts depend on choices that a reader could dispute (A12, A13), and a rota with a known answer should not rest on them. The cases built from these rotas leave them out as well (87).
 
@@ -140,9 +140,19 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **78.** The declared period runs from the first Monday to the last Sunday. No week can then stick out of it (64), and weekly rest never depends on a day the rota does not show.
 
-**79.** The generator has its own numbers and does not read `gb.yaml`. If it took its limits from the configuration, a wrong figure there would change the rota and the check together. When a limit moves past a margin, the tests fail and the patterns have to be looked at again.
+**79.** The generator has its own numbers and does not read `gb.yaml`. If it took its limits from the configuration, a wrong figure there would change the rota and the check together. When a limit moves past a margin, the tests fail and the patterns have to be looked at again. Superseded by 107 for the numbers, which now come from `cases/limits.py`.
 
 **80.** A spec is rejected if the generator could not keep its promises for it. Adults are born in 1990, so a start before 2009 could give an adult of 17. Negative seeds are rejected because Python drops the sign, and seeds 7 and -7 would give the same shifts under two ids.
+
+**106.** Clean rotas cover the space that the mutations produce. Shifts used to come from nine templates on a grid of half hours, so anything off the grid was the work of a mutation, and a probe got 98 percent of the verdicts right without knowing a rule (103). Start, length and break are now drawn by the minute, with 3 to 9h30 of work for an adult and 3 to 8 hours for a young worker. A mutation that fills a day off draws the shift with the same function. The cost is that a clean rota no longer looks like one a manager would write. A shift from 08:37 to 12:45 is ordinary in it.
+
+**107.** About one draw in ten meets its limit exactly. This goes for the gap between two working days, for a break that is due, and for a young worker's day of 8 hours. Otherwise every gap of exactly 11 hours would come from a `just_enough` case. Daily rest decides the start of only about one shift in three, so the chance is three in ten there, and in 600 rotas 9.8 percent of the gaps were exact. The minimums come from `cases/limits.py`, which is still a copy and not read from the configuration (84).
+
+**108.** The margin of 13 hours between two shifts is gone. It was there because daily rest accepts a long rest anywhere in the 24 hours from a shift start, which can pass a short night (74). With one shift a day, a gap of exactly 11 hours, or 12 for a young worker, is itself the rest between two working days, so both readings pass. The generator keeps every shift at 3 hours of work or more. With shorter ones an adult could work from 20:00 to 22:00 and from 06:00 to 08:00 and still have 12 hours off before 20:00, and a gap of 8 hours would be no violation.
+
+**109.** An adult has one to three days off in a row each week and a young worker two or three. The rest around a single day off is at least 36 hours, because an adult's 24 hours may have to come on top of 11 hours of daily rest (A19). A single day off is never a Monday or a Sunday. The rest could then reach past the edge of the rota, where it does not count (A21). The start of the next shift is drawn after that rest, so no rota has to be thrown away.
+
+**111.** No adult in a clean rota works more than 48 hours a week. [GOV.UK](https://www.gov.uk/maximum-weekly-working-hours) gives that limit as an average, normally over 17 weeks, and no rule here checks it. Every employee is written down as not opted out of it, so six days of 9h30 would leave a clean answer open to dispute. In a week of six working days nobody works more than 8 hours a day. A mutation that shortens a break adds up to 45 minutes to the week and does not look at this limit.
 
 ## Cases with a known answer
 
@@ -152,21 +162,25 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **84.** `cases/limits.py` writes the Great Britain limits down a second time. If the cases read them from `gb.yaml`, a wrong figure there would move the case and the check of it together, and they would still agree (79). A test compares the two copies, so a change to either one fails until someone has looked at both.
 
-**85.** Three kinds of case sit exactly on a limit and have a clean answer. Without them every shift at an odd time such as 08:59 would be part of a breach, and an agent could score well by flagging whatever looks unusual. The one for breaks exists only for adults. A generated break is 30 minutes, which is already the exact minimum at 17, so there is nothing to change. These controls hold back a crude shortcut and not a careful one (103).
+**85.** Three kinds of case sit exactly on a limit and have a clean answer. Without them every shift at an odd time such as 08:59 would be part of a breach, and an agent could score well by flagging whatever looks unusual. The one for breaks exists only for adults. A generated break is 30 minutes, which is already the exact minimum at 17, so there is nothing to change. These controls hold back a crude shortcut and not a careful one (103). Superseded by 110 for the break at 17.
 
 **86.** Changes are made only to adults and 17-year-olds. Every finding for a 16-year-old is NEEDS_REVIEW while the minimum working age is UNVERIFIED (38), and an answer that leaves the decision to a person is another kind of case. The 16-year-old stays in every rota with clean shifts.
 
 **87.** A shift that is moved or made longer has to stay between 06:00 and 22:00. [Acas](https://www.acas.org.uk/young-workers-and-work-experience) and [GOV.UK](https://www.gov.uk/night-working-hours) say that under-18s usually cannot work from 22:00 to 06:00, and no rule here checks that (A22). Without the window, a 17-year-old's shift made longer to 22:30 would have a clean answer although it may be unlawful. Adults have the same window, so no case contains night work. The cost is variety. A gap of 8 hours fits only between a shift that ends at 22:00 and one that starts at 06:00.
 
-**88.** Filling both days off gives seven working days in a row, but about a quarter of such weeks still pass the rule or need review. If the Monday after is free, the rest that starts on Sunday counts for both weeks (A17). An adult who finishes at 11:00 and starts at 14:00 the next day has 27 hours off between two working days. A week is therefore used only if it has two days off and filling them leaves no rest of 24 hours, or 48 at 17.
+**88.** Filling both days off gives seven working days in a row, but about a quarter of such weeks still pass the rule or need review. If the Monday after is free, the rest that starts on Sunday counts for both weeks (A17). An adult who finishes at 11:00 and starts at 14:00 the next day has 27 hours off between two working days. A week is therefore used only if it has two days off and filling them leaves no rest of 24 hours, or 48 at 17. Since 106 the times vary more, and 45 percent of an adult's filled weeks and 18 percent of a 17-year-old's are passed over for that reason.
 
 **89.** A change that also breaks a second rule is skipped and the next target is tried. If the rule it aims at gives any answer other than the expected one, building stops with an error that shows both answers. Trying the next target there would hide a mistake in the mutation or in the rule.
 
-**90.** If a base rota has no usable target, `build_cases` draws another one, up to 20 times. In 75 of 2,000 base rotas no day of the 17-year-old could be made 45 minutes too long without breaking another rule, and four other mutations have gaps too. Stopping at the first would make about one seed in three fail with three copies. `mutate`, which works on one given rota, raises the error at once.
+**90.** If a base rota has no usable target, `build_cases` draws another one, up to 20 times. In 75 of 2,000 base rotas no day of the 17-year-old could be made 45 minutes too long without breaking another rule, and four other mutations have gaps too. Stopping at the first would make about one seed in three fail with three copies. `mutate`, which works on one given rota, raises the error at once. Superseded by 112 for the numbers.
 
 **91.** Case ids are numbers and the rota has the same id. The id of a generated rota holds its seed, which is enough to rebuild the clean rota and compare. The shifts of a changed rota are sorted like those of a generated one, because a shift added at the end of the file would stand out.
 
 **92.** The order of the cases is shuffled before they get their ids, by sorting on numbers from `random()` (76). `Random.shuffle` would be shorter, but Python does not promise that it stays the same between versions.
+
+**110.** How far a `clear` case misses its limit is drawn. A gap is 1 to 4 hours too short, a break lacks between 5 minutes and all of its minutes, and a day is 15 to 90 minutes too long. A fixed 8h45 was a tell of its own. An adult's gap is never the full 4 hours short, because 8 hours is the least that fits between 22:00 and 06:00 (87). A clean shift can already sit at its limit, so a mutation is passed over if it would change nothing. A break at 17 can now be cut to exactly 30 minutes as well.
+
+**112.** A longer day may not take the week of a 17-year-old over 40 hours. That would be a second finding of the same rule, which looks like a disagreement and stops the build (89). No changed shift has more than 9h30 of work, the most that an adult has in a clean rota. Of 2,000 base rotas, 227 had no usable target for weekly rest and 186 none for a clear gap, and another one is drawn as before (90).
 
 ## Scoring
 
@@ -186,15 +200,23 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **100.** A baseline is a function from a rota to claims, so the key cannot be passed to it. The tests hold the measured numbers as literals. A change to the generator or the mutations that moves them has to be explained.
 
-**101.** `off_template` and `odd_details` are probes and are marked as such in the output. They use what only the author of the cases knows, so an agent should not be compared with them. They answer whether a set gives itself away.
+**101.** `off_template` and `odd_details` are probes and are marked as such in the output. They use what only the author of the cases knows, so an agent should not be compared with them. They answer whether a set gives itself away. Superseded by 113 for the list of probes.
 
-**102.** `off_template` flags every shift that the generator would not make, and seven working days in a week. On seed 1 with three copies it gets 24 of 33 verdicts right, and `flag_all` gets 21. The difference is the three rotas that nothing touched.
+**102.** `off_template` flags every shift that the generator would not make, and seven working days in a week. On seed 1 with three copies it gets 24 of 33 verdicts right, and `flag_all` gets 21. The difference is the three rotas that nothing touched. Superseded by 113.
 
-**103.** `odd_details` was added because `off_template` made the leak look small. It looks for times off the half hour, a break other than 0, 20 or 30 minutes, a start at 06:00, a shift over 4 hours without a break, and seven working days. It compares no gap, age or legal limit, and it gets all 33 verdicts right. Over 150 seeds it gets 98 percent. Until clean rotas look as irregular as changed ones, a verdict score does not show that an agent knows the rules.
+**103.** `odd_details` was added because `off_template` made the leak look small. It looks for times off the half hour, a break other than 0, 20 or 30 minutes, a start at 06:00, a shift over 4 hours without a break, and seven working days. It compares no gap, age or legal limit, and it gets all 33 verdicts right. Over 150 seeds it gets 98 percent. Until clean rotas look as irregular as changed ones, a verdict score does not show that an agent knows the rules. Superseded by 106, which closes this leak.
 
 **104.** `score` exits 0 however poor the score is, because it did its work, and 2 if a file cannot be read or used. A gate that fails a build on a low score will be a command of its own. An answer to a case that is not in the key is reported and not scored. Answers to another set cannot be noticed, because every set has the same neutral ids (91).
 
 **105.** The text output shows five failed cases and prints an explanation as a quoted string on one line. The explanation comes from a model, and a line break in it could otherwise pass for a line of the report. The JSON output has everything.
+
+**113.** `off_template` went away with the templates (102). `odd_details` stays as it was, without the count of working days, and now flags every rota. Because it says yes to so much, `long_shifts`, `odd_breaks`, `late_ends` and `many_shifts` each look at one feature and flag a rota only if it has more of it than usual. I chose the cut-offs on 19,800 cases, where they separate violations from the rest best. `one_rule` names a single rule in a single place, so it could reach a located score if a feature gave the rule away.
+
+**114.** A test fails if the mean verdict of a probe over 40 seeds with three copies is more than 5 points above `flag_all`. Such a mean is good to about 1.5 points, so chance alone does not reach 5. The number is weaker than it looks. A probe that flags 60 percent of the violations and 30 percent of the other cases has a real tell and only ties with `flag_all`. I therefore also compare those two shares. Apart from `seven_days` the largest difference is 7 points, for `odd_breaks`. A `just_under` case leaves an adult a break of 19 minutes, and 41 percent of the clean cases have such a break too. The test also stops any probe but `seven_days` from locating more than 5 points above `null`.
+
+**115.** `seven_days` finds every weekly rest case and nothing else, and this tell stays. In these sets seven working days in a week always mean a violation, so counting them comes close to applying the rule. It is not quite the rule. A rest across Sunday midnight counts for both weeks (A17), so someone who works from Monday to Sunday and has the next Monday off can be within the law. The generator makes no such week. Adding one would remove this tell.
+
+**116.** The tells are gone only as far as the probes can see. As a harder test I trained boosted decision stumps on 95 surface features of 9,900 cases, and on 9,900 others they got 63.6 percent of the verdicts right, the same as `flag_all`. They were given no feature that joins two numbers of one shift. A break under 20 minutes in a shift over 6h20 is a violation whatever the script calls it, so a program that is shown enough answers can learn that rule from the surface. That training script is not part of the repository.
 
 ## Tooling and layout
 
