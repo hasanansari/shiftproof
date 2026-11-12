@@ -1,6 +1,6 @@
 # Design
 
-A language model gets two jobs in shiftproof, to write a rota and to say what is wrong with one. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, cases with a known answer made from those rotas, and a scorer for claims about them. Agents are planned, and nothing in the repository calls a model yet.
+A language model gets two jobs in shiftproof, to write a rota and to say what is wrong with one. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, cases with a known answer made from those rotas, a scorer for claims about them, and a runner that asks a model for such claims. The runner has only been used with a mock so far, and nothing asks a model to write a rota yet.
 
 ## The model proposes and code decides
 
@@ -136,6 +136,25 @@ One tell is left. No clean rota has seven working days in a week, so `seven_days
 
 Tells are removed only as far as the probes can find them. A program that is trained on enough answers can also learn a rule from the surface, for example that a long shift with a short break is always a violation ([decision 116](DECISIONS.md)).
 
-## The optional model layer
+## Asking a model
 
-This layer is planned. Model access will be an optional extra built on Inspect AI, usable with hosted and local models from any provider, including small ones. `pyproject.toml` declares the extra as `eval`, and nothing uses it yet. The code that calls a model will live in `shiftproof.runner`, the only package allowed to import `inspect_ai`. A test already fails if any other module imports it, so the core keeps running with no network and no API key.
+`shiftproof run` asks a model to find the violations in every rota of a set, a task I call Suite A. It needs the optional extra `eval`, which installs Inspect AI. No real model has been run yet, only Inspect's mock.
+
+Inspect passes the text to the provider, repeats requests that fail, runs several samples at once and writes a log. The name after `--model` goes to it unchanged, so there is no list of models in shiftproof and no code for a provider. Everything that decides something is in the core. It builds the text from the configuration, reads the reply, compares the claims with the key and writes the report.
+
+A run goes in one direction. The rotas become samples that hold the task text and one rota each. When the last reply is in, the log is turned into `answers.json`, and only then is the key read. The report comes from `answers.json` and is the one that `shiftproof score` prints for it. The verdicts are also added to the log, so `inspect view` shows the same passes and failures ([decisions 117 and 118](DECISIONS.md)). `shiftproof export` makes the answers file again from a log, without calling the model.
+
+The answers file has the format shown above, with two optional parts that a run fills in. `meta` says where the answers come from, and `tokens` counts what each run used:
+
+```json
+{"meta": {"model": "mockllm/model", "prompt_version": "v1", "rules": "given", "epochs": 1, "cases": 1},
+ "runs": [{"tokens": {"input": 4777, "output": 33}, "cases": {
+   "case-001": "Default output from mockllm/model"
+}}]}
+```
+
+The entry above is a reply that could not be read, kept as text. A reply is an answer if all of it is one JSON object, or one fenced block that holds one. Any other text around it makes the case `no answer`, even if a person could see what the model meant. The report counts those cases apart, so a low score shows whether the model misjudged the rotas or ignored the format ([decision 119](DECISIONS.md)).
+
+The task text comes in two modes. With `--rules given` it states the four rules with their numbers and says how to read them, for example that exactly 11 hours of rest is lawful. That tests whether a model can apply a rule to a rota. With `--rules unspecified` it only names the rules and the Working Time Regulations 1998, which also tests whether the model knows them. Both modes say which date to report for each rule and how to answer ([decisions 120 to 122](DECISIONS.md)).
+
+Suite A has narrow limits. Every rota has one fault or none, so it does not show whether a model finds a second one. Nobody works twice in a day, and the text describes daily rest in a way that only fits such rotas ([decision 123](DECISIONS.md)). No rota crosses a clock change, so the offsets are there to read and never change. No employee has fortnightly rest, and the text does not mention it. The rota is always JSON, and a model might do better or worse with a table. The suite asks only for violations in a finished rota and says nothing about whether a model could write a lawful one.
