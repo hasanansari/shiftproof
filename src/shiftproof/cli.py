@@ -1,4 +1,5 @@
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from datetime import datetime
 from enum import IntEnum, StrEnum
 from pathlib import Path
@@ -10,6 +11,7 @@ from pydantic import ValidationError
 from shiftproof import __version__
 from shiftproof.cases.build import Case, build_cases
 from shiftproof.cases.generate import generate_rota
+from shiftproof.cases.key import KeyEntry
 from shiftproof.cases.spec import RotaSpec
 from shiftproof.checker import CheckResult, check_rota
 from shiftproof.config.loader import load_jurisdiction
@@ -25,7 +27,7 @@ from shiftproof.report import (
 )
 from shiftproof.rules.registry import registered_rules
 from shiftproof.score_report import render_as_json, render_comparison, render_scores
-from shiftproof.scoring.answers import read_predictions
+from shiftproof.scoring.answers import NoAnswersError, RulesMode, read_predictions
 from shiftproof.scoring.compare import compare_methods
 from shiftproof.scoring.key import read_key
 from shiftproof.scoring.summary import score_runs
@@ -256,6 +258,18 @@ def _prices(price_in: float | None, price_out: float | None) -> Prices | None:
     return Prices(input=price_in, output=price_out)
 
 
+def _read_rotas(cases_directory: Path) -> list[Rota]:
+    files = sorted((cases_directory / "rotas").glob("*.json"))
+    return [_read_input(path, Rota.model_validate_json) for path in files]
+
+
+def _read_key_of(cases_directory: Path, rotas: Sequence[Rota]) -> tuple[KeyEntry, ...]:
+    key = _read_input(cases_directory / "key.json", read_key)
+    if sorted(rota.id for rota in rotas) != sorted(entry.id for entry in key):
+        _refuse(f"the rotas in {cases_directory} are not the ones in its key")
+    return key
+
+
 @app.command()
 def score(
     key_file: Annotated[Path, typer.Argument(metavar="KEY")],
@@ -294,10 +308,79 @@ def show_baselines(
 
     Exits 2 if the set cannot be read or its rotas do not match its key.
     """
-    key = _read_input(cases_directory / "key.json", read_key)
-    files = sorted((cases_directory / "rotas").glob("*.json"))
-    rotas = [_read_input(path, Rota.model_validate_json) for path in files]
-    if sorted(rota.id for rota in rotas) != sorted(entry.id for entry in key):
-        _refuse(f"the rotas in {cases_directory} are not the ones in its key")
-    comparison = compare_methods(key, rotas)
+    rotas = _read_rotas(cases_directory)
+    comparison = compare_methods(_read_key_of(cases_directory, rotas), rotas)
     typer.echo(_COMPARISON_RENDERERS[output_format](comparison), nl=False)
+
+
+def _read_rotas_to_ask(cases_directory: Path) -> list[Rota]:
+    rotas = _read_rotas(cases_directory)
+    if not rotas:
+        _refuse(f"there are no rotas in {cases_directory / 'rotas'}")
+    return rotas
+
+
+@contextmanager
+def _needing_inspect() -> Iterator[None]:
+    try:
+        yield
+    except ModuleNotFoundError as error:
+        _refuse(f"{error}. To install what this command needs: uv sync --extra eval")
+    except NoAnswersError as error:
+        _refuse(str(error))
+
+
+# Six options again, as in generate.
+@app.command("run")
+def run_model(  # noqa: PLR0913
+    cases_directory: Annotated[Path, typer.Argument(metavar="CASES_DIR")],
+    *,
+    model: Annotated[
+        str, typer.Option(help="Goes to Inspect AI as it is, for example openai/NAME.")
+    ],
+    out: Annotated[Path, typer.Option(help="Directory to write, new or empty.")],
+    epochs: Annotated[
+        int, typer.Option(min=1, help="How often to ask about each rota.")
+    ] = 1,
+    rules: Annotated[
+        RulesMode, typer.Option(help="Give the rules with their numbers, or by name.")
+    ] = RulesMode.GIVEN,
+    limit: Annotated[
+        int | None, typer.Option(min=1, help="Ask about the first rotas only.")
+    ] = None,
+) -> None:
+    """Ask a model for the violations in the rotas of a set, and score its answers.
+
+    Exits 0 however poor the score is, and 2 if there are no answers to score.
+    """
+    with _needing_inspect():
+        from shiftproof.runner.export import export_log, render_answers
+        from shiftproof.runner.run import add_scores, ask
+        from shiftproof.runner.task import suite_a
+
+        if _is_in_use(out):
+            _refuse(f"{out} is not empty")
+        rotas = _read_rotas_to_ask(cases_directory)
+        log = ask(suite_a(rotas, rules, limit), model, epochs, out / "logs")
+        _write(render_answers(export_log(Path(log.location))), out / "answers.json")
+        # Read only now, after the model has answered.
+        key = _read_key_of(cases_directory, rotas)
+        add_scores(log, key)
+    predictions = _read_input(out / "answers.json", read_predictions)
+    typer.echo(render_scores(score_runs(key, predictions)), nl=False)
+
+
+@app.command("export")
+def export_answers(
+    log_file: Annotated[Path, typer.Argument(metavar="LOG")],
+    *,
+    out: Annotated[Path, typer.Option(help="File to write.")],
+) -> None:
+    """Write the answers in the log of an earlier run to a file that score can read.
+
+    Exits 2 if the run did not finish or the log is not one of ours.
+    """
+    with _needing_inspect():
+        from shiftproof.runner.export import export_log, render_answers
+
+        _write(render_answers(export_log(log_file)), out)

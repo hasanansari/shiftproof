@@ -1,0 +1,64 @@
+"""What someone sees who has not installed the eval extra."""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner, Result
+
+from shiftproof.cli import app
+
+
+def command(*arguments: object) -> Result:
+    return CliRunner().invoke(app, [str(argument) for argument in arguments])
+
+
+@pytest.fixture(autouse=True)
+def without_inspect(monkeypatch: pytest.MonkeyPatch) -> None:
+    # What another test has loaded would still be found.
+    prefixes = ("shiftproof.runner.", "inspect_ai.")
+    for name in [name for name in sys.modules if name.startswith(prefixes)]:
+        monkeypatch.delitem(sys.modules, name)
+    # None makes the import fail as it does for a package that is not there.
+    monkeypatch.setitem(sys.modules, "inspect_ai", None)
+
+
+@pytest.fixture
+def cases_directory(tmp_path: Path) -> Path:
+    directory = tmp_path / "set"
+    written = command("cases", "--seed", 1, "--copies", 1, "--out", directory)
+    assert written.exit_code == 0
+    return directory
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        pytest.param(["run", "set", "--model", "mockllm/model"], id="run"),
+        pytest.param(["export", "some.eval"], id="export"),
+    ],
+)
+def test_a_command_that_needs_inspect_says_how_to_install_it(
+    arguments: list[str], tmp_path: Path
+) -> None:
+    out = tmp_path / "out"
+    result = command(*arguments, "--out", out)
+    assert (result.exit_code, result.stdout) == (2, "")
+    (line,) = result.stderr.splitlines()
+    assert "inspect_ai" in line
+    assert line.endswith("uv sync --extra eval")
+    assert not out.exists()
+
+
+def test_the_other_commands_work_without_it(cases_directory: Path) -> None:
+    rota = cases_directory / "rotas" / "case-002.json"
+    assert command("check", rota).exit_code == 1
+
+    answers = cases_directory / "answers.json"
+    answers.write_text(json.dumps({"runs": [{"cases": {"case-001": {"claims": []}}}]}))
+    scored = command("score", cases_directory / "key.json", answers)
+    assert scored.exit_code == 0
+    assert "\nexact: 9% (2-38), 1 of 11\n" in scored.stdout
+
+    assert command("baselines", cases_directory).exit_code == 0

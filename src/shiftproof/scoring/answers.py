@@ -66,6 +66,10 @@ Answer = Claims | NoAnswer
 Run = Mapping[str, Answer]
 
 
+class NoAnswersError(Exception):
+    """A run or its log gives nothing that could be scored."""
+
+
 class RulesMode(StrEnum):
     """Whether the task text gave the numbers of the rules or only their names."""
 

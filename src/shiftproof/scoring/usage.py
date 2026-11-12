@@ -51,11 +51,15 @@ def _share_of(total: Tokens, passes: int, prices: Prices | None) -> PassingCase:
     )
 
 
-def usage_of(runs: Sequence[Tokens], passes: int, prices: Prices | None) -> Usage:
-    total = Tokens(
-        input=sum(run.input for run in runs), output=sum(run.output for run in runs)
+def total_of(counts: Sequence[Tokens]) -> Tokens:
+    return Tokens(
+        input=sum(tokens.input for tokens in counts),
+        output=sum(tokens.output for tokens in counts),
     )
+
+
+def usage_of(runs: Sequence[Tokens], passes: int, prices: Prices | None) -> Usage:
     return Usage(
         runs=tuple(runs),
-        passing_case=_share_of(total, passes, prices) if passes else None,
+        passing_case=_share_of(total_of(runs), passes, prices) if passes else None,
     )

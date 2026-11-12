@@ -51,6 +51,11 @@ python_version = "3.11"
 plugins = ["pydantic.mypy"]
 files = ["src", "tests"]
 
+# The core is checked without the eval extra as well, where this package is missing.
+[[tool.mypy.overrides]]
+module = ["inspect_ai.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--strict-markers"]
