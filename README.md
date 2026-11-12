@@ -13,7 +13,7 @@ VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift st
 
 ## Where it stands
 
-It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. There is no agent yet, and nothing here calls a model.
+It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. A model can be asked to find the violations in a rota. No agent writes rotas yet.
 
 `check` exits 1 if it finds a violation and 2 if it cannot judge the file. `config` prints the Great Britain parameters for a date with the source and status of each. You need uv.
 
@@ -24,7 +24,7 @@ uv run shiftproof check examples/rotas/close_then_open.json
 uv run shiftproof config GB --as-of 2026-06-01
 ```
 
-Once the dependencies are installed, the package and its tests need no network and no API key.
+Once the dependencies are installed, the tests and every command except `run` need no network and no API key.
 
 ## Generating a rota
 
@@ -79,6 +79,33 @@ seven_days*   45% (30-62)      0% (0-24)        45% (30-62)      45% (30-62)
 
 No probe gets more verdicts right than `flag_all`, which flags every rota. `seven_days` finds three violations, because no clean rota here has seven working days in a week.
 
+## Running a model
+
+`run` asks a model about every rota in a set and scores its answers. It calls the model through [Inspect AI](https://inspect.aisi.org.uk), which is an optional extra. No real model has been run yet, and no provider has been tried.
+
+```sh
+uv sync --extra eval
+uv run shiftproof run suite --model mockllm/model --limit 3 --out mock-run
+```
+
+`mockllm/model` is Inspect's mock. It gives the same sentence to every question, so all of its answers are unreadable. The report of this mock run starts with:
+
+```text
+model: mockllm/model
+prompt v1, rules given, 1 epoch of 3 cases
+not asked and not scored: 30 cases of the key
+3 cases, 1 run, with 95% intervals
+verdict: 0% (0-56), 0 of 3
+located: 0% (0-56), 0 of 3
+exact: 0% (0-56), 0 of 3
+```
+
+The mock needs the network once, to download the vocabulary that it counts tokens with.
+
+For a real model, `--model` takes the name that [Inspect's provider page](https://inspect.aisi.org.uk/providers.html) gives, hosted or local. Most providers also need a package of their own, which that page names, and `uv run --with openai shiftproof run ...` adds one for a single run. API keys are read from the environment and never written to a file. `--rules unspecified` names the four rules without their numbers, so that the model has to know them.
+
+`mock-run` then holds Inspect's log and an `answers.json` that `shiftproof score` reads. With `--price-in` and `--price-out`, `score` adds what a passing case cost at your prices.
+
 ## Limits
 
 There are four rules and one jurisdiction, Great Britain. Ireland is meant to follow as configuration alone, and US law is out of scope.
@@ -98,6 +125,8 @@ uv run ruff check
 uv run ruff format --check
 uv run mypy
 ```
+
+It runs everything without the `eval` extra and mypy and the tests again with it.
 
 `uv run pre-commit install` sets up a hook that lints, formats and type checks on each commit.
 

@@ -262,6 +262,16 @@ def test_a_limited_run_says_so(cases_directory: Path, tmp_path: Path) -> None:
     assert "\nfailures: 3 no answer\n" in result.stdout
 
 
+def test_readme_shows_the_start_of_a_real_mock_run(tmp_path: Path) -> None:
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    suite = tmp_path / "suite"
+    command("cases", "--seed", 1, "--copies", 3, "--out", suite)
+    options = ("--model", "mockllm/model", "--limit", 3, "--out", tmp_path / "out")
+    lines = command("run", suite, *options).stdout.splitlines(keepends=True)
+    _, _, after = readme.partition("The report of this mock run starts with:\n\n")
+    assert after.startswith(f"```text\n{''.join(lines[:7])}```\n")
+
+
 def test_a_model_name_with_a_comma_is_one_model(
     cases_directory: Path, tmp_path: Path
 ) -> None:
