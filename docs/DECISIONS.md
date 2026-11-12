@@ -184,7 +184,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 ## Scoring
 
-**93.** A case passes when the claims match the key exactly, in rule, employee and business date. A vague answer sends someone to check a whole rota again, so it does not count as correct. This is known to be unfair in one way. A daily rest finding is dated to the shift before the short gap, and an agent that names the later day has understood the problem. The located level leaves the date out and shows how many failures are of that kind. An agent will have to be told the convention.
+**93.** A case passes when the claims match the key exactly, in rule, employee and business date. A vague answer sends someone to check a whole rota again, so it does not count as correct. This is known to be unfair in one way. A daily rest finding is dated to the shift before the short gap, and an agent that names the later day has understood the problem. The located level leaves the date out and shows how many failures are of that kind. An agent will have to be told the convention, and the task text now does so (122).
 
 **94.** An answer file holds runs, a run holds cases, and each case is read on its own. An entry that does not validate becomes a case without an answer, with the reason. Models often return something malformed, and one bad entry must not cost the other 32. Unknown fields are errors here as in every other model (3). The frame around the cases is written by code, so a mistake in it refuses the file.
 
@@ -218,7 +218,37 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **116.** The tells are gone only as far as the probes can see. As a harder test I trained boosted decision stumps on 95 surface features of 9,900 cases, and on 9,900 others they got 63.6 percent of the verdicts right, the same as `flag_all`. They were given no feature that joins two numbers of one shift. A break under 20 minutes in a shift over 6h20 is a violation whatever the script calls it, so a program that is shown enough answers can learn that rule from the surface. That training script is not part of the repository.
 
+## Asking a model
+
+**117.** Inspect AI calls the model, repeats failed requests, runs several samples at once and keeps the log. It judges nothing. Only `shiftproof.runner` imports it, and the command line imports the runner inside the two commands that need it, so everything else works without the extra. The Inspect scorer passes each reply to the function that `score` uses and copies the verdict into the log. A test compares the two on every sample of a mock run.
+
+**118.** The key never enters the dataset. The task is built from rotas and is not told which directory they come from, because the key lies in the same one. The key is read after the last reply, and scoring is a step of its own. The scorer is made without arguments, because Inspect writes the arguments of a scorer into the log. After scoring, the log holds a failure kind for each case, and `missed` gives away that there was something to find. A scored log should not be shown to a model.
+
+**119.** A reply counts only if all of it is one JSON object, or one fenced block with one in it. A sentence before the block makes it `no answer`, since the task asks for the object and nothing else. I could have searched the text for the last object, which would rescue some replies. It would also hide how often a model ignores the format, and two models would be compared after different amounts of help. The unreadable text stays in the answers file, so the cost of this rule can be counted later.
+
+**120.** The task text is built by code from the configuration on the first day of the rota, so its numbers are the ones that the checker uses. The answers file records a prompt version, which has to change whenever the text does.
+
+**121.** With `--rules given` the text states the rules, and the score shows whether a model can apply them. With `unspecified` it only names them, so the model also has to know the law. I followed the `given` text with a separate script that knows nothing else, and it gave the answer in the key on 3,300 cases. The `unspecified` text does not mention two readings of the checker, that a rest across Sunday midnight counts for both weeks (A17) and that a rest is cut at the edges of the period (A21). In the same 3,300 cases no answer changes if each week is judged on its own from Monday to Sunday instead. The script is not part of the repository.
+
+**122.** Both texts say which date to report for each rule, because the exact score would otherwise punish a model for guessing a convention (93). They leave out that the checker reports several short nights in a row once, under the first date. A case has one fault, so it never comes up.
+
+**123.** The text describes daily rest as the time between one shift and the next. The rule looks for rest in the 24 hours from the start of a shift (A7), and the two differ for someone who works twice in a day. They agree here because nobody in these cases does, and a test compares them on 33 cases. The text also speaks of the break of a shift, where the rule adds up all shifts of a day (A11), and the same limit applies. Sets with split shifts will need another text.
+
+**124.** The text says that no work happens outside the period, and that only rest inside it counts as weekly rest. The first half alone would be a trap. Every rest at the edge of the period would then go on without end, and a model that reasons correctly would call each of the 300 weekly rest violations in those 3,300 cases lawful.
+
+**125.** The rota is JSON with one shift a line, so that a model can point at one, and local times keep their offsets. Its id is left out, because in a set it is the id of the case. Text and rota go to the model as one user message. With a system message, the result could depend on what a provider makes of one.
+
+**126.** Epoch n in Inspect is run n in the answers file. If a run breaks off, its log stays and no answers file is written, because a missing answer counts as a failure and this one would not be the model's. A limited run asks about the first cases in id order, and `score` counts only those and says how many it left out. It takes the number from the file, so a number that does not fit the runs makes the file invalid.
+
+**127.** The answers file has token counts and the repository has no prices, which would be out of date soon. `score` takes prices as options and calls them yours. A passing case carries an equal share of all tokens, those of failed cases included, because that is what a correct answer costs. Input tokens include the ones a provider read from its cache or wrote to it. They are all priced alike, so the cost ignores discounts for cached tokens.
+
+**128.** No API key, header or environment variable is written. Inspect can log raw requests, which hold some of the provider's extra headers, and that is switched off. I ran it against a stand-in server on my own machine with a made-up key and searched every file for it. Inspect does record the commit and the git remote of the directory it runs in, with any password removed.
+
 ## Tooling and layout
+
+**129.** CI has two jobs. One installs no extra, skips the tests of the runner and has to pass, which proves that the core stands alone. The other installs the extra and runs mypy and all tests. mypy is told that `inspect_ai` may be missing, so both jobs check the runner, the second one against Inspect's own types. One class, `PrerequisiteError`, comes from a private module, because Inspect raises it for a missing key or package and does not export it.
+
+**130.** The `run` command has six options as well, so it carries the second `noqa` for the limit in 15. This replaces the last sentence of 81.
 
 **1.** I develop on Python 3.15 and support 3.11 onwards. That gives me the newest interpreter locally without raising the floor for users.
 
@@ -232,7 +262,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **15.** Ruff also runs PLR, RET and PERF, with arguments capped at 5, branches at 5, returns at 3 and statements at 15, so that tooling enforces the size limits. Tests may compare against literal values.
 
-**81.** The `generate` command has six parameters and a `noqa` for the limit of five in 15. Typer reads the options from the parameters, so six options need six. It is the only exception.
+**81.** The `generate` command has six parameters and a `noqa` for the limit of five in 15. Typer reads the options from the parameters, so six options need six. It is the only exception. Superseded by 130 for the last sentence.
 
 **16.** The rule protocol and registry moved to `rules/registry.py`, which replaces 9. Rules depend on configuration, and `model.py` importing it was circular. `Severity` and `Finding` stayed in `model.py`.
 
@@ -246,4 +276,4 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **51.** Text output keeps each finding on one line. Employee ids come from the proposed rota, so a line break in one is printed as a space. JSON output keeps the id as it was.
 
-**29.** The model runner will be `shiftproof.runner`, the only package that may import `inspect_ai`.
+**29.** The model runner will be `shiftproof.runner`, the only package that may import `inspect_ai`. It exists now, see 117.
