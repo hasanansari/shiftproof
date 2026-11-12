@@ -1,4 +1,4 @@
-"""Turns results, rotas and cases into the text for the command line."""
+"""Turns results, rotas and cases into text for the command line and for a model."""
 
 import json
 from collections import Counter
@@ -48,6 +48,29 @@ def render_rota(rota: Rota) -> str:
     # Pydantic would write an offset of +00:00 as Z, which reads as UTC and not as the
     # local time of a rota in London.
     return _as_json(rota.model_dump())
+
+
+def _on_one_line(value: object) -> str:
+    return json.dumps(value, default=_in_iso_format)
+
+
+def _with_a_line_for_each(value: object) -> str:
+    if not isinstance(value, tuple):
+        return _on_one_line(value)
+    items = ",\n".join(f"    {_on_one_line(item)}" for item in value)
+    return f"[\n{items}\n  ]"
+
+
+def render_rota_by_line(rota: Rota) -> str:
+    """The same JSON with one employee or shift a line, so a model can point at one.
+
+    It has no id, because the id of a rota in a set is the id of its case.
+    """
+    fields = (
+        f'  "{name}": {_with_a_line_for_each(value)}'
+        for name, value in rota.model_dump(exclude={"id"}).items()
+    )
+    return "{\n" + ",\n".join(fields) + "\n}\n"
 
 
 def render_key(cases: Iterable[Case]) -> str:
