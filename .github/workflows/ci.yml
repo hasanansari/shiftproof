@@ -8,7 +8,8 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # Without the extra, which proves that nothing but the runner needs it.
+  core:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -22,5 +23,22 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check
       - run: uv run ruff format --check
+      - run: uv run mypy
+      - run: uv run pytest
+
+  runner:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.15"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: uv sync --locked --extra eval
+      # The runner's tests skip themselves if this import fails.
+      - run: uv run python -c "import inspect_ai"
       - run: uv run mypy
       - run: uv run pytest
