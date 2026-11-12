@@ -5,6 +5,7 @@ import re
 from collections.abc import Iterator
 from datetime import date, timedelta
 from itertools import pairwise
+from pathlib import Path
 
 import pytest
 
@@ -21,11 +22,12 @@ from shiftproof.config.resolve import NotConfiguredError, resolve
 from shiftproof.config.schema import JurisdictionConfig
 from shiftproof.model import Rota
 from shiftproof.rules.registry import registered_rule_ids
-from shiftproof.runner.prompt import instructions, task_text
+from shiftproof.runner.prompt import PROMPT_VERSION, instructions, task_text
 from shiftproof.scoring.answers import Claims, Place, RulesMode, read_answer
 from shiftproof.selection import shifts_by_start
 from tests.builders import GB, worked, worker
 
+GOLDEN = Path(__file__).parent / "golden"
 CASES = build_cases(1, 3)
 HOUR, MINUTE = timedelta(hours=1), timedelta(minutes=1)
 # In the order in which the text names them.
@@ -85,6 +87,13 @@ def test_the_law_is_that_of_the_first_day_of_the_rota() -> None:
     early = Rota(id="r1", employees=(worker(),), shifts=shifts)
     with pytest.raises(NotConfiguredError, match="applies on 2001-05-07"):
         task_text(early, RulesMode.GIVEN)
+
+
+@each_mode
+def test_a_changed_text_needs_a_new_version(rules: RulesMode) -> None:
+    # A new version gets files of its own, and the old ones show what was asked before.
+    recorded = GOLDEN / f"prompt_{PROMPT_VERSION}_{rules}.txt"
+    assert instructions(GB, rules) + "\n" == recorded.read_text(encoding="utf-8")
 
 
 @each_mode

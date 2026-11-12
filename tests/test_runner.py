@@ -4,6 +4,7 @@ import json
 import shutil
 from collections import Counter
 from collections.abc import Mapping
+from datetime import timedelta
 from pathlib import Path
 from typing import NamedTuple
 
@@ -44,13 +45,22 @@ def right(case: Case) -> str:
     return json.dumps({"claims": claims})
 
 
-# One reply for each way to fail, and three ways to write a right one.
+def a_day_late(case: Case) -> str:
+    (answer,) = case.answer
+    late = answer.model_copy(
+        update={"business_date": answer.business_date + timedelta(days=1)}
+    )
+    return right(case.model_copy(update={"answer": (late,)}))
+
+
+# Replies that fail in different ways, and one right answer in a fenced block.
 SCRIPT = {case.id: right(case) for case in CASES} | {
     VIOLATING[0].id: f"```json\n{right(VIOLATING[0])}\n```",
     VIOLATING[1].id: right(CLEAN[0]),
     VIOLATING[2].id: f"I found this:\n{right(VIOLATING[2])}",
     VIOLATING[3].id: "",
     VIOLATING[4].id: '{"violations": []}',
+    VIOLATING[5].id: a_day_late(VIOLATING[5]),
     CLEAN[1].id: right(VIOLATING[0]),
 }
 FAILURES = {
@@ -58,6 +68,7 @@ FAILURES = {
     VIOLATING[2].id: FailureKind.NO_ANSWER,
     VIOLATING[3].id: FailureKind.NO_ANSWER,
     VIOLATING[4].id: FailureKind.NO_ANSWER,
+    VIOLATING[5].id: FailureKind.WRONG_DATE,
     CLEAN[1].id: FailureKind.FALSE_ALARM,
 }
 
@@ -160,6 +171,7 @@ def test_answers_file_has_the_replies_and_where_they_come_from(
     expected = {case.id: json.loads(right(case)) for case in CASES} | {
         VIOLATING[1].id: {"claims": []},
         VIOLATING[4].id: {"violations": []},
+        VIOLATING[5].id: json.loads(a_day_late(VIOLATING[5])),
         CLEAN[1].id: json.loads(right(VIOLATING[0])),
         **{case_id: SCRIPT[case_id] for case_id in unreadable},
     }
@@ -174,7 +186,8 @@ def test_report_counts_the_failures_and_is_the_one_that_score_prints(
     assert text.startswith(
         "model: mockllm/model\nprompt v1, rules given, 2 epochs of 11"
     )
-    assert "\nfailures: 6 no answer, 2 missed, 2 false alarm\n" in text
+    kinds = "6 no answer, 2 missed, 2 false alarm, 2 wrong date"
+    assert f"\nfailures: {kinds}\n" in text
     assert "\ntokens in run 2: 13,200 in, 550 out\n" in text
     answers = finished.out / "answers.json"
     assert command("score", cases_directory / "key.json", answers).stdout == text

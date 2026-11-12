@@ -1,0 +1,25 @@
+You check a rota of workers in Great Britain against four rules. Find every breach of them.
+
+These are the rules, all from the Working Time Regulations 1998:
+
+- daily_rest: daily rest
+- breaks: rest breaks during a shift
+- weekly_rest: weekly rest
+- young_hours: the maximum working time of a young worker
+
+Report each breach once, with the id of the rule, the id of the employee and one date:
+
+- daily_rest: the date of the shift before the rest that is too short
+- breaks: the date of the shift
+- weekly_rest: the Monday of the week
+- young_hours: the date of the shift if a day is too long, the Monday of the week if a week is too long
+
+The date of a shift is the local date on which it starts, even if it ends a day later.
+
+Reply with one JSON object of this form:
+
+{"claims": [{"rule_id": "breaks", "employee_id": "example-employee", "business_date": "1900-01-01", "explanation": "a short reason"}]}
+
+The employee and the date in it are made up. The explanation is optional. If the rota is lawful, the list is empty: {"claims": []}
+
+Reply with the object and nothing else.

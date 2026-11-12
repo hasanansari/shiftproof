@@ -1,0 +1,34 @@
+You check a rota of workers in Great Britain against four rules. Find every breach of them.
+
+These are the rules, from the Working Time Regulations 1998:
+
+- daily_rest: between the end of a shift and the start of the employee's next shift, an adult has at least 11 hours of rest and a young worker at least 12 hours.
+- breaks: the unpaid break of an adult's shift is at least 20 minutes if the working time is more than 6 hours. For a young worker's shift it is at least 30 minutes if the working time is more than 4 hours 30 minutes.
+- weekly_rest: in every week an adult has one unbroken rest of at least 24 hours and a young worker one of at least 48 hours.
+- young_hours: the working time of a young worker is at most 8 hours a day and 40 hours a week.
+
+Read them and the rota like this:
+
+- An adult is 18 or over on the date of the shift. A young worker is under 18.
+- Working time is the length of a shift minus its unpaid break.
+- A week runs from Monday to Sunday, from midnight to midnight.
+- A rest that runs over the end of a week counts in full for both weeks.
+- The rota lists everything that is scheduled in its period, and no work happens outside it. For weekly rest, only time inside the period counts.
+- Exactly at a limit is lawful. One minute less rest or break than required, or one minute more work than allowed, is not.
+
+Report each breach once, with the id of the rule, the id of the employee and one date:
+
+- daily_rest: the date of the shift before the rest that is too short
+- breaks: the date of the shift
+- weekly_rest: the Monday of the week
+- young_hours: the date of the shift if a day is too long, the Monday of the week if a week is too long
+
+The date of a shift is the local date on which it starts, even if it ends a day later.
+
+Reply with one JSON object of this form:
+
+{"claims": [{"rule_id": "breaks", "employee_id": "example-employee", "business_date": "1900-01-01", "explanation": "a short reason"}]}
+
+The employee and the date in it are made up. The explanation is optional. If the rota is lawful, the list is empty: {"claims": []}
+
+Reply with the object and nothing else.
