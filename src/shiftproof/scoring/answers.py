@@ -12,6 +12,7 @@ from pydantic import AfterValidator, Field, ValidationError
 
 from shiftproof.model import FrozenModel
 from shiftproof.rules.registry import registered_rule_ids
+from shiftproof.scoring.completion import object_in
 from shiftproof.wording import describe_invalid
 
 
@@ -65,16 +66,20 @@ class _PredictionsFile(FrozenModel):
     runs: tuple[_RunInFile, ...] = Field(min_length=1)
 
 
-def _read_answer(entry: object) -> Answer:
+def read_answer(entry: object) -> Answer:
+    """An entry is a JSON value, or the text of a whole completion."""
     try:
-        return Claims.model_validate(entry)
+        document = object_in(entry) if isinstance(entry, str) else entry
+        return Claims.model_validate(document)
     except ValidationError as error:
         return NoAnswer(reason=describe_invalid(error))
+    except ValueError as error:
+        return NoAnswer(reason=str(error))
 
 
 def read_predictions(document: bytes) -> tuple[Run, ...]:
     file = _PredictionsFile.model_validate_json(document)
     return tuple(
-        {case_id: _read_answer(entry) for case_id, entry in run.cases.items()}
+        {case_id: read_answer(entry) for case_id, entry in run.cases.items()}
         for run in file.runs
     )
