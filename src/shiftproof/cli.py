@@ -29,6 +29,7 @@ from shiftproof.scoring.answers import read_predictions
 from shiftproof.scoring.compare import compare_methods
 from shiftproof.scoring.key import read_key
 from shiftproof.scoring.summary import score_runs
+from shiftproof.scoring.usage import Prices
 from shiftproof.wording import describe_invalid
 
 app = typer.Typer(add_completion=False)
@@ -247,6 +248,14 @@ def _read_input(path: Path, parse: Callable[[bytes], ParsedT]) -> ParsedT:
         _refuse(f"{path} is not valid\n{describe_invalid(error)}")
 
 
+def _prices(price_in: float | None, price_out: float | None) -> Prices | None:
+    if price_in is None and price_out is None:
+        return None
+    if price_in is None or price_out is None:
+        _refuse("--price-in and --price-out go together")
+    return Prices(input=price_in, output=price_out)
+
+
 @app.command()
 def score(
     key_file: Annotated[Path, typer.Argument(metavar="KEY")],
@@ -254,14 +263,24 @@ def score(
     output_format: Annotated[
         OutputFormat, typer.Option("--format")
     ] = OutputFormat.TEXT,
+    price_in: Annotated[
+        float | None, typer.Option(min=0, help="Your price for a million input tokens.")
+    ] = None,
+    price_out: Annotated[
+        float | None, typer.Option(min=0, help="The same for output tokens.")
+    ] = None,
 ) -> None:
     """Compare an agent's claims with the key of a set of cases.
 
     Exits 0 however poor the score is, and 2 if a file cannot be read or used.
     """
+    prices = _prices(price_in, price_out)
     key = _read_input(key_file, read_key)
-    runs = _read_input(predictions_file, read_predictions)
-    typer.echo(_SCORE_RENDERERS[output_format](score_runs(key, runs)), nl=False)
+    predictions = _read_input(predictions_file, read_predictions)
+    if prices and not predictions.tokens:
+        _refuse(f"{predictions_file} has no token counts to price")
+    report = score_runs(key, predictions, prices)
+    typer.echo(_SCORE_RENDERERS[output_format](report), nl=False)
 
 
 @app.command("baselines")

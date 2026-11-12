@@ -16,7 +16,13 @@ from shiftproof.cases.key import KeyEntry
 from shiftproof.cases.mutations import Expectation
 from shiftproof.cli import app
 from shiftproof.model import Rota
-from shiftproof.scoring.answers import Claim, Claims, NoAnswer, read_predictions
+from shiftproof.scoring.answers import (
+    Claim,
+    Claims,
+    NoAnswer,
+    Predictions,
+    read_predictions,
+)
 from shiftproof.scoring.baselines import Method, baselines
 from shiftproof.scoring.key import read_key
 from shiftproof.scoring.probes import probes
@@ -65,7 +71,7 @@ def predictions(*runs: Mapping[str, object]) -> bytes:
 
 def test_claims_are_read_with_their_explanation() -> None:
     entry = {"claims": [RIGHT | {"explanation": "no break\nat all"}]}
-    (run,) = read_predictions(predictions({"case-001": entry}))
+    (run,) = read_predictions(predictions({"case-001": entry})).runs
     claim = Claim(
         rule_id="breaks",
         employee_id="e03",
@@ -78,7 +84,7 @@ def test_claims_are_read_with_their_explanation() -> None:
 def test_repeated_claims_collapse_to_the_first() -> None:
     another_day = RIGHT | {"business_date": "2026-11-06"}
     repeated = [RIGHT | {"explanation": "first"}, another_day, RIGHT, another_day]
-    (run,) = read_predictions(predictions({"case-001": {"claims": repeated}}))
+    (run,) = read_predictions(predictions({"case-001": {"claims": repeated}})).runs
     answer = run["case-001"]
     assert isinstance(answer, Claims)
     said = [(each.business_date.day, each.explanation) for each in answer.claims]
@@ -113,7 +119,7 @@ def test_repeated_claims_collapse_to_the_first() -> None:
 def test_malformed_entry_costs_only_its_own_case(entry: object, reason: str) -> None:
     good: dict[str, object] = {"claims": []}
     document = predictions({"case-001": entry, "case-002": good})
-    (run,) = read_predictions(document)
+    (run,) = read_predictions(document).runs
     malformed = run["case-001"]
     assert isinstance(malformed, NoAnswer)
     assert malformed.reason.startswith(reason)
@@ -388,7 +394,7 @@ class Measured(NamedTuple):
 
 
 def measure(method: Method) -> Measured:
-    scores = score_runs(CASES, method.answer_all(ROTAS)).all_runs
+    scores = score_runs(CASES, Predictions(method.answer_all(ROTAS))).all_runs
     verdicts = scores.verdicts
     return Measured(
         verdicts.true_positives,
@@ -438,7 +444,7 @@ def test_null_is_right_on_the_clean_cases_and_flag_all_on_the_others() -> None:
 
 
 def test_flag_all_always_holds_the_answer() -> None:
-    report = score_runs(CASES, METHODS["flag_all"].answer_all(ROTAS))
+    report = score_runs(CASES, Predictions(METHODS["flag_all"].answer_all(ROTAS)))
     kinds = {each.failure for each in report.failed_cases}
     assert kinds == {FailureKind.EXTRA_CLAIMS, FailureKind.FALSE_ALARM}
 

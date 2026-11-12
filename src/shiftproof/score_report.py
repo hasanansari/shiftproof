@@ -3,10 +3,11 @@
 from collections.abc import Mapping
 
 from shiftproof.cases.key import KeyEntry
-from shiftproof.scoring.answers import Claim, NoAnswer
+from shiftproof.scoring.answers import Claim, Meta, NoAnswer, Tokens
 from shiftproof.scoring.compare import Comparison, MethodScore
 from shiftproof.scoring.score import CaseScore
 from shiftproof.scoring.summary import UNCHANGED, Rate, ScoreReport, Scores, Verdicts
+from shiftproof.scoring.usage import Cost, PassingCase, Usage
 from shiftproof.wording import counted, on_one_line
 
 FAILED_CASES_SHOWN = 5
@@ -39,6 +40,25 @@ def _levels(scores: Scores) -> dict[str, Rate]:
 def _run_line(number: int, scores: Scores) -> str:
     rates = (f"{name} {_percent(rate.rate)}" for name, rate in _levels(scores).items())
     return f"run {number}: {', '.join(rates)}"
+
+
+def _origin_lines(meta: Meta | None) -> list[str]:
+    if meta is None:
+        return []
+    epochs = counted(meta.epochs, "epoch", "epochs")
+    cases = counted(meta.cases, "case", "cases")
+    return [
+        f"model: {on_one_line(meta.model)}",
+        f"prompt {on_one_line(meta.prompt_version)}, rules {meta.rules}, "
+        f"{epochs} of {cases}",
+    ]
+
+
+def _not_asked_lines(report: ScoreReport) -> list[str]:
+    if not report.cases_not_asked:
+        return []
+    others = counted(report.cases_not_asked, "case", "cases")
+    return [f"not asked and not scored: {others} of the key"]
 
 
 def _heading(report: ScoreReport) -> list[str]:
@@ -85,6 +105,36 @@ def _pass_hat_k_lines(report: ScoreReport) -> list[str]:
         return []
     chances = enumerate(report.pass_hat_k, start=1)
     return [", ".join(f"pass^{k} {_percent(chance)}" for k, chance in chances)]
+
+
+def _in_and_out(tokens: Tokens | PassingCase) -> str:
+    return f"{tokens.input:,.0f} in, {tokens.output:,.0f} out"
+
+
+def _cost_lines(cost: Cost | None) -> list[str]:
+    if cost is None:
+        return []
+    return [
+        f"cost per passing case: {cost.amount:.6f}, at your prices of "
+        f"{cost.prices.input:g} in and {cost.prices.output:g} out per million tokens"
+    ]
+
+
+def _passing_case_lines(passing: PassingCase | None) -> list[str]:
+    if passing is None:
+        return ["tokens per passing case: n/a, no case passed"]
+    tokens = f"tokens per passing case: {_in_and_out(passing)}"
+    return [tokens, *_cost_lines(passing.cost)]
+
+
+def _usage_lines(usage: Usage | None) -> list[str]:
+    if usage is None:
+        return []
+    runs = enumerate(usage.runs, start=1)
+    return [
+        *(f"tokens in run {number}: {_in_and_out(run)}" for number, run in runs),
+        *_passing_case_lines(usage.passing_case),
+    ]
 
 
 def _claim_line(claim: Claim) -> str:
@@ -138,6 +188,8 @@ def _unknown_lines(report: ScoreReport) -> list[str]:
 def render_scores(report: ScoreReport) -> str:
     scores = report.all_runs
     lines = [
+        *_origin_lines(report.meta),
+        *_not_asked_lines(report),
         *_heading(report),
         *(f"{name}: {_with_count(rate)}" for name, rate in _levels(scores).items()),
         *_verdict_lines(scores.verdicts),
@@ -145,6 +197,7 @@ def render_scores(report: ScoreReport) -> str:
         *_group_lines("exact by family", scores.exact_by_family),
         *_group_lines("exact by margin", scores.exact_by_margin),
         _failure_line(scores),
+        *_usage_lines(report.usage),
         *_failed_lines(report),
         *_unknown_lines(report),
     ]

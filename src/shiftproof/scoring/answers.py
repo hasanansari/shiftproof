@@ -4,11 +4,19 @@ A model often returns something malformed, and that must cost it one case and ne
 run. Only the frame around the cases has to be right.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import date
-from typing import Annotated, NamedTuple
+from enum import StrEnum
+from typing import Annotated, NamedTuple, Self
 
-from pydantic import AfterValidator, Field, ValidationError
+from pydantic import (
+    AfterValidator,
+    Field,
+    NonNegativeInt,
+    PositiveInt,
+    ValidationError,
+    model_validator,
+)
 
 from shiftproof.model import FrozenModel
 from shiftproof.rules.registry import registered_rule_ids
@@ -58,12 +66,53 @@ Answer = Claims | NoAnswer
 Run = Mapping[str, Answer]
 
 
-class _RunInFile(FrozenModel):
+class RulesMode(StrEnum):
+    """Whether the task text gave the numbers of the rules or only their names."""
+
+    GIVEN = "given"
+    UNSPECIFIED = "unspecified"
+
+
+class Tokens(FrozenModel):
+    input: NonNegativeInt
+    output: NonNegativeInt
+
+
+class RunInFile(FrozenModel):
+    tokens: Tokens | None = None
     cases: dict[str, object]
 
 
-class _PredictionsFile(FrozenModel):
-    runs: tuple[_RunInFile, ...] = Field(min_length=1)
+class Meta(FrozenModel):
+    """Where the answers come from. The first cases in id order were asked."""
+
+    model: str
+    prompt_version: str
+    rules: RulesMode
+    epochs: PositiveInt
+    cases: PositiveInt
+
+    def fits(self, runs: Sequence[RunInFile]) -> bool:
+        most_answers = max(len(run.cases) for run in runs)
+        return self.epochs == len(runs) and self.cases >= most_answers
+
+
+class AnswersFile(FrozenModel):
+    meta: Meta | None = None
+    runs: tuple[RunInFile, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _require_meta_that_fits_the_runs(self) -> Self:
+        # Only the cases that meta counts are scored, so a wrong count could hide some.
+        if self.meta and not self.meta.fits(self.runs):
+            raise ValueError("meta gives another number of epochs or cases than runs")
+        return self
+
+
+class Predictions(NamedTuple):
+    runs: Sequence[Run]
+    meta: Meta | None = None
+    tokens: Sequence[Tokens] | None = None
 
 
 def read_answer(entry: object) -> Answer:
@@ -77,9 +126,16 @@ def read_answer(entry: object) -> Answer:
         return NoAnswer(reason=str(error))
 
 
-def read_predictions(document: bytes) -> tuple[Run, ...]:
-    file = _PredictionsFile.model_validate_json(document)
-    return tuple(
+def _tokens_of(runs: Sequence[RunInFile]) -> Sequence[Tokens] | None:
+    counted = [run.tokens for run in runs if run.tokens]
+    # A total over some of the runs would pass for the total of all of them.
+    return counted if len(counted) == len(runs) else None
+
+
+def read_predictions(document: bytes) -> Predictions:
+    file = AnswersFile.model_validate_json(document)
+    answered = [
         {case_id: read_answer(entry) for case_id, entry in run.cases.items()}
         for run in file.runs
-    )
+    ]
+    return Predictions(answered, file.meta, _tokens_of(file.runs))

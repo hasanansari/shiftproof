@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from shiftproof.cases.key import KeyEntry
 from shiftproof.model import FrozenModel, Rota
+from shiftproof.scoring.answers import Predictions
 from shiftproof.scoring.baselines import Method, baselines
 from shiftproof.scoring.probes import probes
 from shiftproof.scoring.summary import Scores, score_runs
@@ -26,7 +27,7 @@ class Comparison(FrozenModel):
 def _score_method(
     method: Method, key: Sequence[KeyEntry], rotas: Sequence[Rota]
 ) -> MethodScore:
-    report = score_runs(key, method.answer_all(rotas))
+    report = score_runs(key, Predictions(method.answer_all(rotas)))
     return MethodScore(
         name=method.name,
         is_probe=method.is_probe,

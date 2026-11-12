@@ -7,9 +7,10 @@ from shiftproof.cases.key import KeyEntry
 from shiftproof.cases.mutations import Family
 from shiftproof.cases.targets import Margin
 from shiftproof.model import FrozenModel
-from shiftproof.scoring.answers import Claims, NoAnswer, Run
+from shiftproof.scoring.answers import Claims, Meta, NoAnswer, Predictions, Run
 from shiftproof.scoring.score import CaseScore, FailureKind, score_case
 from shiftproof.scoring.stats import pass_hat_k, wilson_interval
+from shiftproof.scoring.usage import Prices, Usage, usage_of
 
 NOT_IN_THE_RUN = NoAnswer(reason="the run has no entry for this case")
 # The cases that no mutation touched have no family and no margin.
@@ -60,6 +61,9 @@ class UnknownCase(FrozenModel):
 
 
 class ScoreReport(FrozenModel):
+    meta: Meta | None
+    cases_not_asked: int
+    usage: Usage | None
     runs: tuple[Scores, ...]
     all_runs: Scores
     pass_hat_k: tuple[float, ...]
@@ -154,13 +158,29 @@ def _not_in_the_key(
     )
 
 
-def score_runs(key: Sequence[KeyEntry], runs: Sequence[Run]) -> ScoreReport:
-    by_run = [_score_run(number, key, run) for number, run in enumerate(runs, start=1)]
+def _asked(key: Sequence[KeyEntry], meta: Meta | None) -> Sequence[KeyEntry]:
+    if meta is None:
+        return key
+    first = {*sorted(entry.id for entry in key)[: meta.cases]}
+    return [entry for entry in key if entry.id in first]
+
+
+def score_runs(
+    key: Sequence[KeyEntry], predictions: Predictions, prices: Prices | None = None
+) -> ScoreReport:
+    asked, runs = _asked(key, predictions.meta), predictions.runs
+    by_run = [
+        _score_run(number, asked, run) for number, run in enumerate(runs, start=1)
+    ]
     scores = [score for run in by_run for score in run]
+    together, tokens = _summarise(scores), predictions.tokens
     return ScoreReport(
+        meta=predictions.meta,
+        cases_not_asked=len(key) - len(asked),
+        usage=usage_of(tokens, together.exact.count, prices) if tokens else None,
         runs=tuple(map(_summarise, by_run)),
-        all_runs=_summarise(scores),
-        pass_hat_k=pass_hat_k(_exact_runs_per_case(key, scores), len(runs)),
+        all_runs=together,
+        pass_hat_k=pass_hat_k(_exact_runs_per_case(asked, scores), len(runs)),
         failed_cases=tuple(score for score in scores if not score.is_exact()),
         not_in_the_key=_not_in_the_key(key, runs),
     )
