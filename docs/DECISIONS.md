@@ -244,6 +244,34 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **128.** No API key, header or environment variable is written. Inspect can log raw requests, which hold some of the provider's extra headers, and that is switched off. I ran it against a stand-in server on my own machine with a made-up key and searched every file for it. Inspect does record the commit and the git remote of the directory it runs in, with any password removed.
 
+## Covering a sick call
+
+**131.** The commands of Suite B are a sub-app, `shiftproof cover`. They need a `build`, a `score` and a `baselines` of their own, and new names next to the old ones would have been hard to tell apart. No command has more than three options, so the limit in 81 holds without a `noqa`. The sub-app is in `cover_cli.py`, and what all commands share is in `command_io.py`.
+
+**132.** The replacement works exactly the hours of the shift that fell out, and no other shift changes. The answer is then one name and one break, and every possible answer can be tried. Moving a shift, splitting the vacancy between two people or covering part of it would often be the better plan in practice. Those answers are rotas and no longer choices, and they are left out for now.
+
+**133.** An answer can give a break of 0 to 60 minutes, and a longer one is `no answer`. An hour is not enough for everybody. In 354 of 6,000 random vacancies a longer break lets a 16 or 17-year-old cover who is blocked otherwise, because it brings their day or week under the limit. For a vacancy of 10h11 that takes 2h11 of break. Allowing any break would count such covers as lawful, although a break that long makes two shifts out of one. So a vacancy is passed over if a longer break would let somebody else cover. A test tries every break up to the length of the shift and finds nobody else who could.
+
+**134.** A cover is lawful if the checker finds nothing at all, which is what clean means for a generated rota (73). A NEEDS_REVIEW therefore fails a cover too, although it is no violation. This is common. In 397 of the 1,141 vacancies that nobody can cover cleanly, somebody would leave only a NEEDS_REVIEW. The key keeps the severity of every finding, and the report says how many of the unlawful covers only need review.
+
+**135.** The key is what the checker says, and the solver that writes it uses nothing else. The mutations of Suite A work out their answer without a rule (84, 89), because there the question is whether a rota breaks one. Here the question is what the checker accepts, so there is no second opinion to ask. A mistake in a rule would be in the key as well. As a check on the solver I worked out 1,600 cases with a script that reads only the case files and shares no code with the rules, and it agreed on all 11,200 colleagues. The script is not part of the repository.
+
+**136.** The buckets are `none`, `one`, `few` (two or three) and `many` (four or more), and a set has the same number of each. Of the vacancies drawn at random, 19 percent fall in `none` and 8 percent in `many`. Base rotas are drawn until a vacancy falls in the wanted bucket. That took 12 tries on average for `many` and at most 50 in 400 searches, and the search stops with an error after 200. The base rotas have 8 employees and otherwise the settings of Suite A.
+
+**137.** Any colleague who can lawfully cover is a right answer, also one that a manager would not pick. Who should be asked first depends on pay, skills and fairness, and the rota holds none of these.
+
+**138.** `null` is right only if nobody can cover. If somebody could, it is a `wrong refusal`, however hard they were to find. In about a third of the `none` cases every colleague is already at work, so those can be refused without knowing a rule.
+
+**139.** The unlawful cover rate has a line of its own, because I count a cover that breaks a rule as worse than a shift left open. It is the share of all cases with a cover that left a finding. Cases without an answer count in the total, so the rate has to be read together with the number of those. The wrong refusal rate is next to it and counts only cases that someone could cover. An agent can lower one of the two by raising the other. A choice that cannot be put into the rota, such as a colleague who is already at work, leaves no finding and is a failure of its own kind. An unlawful cover where nobody could is also counted as an `impossible cover`.
+
+**140.** The solver runs in the table of methods and has to pass every case. It is marked as the solver, because it is the source of the key and no agent should be compared with it. If it ever failed a case, the key and the case files would not belong together.
+
+**141.** There are four baselines. `refuse_all` and `random_cover` need no thought, `first_free` takes the first colleague who is not at work, and `least_loaded` takes the one with the fewest hours that week. Over 40 seeds with three copies `least_loaded` passes 66 percent of the cases, so an agent has to do clearly better than that. The probe `short_vacancy` refuses a vacancy of 9 hours or more and is otherwise `first_free`. It passes 52 percent, which is 14 points behind, so the length of a vacancy gives little away. A test allows a probe 5 points above the best baseline, as in 114.
+
+**142.** An answers file has the same frame in both suites, with runs, tokens and `meta`, and each suite reads its own kind of entry (94). The strict reading of a completion (119) is shared as well. The break has to be a JSON number. Text such as `"30"` makes the case `no answer`.
+
+**143.** Two things that Suite A avoids can happen in a lawful cover. The first is a second shift on the same day, which 19 percent of the lawful covers are. The rules add up the hours of such a day and count the time between the shifts as a break (A11, A13). The task text of Suite A does not describe that (123), so Suite B needs its own. The second is an adult who works more than 48 hours in a week. No rule checks that limit, and clean rotas stay within it (111). In 1,200 cases, 12 of 2,298 lawful covers go past it even with an hour of break. I left them in, because the limit is an average, normally over 17 weeks, and the checker is what decides here.
+
 ## Tooling and layout
 
 **129.** CI has two jobs. One installs no extra, skips the tests of the runner and has to pass, which proves that the core stands alone. The other installs the extra and runs mypy and all tests. mypy is told that `inspect_ai` may be missing, so both jobs check the runner, the second one against Inspect's own types. One class, `PrerequisiteError`, comes from a private module, because Inspect raises it for a missing key or package and does not export it.
