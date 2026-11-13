@@ -1,13 +1,16 @@
 from collections.abc import Sequence
-from typing import Annotated
+from typing import Annotated, TypeVar
 
 from pydantic import AfterValidator, Field, TypeAdapter
 
 from shiftproof.cases.key import KeyEntry
 from shiftproof.model import Severity, repeated
+from shiftproof.scoring.matching import HasId
+
+EntryT = TypeVar("EntryT", bound=HasId)
 
 
-def _reject_repeated_ids(entries: Sequence[KeyEntry]) -> Sequence[KeyEntry]:
+def reject_repeated_ids(entries: Sequence[EntryT]) -> Sequence[EntryT]:
     duplicates = repeated(entry.id for entry in entries)
     if duplicates:
         raise ValueError(f"duplicate case ids: {duplicates}")
@@ -26,7 +29,7 @@ _KEY = TypeAdapter(
     Annotated[
         tuple[KeyEntry, ...],
         Field(min_length=1),
-        AfterValidator(_reject_repeated_ids),
+        AfterValidator(reject_repeated_ids),
         AfterValidator(_reject_reviews),
     ]
 )

@@ -7,6 +7,8 @@ from hypothesis import strategies as st
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.resolve import ResolvedConfig
 from shiftproof.config.schema import ParameterStatus
+from shiftproof.cover.situation import Situation
+from shiftproof.intervals import working_interval
 from shiftproof.model import Employee, Finding, Jurisdiction, Period, Rota, Shift
 from shiftproof.rules.registry import Rule
 
@@ -102,3 +104,25 @@ def shifts_of_everyone(draw: st.DrawFn) -> list[Shift]:
             shifts.append(shift_from(moment, minutes, unpaid, employee.id))
             moment += timedelta(minutes=minutes + draw(st.integers(0, 700)))
     return shifts
+
+
+# Two whole weeks from Monday 2 November, so no rest runs past what the rota shows.
+TWO_WEEKS = Period(start=date(2026, 11, 2), end=date(2026, 11, 15))
+SICK = worker(employee_id="sick")
+WEDNESDAY_NOON = ("2026-11-04T12:00", "2026-11-04T18:00")
+
+
+def sick_call(
+    vacancy: Span, employees: Sequence[Employee], shifts: Sequence[Shift] = ()
+) -> Situation:
+    (missed,) = worked(vacancy, employee_id=SICK.id)
+    return Situation(
+        sick_employee_id=SICK.id,
+        vacancy=working_interval(missed),
+        rota=Rota(
+            id="cover-001",
+            period=TWO_WEEKS,
+            employees=(SICK, *employees),
+            shifts=tuple(shifts),
+        ),
+    )
