@@ -264,3 +264,10 @@ def test_baselines_names_a_case_that_does_not_validate(damaged: Path) -> None:
     result = run_command("baselines", damaged)
     assert (result.exit_code, result.stdout) == (2, "")
     assert result.stderr.startswith(f"{broken} is not valid\nsick_employee_id: Field")
+
+
+def test_readme_shows_the_real_table(directory: Path) -> None:
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    table = run_command("baselines", directory).stdout
+    assert "cover build --seed 1 --copies 3 --out sick-calls\n" in readme
+    assert f"`baselines` prints:\n\n```text\n{table}```\n" in readme

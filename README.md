@@ -13,7 +13,7 @@ VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift st
 
 ## Where it stands
 
-It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. A model can be asked to find the violations in a rota. No agent writes rotas yet.
+It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. A model can be asked to find the violations in a rota. No agent writes rotas or finds cover yet.
 
 `check` exits 1 if it finds a violation and 2 if it cannot judge the file. `config` prints the Great Britain parameters for a date with the source and status of each. You need uv.
 
@@ -105,6 +105,34 @@ The mock needs the network once, to download the vocabulary that it counts token
 For a real model, `--model` takes the name that [Inspect's provider page](https://inspect.aisi.org.uk/providers.html) gives, hosted or local. Most providers also need a package of their own, which that page names, and `uv run --with openai shiftproof run ...` adds one for a single run. API keys are read from the environment and never written to a file. `--rules unspecified` names the four rules without their numbers, so that the model has to know them.
 
 `mock-run` then holds Inspect's log and an `answers.json` that `shiftproof score` reads. With `--price-in` and `--price-out`, `score` adds what a passing case cost at your prices.
+
+## Covering a sick call
+
+The second suite asks for a decision. An employee calls in sick, and a colleague has to take exactly that shift. The agent names the colleague and the unpaid break, as in `{"cover": {"employee_id": "e03", "unpaid_break_minutes": 30}}`, or answers `{"cover": null}` if nobody can take it lawfully. The cases and the scorer exist, but no command asks a model for cover yet.
+
+```sh
+uv run shiftproof cover build --seed 1 --copies 3 --out sick-calls
+uv run shiftproof cover baselines sick-calls
+```
+
+`build` writes the cases to `cases/` and the answers to `key.json`. A case is `none`, `one`, `few` or `many` after the number of colleagues who can lawfully cover, and `few` means two or three. `baselines` prints:
+
+```text
+12 cases, 3 none, 3 one, 3 few, 3 many, with 95% intervals
+
+method          passed           unlawful cover   wrong refusal
+refuse_all      25% (9-53)       0% (0-24)        100% (70-100)
+random_cover    23% (8-52)       22% (7-50)       0% (0-30)
+first_free      42% (19-68)      58% (32-81)      0% (0-30)
+least_loaded    67% (39-86)      33% (14-61)      0% (0-30)
+short_vacancy*  42% (19-68)      50% (25-75)      11% (2-43)
+solver+         100% (76-100)    0% (0-24)        0% (0-30)
+
+* a probe that looks for traces of how the cases were built
++ the solver that made the key, which has to pass every case
+```
+
+An unlawful cover is one that leaves a finding. `random_cover` fails mostly in another way, because it picks colleagues who are already at work. `least_loaded` gives the shift to whoever has the fewest hours that week and never looks at the law. `shiftproof cover score` compares a file of answers with the key.
 
 ## Limits
 
