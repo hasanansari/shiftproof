@@ -1,13 +1,14 @@
-"""Reads what an agent says about each rota.
+"""Reads what an agent says about each case.
 
 A model often returns something malformed, and that must cost it one case and never the
-run. Only the frame around the cases has to be right.
+run. Only the frame around the cases has to be right. Every suite has that frame, and
+reads its own kind of entry inside it.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from enum import StrEnum
-from typing import Annotated, NamedTuple, Self
+from typing import Annotated, Generic, NamedTuple, Self, TypeVar
 
 from pydantic import (
     AfterValidator,
@@ -22,6 +23,9 @@ from shiftproof.model import FrozenModel
 from shiftproof.rules.registry import registered_rule_ids
 from shiftproof.scoring.completion import object_in
 from shiftproof.wording import describe_invalid
+
+ShapeT = TypeVar("ShapeT", bound=FrozenModel)
+AnswerT = TypeVar("AnswerT")
 
 
 def _require_registered(rule_id: str) -> str:
@@ -113,21 +117,25 @@ class AnswersFile(FrozenModel):
         return self
 
 
-class Predictions(NamedTuple):
-    runs: Sequence[Run]
+class Predictions(NamedTuple, Generic[AnswerT]):
+    runs: Sequence[Mapping[str, AnswerT]]
     meta: Meta | None = None
     tokens: Sequence[Tokens] | None = None
 
 
-def read_answer(entry: object) -> Answer:
+def read_entry(entry: object, shape: type[ShapeT]) -> ShapeT | NoAnswer:
     """An entry is a JSON value, or the text of a whole completion."""
     try:
         document = object_in(entry) if isinstance(entry, str) else entry
-        return Claims.model_validate(document)
+        return shape.model_validate(document)
     except ValidationError as error:
         return NoAnswer(reason=describe_invalid(error))
     except ValueError as error:
         return NoAnswer(reason=str(error))
+
+
+def read_answer(entry: object) -> Answer:
+    return read_entry(entry, Claims)
 
 
 def _tokens_of(runs: Sequence[RunInFile]) -> Sequence[Tokens] | None:
@@ -136,10 +144,16 @@ def _tokens_of(runs: Sequence[RunInFile]) -> Sequence[Tokens] | None:
     return counted if len(counted) == len(runs) else None
 
 
-def read_predictions(document: bytes) -> Predictions:
+def read_runs(
+    document: bytes, read: Callable[[object], AnswerT]
+) -> Predictions[AnswerT]:
     file = AnswersFile.model_validate_json(document)
     answered = [
-        {case_id: read_answer(entry) for case_id, entry in run.cases.items()}
+        {case_id: read(entry) for case_id, entry in run.cases.items()}
         for run in file.runs
     ]
     return Predictions(answered, file.meta, _tokens_of(file.runs))
+
+
+def read_predictions(document: bytes) -> Predictions[Answer]:
+    return read_runs(document, read_answer)

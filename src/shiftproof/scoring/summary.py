@@ -7,7 +7,14 @@ from shiftproof.cases.key import KeyEntry
 from shiftproof.cases.mutations import Family
 from shiftproof.cases.targets import Margin
 from shiftproof.model import FrozenModel
-from shiftproof.scoring.answers import Claims, Meta, NoAnswer, Predictions, Run
+from shiftproof.scoring.answers import (
+    Answer,
+    Claims,
+    Meta,
+    NoAnswer,
+    Predictions,
+    Run,
+)
 from shiftproof.scoring.score import CaseScore, FailureKind, score_case
 from shiftproof.scoring.stats import pass_hat_k, wilson_interval
 from shiftproof.scoring.usage import Prices, Usage, usage_of
@@ -166,7 +173,9 @@ def _asked(key: Sequence[KeyEntry], meta: Meta | None) -> Sequence[KeyEntry]:
 
 
 def score_runs(
-    key: Sequence[KeyEntry], predictions: Predictions, prices: Prices | None = None
+    key: Sequence[KeyEntry],
+    predictions: Predictions[Answer],
+    prices: Prices | None = None,
 ) -> ScoreReport:
     asked, runs = _asked(key, predictions.meta), predictions.runs
     by_run = [
