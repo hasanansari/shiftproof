@@ -1,4 +1,5 @@
 from datetime import date
+from functools import cache
 from importlib import resources
 from pathlib import Path
 
@@ -9,11 +10,14 @@ from shiftproof.config.schema import JurisdictionConfig
 from shiftproof.model import Jurisdiction
 
 
-def _resolve_text(text: str, as_of: date) -> ResolvedConfig:
-    return resolve(JurisdictionConfig.model_validate(yaml.safe_load(text)), as_of)
+def _parse(text: str) -> JurisdictionConfig:
+    return JurisdictionConfig.model_validate(yaml.safe_load(text))
 
 
-def load_jurisdiction(jurisdiction: Jurisdiction, as_of: date) -> ResolvedConfig:
+# Parsing the file takes several times as long as judging a rota with it, and a packaged
+# file does not change while the program runs.
+@cache
+def _packaged(jurisdiction: Jurisdiction) -> JurisdictionConfig:
     name = f"{jurisdiction.value.lower()}.yaml"
     packaged = resources.files("shiftproof") / "jurisdictions" / name
     try:
@@ -21,8 +25,12 @@ def load_jurisdiction(jurisdiction: Jurisdiction, as_of: date) -> ResolvedConfig
     except FileNotFoundError as error:
         message = f"no configuration for jurisdiction {jurisdiction}"
         raise NotConfiguredError(message) from error
-    return _resolve_text(text, as_of)
+    return _parse(text)
+
+
+def load_jurisdiction(jurisdiction: Jurisdiction, as_of: date) -> ResolvedConfig:
+    return resolve(_packaged(jurisdiction), as_of)
 
 
 def load_from_path(path: Path, as_of: date) -> ResolvedConfig:
-    return _resolve_text(path.read_text(encoding="utf-8"), as_of)
+    return resolve(_parse(path.read_text(encoding="utf-8")), as_of)
