@@ -1,9 +1,8 @@
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
-from enum import IntEnum, StrEnum
 from pathlib import Path
-from typing import Annotated, NoReturn, TypeVar
+from typing import Annotated
 
 import typer
 from pydantic import ValidationError
@@ -14,6 +13,14 @@ from shiftproof.cases.generate import generate_rota
 from shiftproof.cases.key import KeyEntry
 from shiftproof.cases.spec import RotaSpec
 from shiftproof.checker import CheckResult, check_rota
+from shiftproof.command_io import (
+    ExitCode,
+    OutputFormat,
+    is_in_use,
+    read_input,
+    refuse,
+    write,
+)
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.render import render_config
 from shiftproof.config.resolve import NotConfiguredError
@@ -38,17 +45,6 @@ from shiftproof.wording import describe_invalid
 app = typer.Typer(add_completion=False)
 
 
-class ExitCode(IntEnum):
-    NO_VIOLATION = 0
-    VIOLATION = 1
-    NOT_JUDGED = 2
-
-
-class OutputFormat(StrEnum):
-    TEXT = "text"
-    JSON = "json"
-
-
 # The Monday that the example rotas start on.
 _DEFAULT_START = datetime.fromisoformat("2026-11-02")
 _RENDERERS = {OutputFormat.TEXT: render_text, OutputFormat.JSON: render_json}
@@ -57,7 +53,6 @@ _COMPARISON_RENDERERS = {
     OutputFormat.TEXT: render_comparison,
     OutputFormat.JSON: render_as_json,
 }
-ParsedT = TypeVar("ParsedT")
 
 
 def _print_version_and_exit(requested: bool) -> None:
@@ -89,11 +84,6 @@ def info() -> None:
     typer.echo(f"registered rules: {len(registered_rules())}")
 
 
-def _refuse(message: str) -> NoReturn:
-    typer.echo(message, err=True)
-    raise typer.Exit(ExitCode.NOT_JUDGED)
-
-
 @app.command("config")
 def show_config(
     jurisdiction: Jurisdiction,
@@ -103,7 +93,7 @@ def show_config(
     try:
         resolved = load_jurisdiction(jurisdiction, as_of.date())
     except NotConfiguredError as error:
-        _refuse(str(error))
+        refuse(str(error))
     typer.echo(render_config(resolved), nl=False)
 
 
@@ -111,12 +101,12 @@ def _read_rota(path: Path) -> Rota:
     try:
         return Rota.model_validate_json(path.read_bytes())
     except OSError as error:
-        _refuse(f"cannot read {path}: {error.strerror}")
+        refuse(f"cannot read {path}: {error.strerror}")
     except ValidationError as error:
-        _refuse(describe_invalid(error))
+        refuse(describe_invalid(error))
     except OverflowError as error:
         # Checking the period turns shift times into local dates, as judging does.
-        _refuse(str(error))
+        refuse(str(error))
 
 
 def _judge(rota: Rota, as_of: datetime | None) -> CheckResult:
@@ -124,7 +114,7 @@ def _judge(rota: Rota, as_of: datetime | None) -> CheckResult:
         return check_rota(rota, as_of.date() if as_of else None)
     except (NotConfiguredError, OverflowError) as error:
         # Dates at the edge of years 1 and 9999 validate, then overflow in arithmetic.
-        _refuse(str(error))
+        refuse(str(error))
 
 
 def _exit_code(result: CheckResult) -> ExitCode:
@@ -158,16 +148,6 @@ def check(
     raise typer.Exit(_exit_code(result))
 
 
-def _write(text: str, out: Path | None) -> None:
-    if out is None:
-        typer.echo(text, nl=False)
-        return
-    try:
-        out.write_text(text, encoding="utf-8", newline="\n")
-    except OSError as error:
-        _refuse(f"cannot write {out}: {error.strerror}")
-
-
 # Typer reads the options from the parameters, so six options need six of them.
 @app.command()
 def generate(  # noqa: PLR0913
@@ -198,22 +178,18 @@ def generate(  # noqa: PLR0913
         )
         rota = generate_rota(spec)
     except ValidationError as error:
-        _refuse(describe_invalid(error))
+        refuse(describe_invalid(error))
     except OverflowError as error:
-        _refuse(str(error))
-    _write(render_rota(rota), out)
-
-
-def _is_in_use(directory: Path) -> bool:
-    return directory.exists() and any(directory.iterdir())
+        refuse(str(error))
+    write(render_rota(rota), out)
 
 
 def _write_cases(cases: Sequence[Case], directory: Path) -> None:
     rotas = directory / "rotas"
     rotas.mkdir(parents=True)
     for case in cases:
-        _write(render_rota(case.rota), rotas / f"{case.id}.json")
-    _write(render_key(cases), directory / "key.json")
+        write(render_rota(case.rota), rotas / f"{case.id}.json")
+    write(render_key(cases), directory / "key.json")
 
 
 @app.command("cases")
@@ -232,42 +208,32 @@ def write_cases(
     Show an agent only what is in rotas/. Exits 2 if the directory is in use.
     """
     try:
-        if _is_in_use(out):
-            _refuse(f"{out} is not empty")
+        if is_in_use(out):
+            refuse(f"{out} is not empty")
         cases = build_cases(seed, copies)
         _write_cases(cases, out)
     except OSError as error:
-        _refuse(f"cannot write {out}: {error.strerror}")
+        refuse(f"cannot write {out}: {error.strerror}")
     typer.echo(summarise_cases(cases), nl=False)
-
-
-def _read_input(path: Path, parse: Callable[[bytes], ParsedT]) -> ParsedT:
-    # A command that reads several files has to say which one is wrong.
-    try:
-        return parse(path.read_bytes())
-    except OSError as error:
-        _refuse(f"cannot read {path}: {error.strerror}")
-    except ValidationError as error:
-        _refuse(f"{path} is not valid\n{describe_invalid(error)}")
 
 
 def _prices(price_in: float | None, price_out: float | None) -> Prices | None:
     if price_in is None and price_out is None:
         return None
     if price_in is None or price_out is None:
-        _refuse("--price-in and --price-out go together")
+        refuse("--price-in and --price-out go together")
     return Prices(input=price_in, output=price_out)
 
 
 def _read_rotas(cases_directory: Path) -> list[Rota]:
     files = sorted((cases_directory / "rotas").glob("*.json"))
-    return [_read_input(path, Rota.model_validate_json) for path in files]
+    return [read_input(path, Rota.model_validate_json) for path in files]
 
 
 def _read_key_of(cases_directory: Path, rotas: Sequence[Rota]) -> tuple[KeyEntry, ...]:
-    key = _read_input(cases_directory / "key.json", read_key)
+    key = read_input(cases_directory / "key.json", read_key)
     if sorted(rota.id for rota in rotas) != sorted(entry.id for entry in key):
-        _refuse(f"the rotas in {cases_directory} are not the ones in its key")
+        refuse(f"the rotas in {cases_directory} are not the ones in its key")
     return key
 
 
@@ -290,10 +256,10 @@ def score(
     Exits 0 however poor the score is, and 2 if a file cannot be read or used.
     """
     prices = _prices(price_in, price_out)
-    key = _read_input(key_file, read_key)
-    predictions = _read_input(predictions_file, read_predictions)
+    key = read_input(key_file, read_key)
+    predictions = read_input(predictions_file, read_predictions)
     if prices and not predictions.tokens:
-        _refuse(f"{predictions_file} has no token counts to price")
+        refuse(f"{predictions_file} has no token counts to price")
     report = score_runs(key, predictions, prices)
     typer.echo(_SCORE_RENDERERS[output_format](report), nl=False)
 
@@ -317,7 +283,7 @@ def show_baselines(
 def _read_rotas_to_ask(cases_directory: Path) -> list[Rota]:
     rotas = _read_rotas(cases_directory)
     if not rotas:
-        _refuse(f"there are no rotas in {cases_directory / 'rotas'}")
+        refuse(f"there are no rotas in {cases_directory / 'rotas'}")
     return rotas
 
 
@@ -326,9 +292,9 @@ def _needing_inspect() -> Iterator[None]:
     try:
         yield
     except ModuleNotFoundError as error:
-        _refuse(f"{error}. To install what this command needs: uv sync --extra eval")
+        refuse(f"{error}. To install what this command needs: uv sync --extra eval")
     except NoAnswersError as error:
-        _refuse(str(error))
+        refuse(str(error))
 
 
 # Six options again, as in generate.
@@ -359,15 +325,15 @@ def run_model(  # noqa: PLR0913
         from shiftproof.runner.run import add_scores, ask
         from shiftproof.runner.task import suite_a
 
-        if _is_in_use(out):
-            _refuse(f"{out} is not empty")
+        if is_in_use(out):
+            refuse(f"{out} is not empty")
         rotas = _read_rotas_to_ask(cases_directory)
         log = ask(suite_a(rotas, rules, limit), model, epochs, out / "logs")
-        _write(render_answers(export_log(Path(log.location))), out / "answers.json")
+        write(render_answers(export_log(Path(log.location))), out / "answers.json")
         # Read only now, after the model has answered.
         key = _read_key_of(cases_directory, rotas)
         add_scores(log, key)
-    predictions = _read_input(out / "answers.json", read_predictions)
+    predictions = read_input(out / "answers.json", read_predictions)
     typer.echo(render_scores(score_runs(key, predictions)), nl=False)
 
 
@@ -384,4 +350,4 @@ def export_answers(
     with _needing_inspect():
         from shiftproof.runner.export import export_log, render_answers
 
-        _write(render_answers(export_log(log_file)), out)
+        write(render_answers(export_log(log_file)), out)
