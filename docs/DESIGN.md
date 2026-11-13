@@ -1,6 +1,6 @@
 # Design
 
-A language model gets two jobs in shiftproof, to write a rota and to say what is wrong with one. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, cases with a known answer made from those rotas, a scorer for claims about them, and a runner that asks a model for such claims. The runner has only been used with a mock so far, and nothing asks a model to write a rota yet.
+A language model gets three jobs in shiftproof, to write a rota, to say what is wrong with one, and to find cover when somebody calls in sick. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, cases with a known answer made from those rotas, a scorer for claims about them, and a runner that asks a model for such claims. For sick calls there are cases and a scorer. The runner has only been used with a mock so far, and nothing asks a model to write a rota or to find cover yet.
 
 ## The model proposes and code decides
 
@@ -158,3 +158,53 @@ The entry above is a reply that could not be read, kept as text. A reply is an a
 The task text comes in two modes. With `--rules given` it states the four rules with their numbers and says how to read them, for example that exactly 11 hours of rest is lawful. That tests whether a model can apply a rule to a rota. With `--rules unspecified` it only names the rules and the Working Time Regulations 1998, which also tests whether the model knows them. Both modes say which date to report for each rule and how to answer ([decisions 120 to 122](DECISIONS.md)).
 
 Suite A has narrow limits. Every rota has one fault or none, so it does not show whether a model finds a second one. Nobody works twice in a day, and the text describes daily rest in a way that only fits such rotas ([decision 123](DECISIONS.md)). No rota crosses a clock change, so the offsets are there to read and never change. No employee has fortnightly rest, and the text does not mention it. The rota is always JSON, and a model might do better or worse with a table. The suite asks only for violations in a finished rota and says nothing about whether a model could write a lawful one.
+
+## Covering a sick call
+
+In Suite B an employee calls in sick, and a colleague has to take the shift. A wrong choice breaks a rule in the next version of the rota, and sometimes no choice is lawful. The cases, the scorer and the methods without a model exist. A runner for this suite does not.
+
+A case is a clean generated rota with one shift taken out. An agent sees the rota without that shift, the id of the sick employee, and the start and end of the vacancy. It answers with a colleague and the length of the unpaid break, or with `null` if nobody can take the shift lawfully:
+
+```json
+{"cover": {"employee_id": "e02", "unpaid_break_minutes": 30}, "explanation": "26 minutes would do"}
+```
+
+The colleague works exactly the hours of the vacancy, and nothing else in the rota changes ([decision 132](DECISIONS.md)). The explanation is optional and never scored.
+
+The break is part of the answer because it can decide the case. In `cover-009` of the set in the README, `e02` is 17 and has already worked 4h17 when the vacancy starts at 15:46. It lasts 4h09. With a break of 26 minutes the day has exactly 8 hours of work, and with 25 it breaks the rule on young workers' hours.
+
+A cover is lawful if `check_rota` finds nothing in the rota with the cover in it. A NEEDS_REVIEW counts as a finding too, since a rota that needs a person to decide is not a clean one ([decision 134](DECISIONS.md)).
+
+The solver tries every colleague with every break from 0 to 60 minutes and runs the checker on each result. The rest of the project keeps the answer to a case apart from the rules that check it. Here the checker defines the answer, so the solver may use it, and the key is what it found. The cost is that a mistake in a rule would be in the key as well ([decision 135](DECISIONS.md)).
+
+The key lists who can cover and with which breaks. For everybody else it gives the rules that fire with the break that leaves the fewest findings, or says that they are at work already. If an agent picks someone who is blocked, that shows which rule it missed.
+
+A set has as many cases with nobody who can cover as with one, with two or three, and with four or more. In the first of these buckets the right answer is `null`. An agent that never refuses fails at least a quarter of the cases, and one that always refuses fails the other three quarters ([decision 136](DECISIONS.md)).
+
+A case passes if the cover is lawful, whoever was chosen, or if the answer is `null` and nobody could. A failed case has one kind:
+
+| Kind | What the agent did |
+| --- | --- |
+| `unlawful cover` | chose a colleague and a break that leave a finding |
+| `overlap` | chose a colleague who is already at work |
+| `sick employee chosen` | gave the shift back to the person who is sick |
+| `unknown employee` | chose an id that is not in the rota |
+| `wrong refusal` | said `null` although somebody could |
+| `no answer` | gave nothing, or something that could not be read |
+
+The report puts the unlawful cover rate on a line of its own, for the same reason that Suite A does this with false positives. I count a cover that breaks a rule as worse than a shift left open. The wrong refusal rate is on the next line, because refusing more often is the easy way to a low first number. The report also says how many of the unlawful covers only need review and how many were impossible, which means that nobody could have covered ([decision 139](DECISIONS.md)).
+
+`shiftproof cover baselines` runs the methods that need no model. These are mean pass rates over 40 seeds with three copies each:
+
+| Method | Passed |
+| --- | --- |
+| `refuse_all` | 25.0% |
+| `random_cover` | 27.3% |
+| `first_free` | 52.5% |
+| `least_loaded` | 66.2% |
+| `short_vacancy` | 52.1% |
+| `solver` | 100% |
+
+`least_loaded` knows no rule and passes two cases in three, so an agent has to do clearly better than that. `short_vacancy` is a probe. It refuses long vacancies without looking at anyone, and it does no better than `first_free`, which it falls back on. The solver is in the table as a test of the key and of the case files ([decisions 140 and 141](DECISIONS.md)).
+
+Several things are left out. No other shift can be moved, and the vacancy cannot be split or covered in part. There is one vacancy in a case, so nobody is sick for several days. No case has NEEDS_REVIEW as its right answer. A lawful cover can also be a second shift on the same day, or take an adult past 48 hours in a week, which no rule here checks ([decision 143](DECISIONS.md)).
