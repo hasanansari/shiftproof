@@ -25,8 +25,9 @@ from shiftproof.report import (
     render_text,
     summarise_cases,
 )
+from shiftproof.report_lines import render_as_json
 from shiftproof.rules.registry import registered_rules
-from shiftproof.score_report import render_as_json, render_comparison, render_scores
+from shiftproof.score_report import render_comparison, render_scores
 from shiftproof.scoring.answers import NoAnswersError, RulesMode, read_predictions
 from shiftproof.scoring.compare import compare_methods
 from shiftproof.scoring.key import read_key
