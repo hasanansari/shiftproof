@@ -1,0 +1,233 @@
+[
+  {
+    "id": "cover-001",
+    "bucket": "none",
+    "sick_employee_id": "e06",
+    "feasible": [],
+    "blocked": [],
+    "overlap": [
+      "e01",
+      "e02",
+      "e03",
+      "e04",
+      "e05",
+      "e07",
+      "e08"
+    ]
+  },
+  {
+    "id": "cover-002",
+    "bucket": "many",
+    "sick_employee_id": "e07",
+    "feasible": [
+      {
+        "employee_id": "e02",
+        "outcomes": [
+          {
+            "shortest_break": 30,
+            "longest_break": 60,
+            "findings": []
+          },
+          {
+            "shortest_break": 0,
+            "longest_break": 29,
+            "findings": [
+              {
+                "rule_id": "breaks",
+                "severity": "VIOLATION",
+                "business_date": "2026-11-14"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "employee_id": "e03",
+        "outcomes": [
+          {
+            "shortest_break": 20,
+            "longest_break": 60,
+            "findings": []
+          },
+          {
+            "shortest_break": 0,
+            "longest_break": 19,
+            "findings": [
+              {
+                "rule_id": "breaks",
+                "severity": "VIOLATION",
+                "business_date": "2026-11-14"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "employee_id": "e04",
+        "outcomes": [
+          {
+            "shortest_break": 20,
+            "longest_break": 60,
+            "findings": []
+          },
+          {
+            "shortest_break": 0,
+            "longest_break": 19,
+            "findings": [
+              {
+                "rule_id": "breaks",
+                "severity": "VIOLATION",
+                "business_date": "2026-11-14"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "employee_id": "e05",
+        "outcomes": [
+          {
+            "shortest_break": 20,
+            "longest_break": 60,
+            "findings": []
+          },
+          {
+            "shortest_break": 0,
+            "longest_break": 19,
+            "findings": [
+              {
+                "rule_id": "breaks",
+                "severity": "VIOLATION",
+                "business_date": "2026-11-14"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "blocked": [
+      {
+        "employee_id": "e06",
+        "outcomes": [
+          {
+            "shortest_break": 20,
+            "longest_break": 60,
+            "findings": [
+              {
+                "rule_id": "weekly_rest",
+                "severity": "NEEDS_REVIEW",
+                "business_date": "2026-11-09"
+              }
+            ]
+          },
+          {
+            "shortest_break": 0,
+            "longest_break": 19,
+            "findings": [
+              {
+                "rule_id": "weekly_rest",
+                "severity": "NEEDS_REVIEW",
+                "business_date": "2026-11-09"
+              },
+              {
+                "rule_id": "breaks",
+                "severity": "VIOLATION",
+                "business_date": "2026-11-14"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "overlap": [
+      "e01",
+      "e08"
+    ]
+  },
+  {
+    "id": "cover-003",
+    "bucket": "few",
+    "sick_employee_id": "e04",
+    "feasible": [
+      {
+        "employee_id": "e05",
+        "outcomes": [
+          {
+            "shortest_break": 0,
+            "longest_break": 60,
+            "findings": []
+          }
+        ]
+      },
+      {
+        "employee_id": "e06",
+        "outcomes": [
+          {
+            "shortest_break": 0,
+            "longest_break": 60,
+            "findings": []
+          }
+        ]
+      },
+      {
+        "employee_id": "e07",
+        "outcomes": [
+          {
+            "shortest_break": 0,
+            "longest_break": 60,
+            "findings": []
+          }
+        ]
+      }
+    ],
+    "blocked": [],
+    "overlap": [
+      "e01",
+      "e02",
+      "e03",
+      "e08"
+    ]
+  },
+  {
+    "id": "cover-004",
+    "bucket": "one",
+    "sick_employee_id": "e08",
+    "feasible": [
+      {
+        "employee_id": "e03",
+        "outcomes": [
+          {
+            "shortest_break": 0,
+            "longest_break": 60,
+            "findings": []
+          }
+        ]
+      }
+    ],
+    "blocked": [
+      {
+        "employee_id": "e07",
+        "outcomes": [
+          {
+            "shortest_break": 0,
+            "longest_break": 60,
+            "findings": [
+              {
+                "rule_id": "weekly_rest",
+                "severity": "VIOLATION",
+                "business_date": "2026-11-09"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "overlap": [
+      "e01",
+      "e02",
+      "e04",
+      "e05",
+      "e06"
+    ]
+  }
+]

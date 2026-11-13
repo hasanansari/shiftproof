@@ -24,6 +24,7 @@ from shiftproof.command_io import (
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.render import render_config
 from shiftproof.config.resolve import NotConfiguredError
+from shiftproof.cover_cli import cover_app
 from shiftproof.model import Jurisdiction, Rota, Severity
 from shiftproof.report import (
     render_json,
@@ -43,6 +44,7 @@ from shiftproof.scoring.usage import Prices
 from shiftproof.wording import describe_invalid
 
 app = typer.Typer(add_completion=False)
+app.add_typer(cover_app, name="cover")
 
 
 # The Monday that the example rotas start on.

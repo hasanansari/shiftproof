@@ -1,7 +1,6 @@
 """The lines that the score reports of all suites have in common."""
 
 from collections.abc import Mapping, Sequence
-from enum import StrEnum
 from typing import TypeVar
 
 from shiftproof.model import FrozenModel
@@ -13,7 +12,8 @@ from shiftproof.wording import counted, on_one_line
 FAILED_CASES_SHOWN = 5
 WIDE_BELOW = 10
 
-KindT = TypeVar("KindT", bound=StrEnum)
+# Names of groups and of failures come from enums whose members are text.
+NameT = TypeVar("NameT", bound=str)
 
 
 def percent(share: float | None) -> str:
@@ -74,11 +74,11 @@ def _group_line(name: str, rate: Rate) -> str:
     return f"  {name:<11}  {with_interval(rate)}, n is {rate.cases}{note}"
 
 
-def group_lines(title: str, rates: Mapping[str, Rate]) -> list[str]:
+def group_lines(title: str, rates: Mapping[NameT, Rate]) -> list[str]:
     return [title, *(_group_line(name, rate) for name, rate in rates.items())]
 
 
-def failure_line(failures: Mapping[KindT, int]) -> str:
+def failure_line(failures: Mapping[NameT, int]) -> str:
     kinds = (f"{count} {kind}" for kind, count in failures.items() if count)
     return f"failures: {', '.join(kinds) or 'none'}"
 
@@ -132,8 +132,9 @@ def unknown_lines(unknown_cases: int) -> list[str]:
     return ["", f"not scored: {entries} to a case that is not in the key"]
 
 
-def table_row(name: str, *rates: str) -> str:
-    return f"{name:<14}{''.join(f'{rate:<17}' for rate in rates)}".rstrip()
+def table_row(name: str, *rates: str, name_width: int = 14) -> str:
+    cells = "".join(f"{rate:<17}" for rate in rates)
+    return f"{name:<{name_width}}{cells}".rstrip()
 
 
 def render_as_json(report: FrozenModel) -> str:

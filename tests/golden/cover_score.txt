@@ -1,0 +1,33 @@
+13 cases, 1 run, with 95% intervals
+passed: 15% (4-42), 2 of 13
+unlawful cover rate: 31% (13-58), 4 of 13
+wrong refusal rate: 11% (2-43), 1 of 9
+unlawful covers that only need review: 1
+impossible covers, where nobody could: 1
+passed by bucket
+  none         25% (5-70), n is 4, so the interval is wide
+  one          11% (2-43), n is 9, so the interval is wide
+failures: 2 no answer, 4 unlawful cover, 2 overlap, 1 sick employee chosen, 1 unknown employee, 1 wrong refusal
+
+5 of 11 failed cases
+break too short, run 1, one: unlawful cover
+  key: able (break 20-60)
+  answered: able (break 19)
+  found: VIOLATION breaks 2026-11-04
+blocked, run 1, one: unlawful cover
+  key: able (break 20-60)
+  answered: tired (break 30)
+  found: VIOLATION daily_rest 2026-11-04
+needs review, run 1, one: unlawful cover
+  key: able (break 20-60)
+  answered: unclear (break 30)
+  found: NEEDS_REVIEW weekly_rest 2026-11-04
+impossible, run 1, none: unlawful cover
+  key: nobody
+  answered: unclear (break 0)
+  found: VIOLATION breaks 2026-11-04, NEEDS_REVIEW weekly_rest 2026-11-04
+overlap, run 1, one: overlap
+  key: able (break 20-60)
+  answered: busy (break 30)
+
+not scored: 1 answer to a case that is not in the key

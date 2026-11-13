@@ -40,14 +40,14 @@ def _in_iso_format(value: date) -> str:
     return value.isoformat()
 
 
-def _as_json(document: object) -> str:
+def as_json(document: object) -> str:
     return json.dumps(document, default=_in_iso_format, indent=2) + "\n"
 
 
 def render_rota(rota: Rota) -> str:
     # Pydantic would write an offset of +00:00 as Z, which reads as UTC and not as the
     # local time of a rota in London.
-    return _as_json(rota.model_dump())
+    return as_json(rota.model_dump())
 
 
 def _on_one_line(value: object) -> str:
@@ -74,7 +74,7 @@ def render_rota_by_line(rota: Rota) -> str:
 
 
 def render_key(cases: Iterable[Case]) -> str:
-    return _as_json([case.model_dump(exclude={"rota"}) for case in cases])
+    return as_json([case.model_dump(exclude={"rota"}) for case in cases])
 
 
 def _has_a_violation(case: Case) -> bool:
