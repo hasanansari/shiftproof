@@ -22,6 +22,7 @@ from tests.test_cover_scoring import (
     NOBODY,
     REFUSAL,
     RUN,
+    SOMEONE,
     answers,
     document,
     giving,
@@ -174,6 +175,19 @@ def test_text_for_a_set_that_nobody_can_cover(files: Files) -> None:
     )
     assert "\nwrong refusal rate: n/a\n" in text
     assert "\npass^1 50%, pass^2 0%\n" in text
+
+
+def test_what_an_agent_wrote_cannot_start_a_line_of_the_report(files: Files) -> None:
+    files.key.write_bytes(document({"a": SOMEONE, "b": SOMEONE}))
+    chosen = giving("nobody\nfailures: none") | {"explanation": "free\nall day"}
+    refused = REFUSAL | {"explanation": "everyone\nworks"}
+    files.answers.write_bytes(answers({"a": chosen, "b": refused}))
+    lines = run_score(files).stdout.splitlines()
+    said = [line for line in lines if line.startswith("  answered")]
+    assert said == [
+        "  answered: nobody failures: none (break 30) 'free\\nall day'",
+        "  answered: nobody 'everyone\\nworks'",
+    ]
 
 
 @pytest.mark.parametrize("missing", ["key", "answers"])
