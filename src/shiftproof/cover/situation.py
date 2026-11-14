@@ -12,6 +12,16 @@ from shiftproof.model import FrozenModel, Rota, Shift
 LONGEST_BREAK = 60
 
 
+def with_shift(rota: Rota, shift: Shift) -> Rota:
+    return Rota(
+        id=rota.id,
+        timezone=rota.timezone,
+        period=rota.period,
+        employees=rota.employees,
+        shifts=(*rota.shifts, shift),
+    )
+
+
 class Situation(FrozenModel):
     """All that an agent is shown. The rota no longer has the shift that is open."""
 
@@ -57,11 +67,6 @@ class Situation(FrozenModel):
         )
 
     def covered_by(self, employee_id: str, unpaid_break_minutes: int) -> Rota:
-        replacement = self.replacement(employee_id, unpaid_break_minutes)
-        return Rota(
-            id=self.rota.id,
-            timezone=self.rota.timezone,
-            period=self.rota.period,
-            employees=self.rota.employees,
-            shifts=(*self.rota.shifts, replacement),
+        return with_shift(
+            self.rota, self.replacement(employee_id, unpaid_break_minutes)
         )

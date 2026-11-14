@@ -4,7 +4,7 @@ Only the checker says what is lawful. That makes the solver part of the key and 
 competitor of an agent (decision 135).
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from itertools import groupby
 
 from shiftproof.checker import check_rota, first_business_date
@@ -15,7 +15,7 @@ from shiftproof.cover.key import (
     Outcome,
     bucket_of,
 )
-from shiftproof.cover.situation import LONGEST_BREAK, Situation
+from shiftproof.cover.situation import LONGEST_BREAK, Situation, with_shift
 from shiftproof.model import Rota
 
 BREAKS = range(LONGEST_BREAK + 1)
@@ -28,32 +28,36 @@ def _part_of(rota: Rota, employee_id: str) -> Rota:
 
 
 def what_is_found(
-    situation: Situation, employee_id: str, unpaid: int
-) -> tuple[Consequence, ...]:
-    covered = situation.covered_by(employee_id, unpaid)
+    situation: Situation, employee_id: str, breaks: Iterable[int]
+) -> Iterator[tuple[Consequence, ...]]:
+    """What the checker finds with each of the breaks, one after another."""
     # Every rule judges one employee at a time, so the others are left out to save time.
     # The date of the parameters still comes from the whole rota.
-    own, as_of = _part_of(covered, employee_id), first_business_date(covered)
-    return tuple(
-        Consequence(
-            rule_id=finding.rule_id,
-            severity=finding.severity,
-            business_date=finding.business_date,
+    own = _part_of(situation.rota, employee_id)
+    as_of = first_business_date(situation.covered_by(employee_id, 0))
+    for unpaid in breaks:
+        covered = with_shift(own, situation.replacement(employee_id, unpaid))
+        yield tuple(
+            Consequence(
+                rule_id=finding.rule_id,
+                severity=finding.severity,
+                business_date=finding.business_date,
+            )
+            for finding in check_rota(covered, as_of).findings
         )
-        for finding in check_rota(own, as_of).findings
-    )
 
 
 def who_can_cover(situation: Situation, breaks: Sequence[int]) -> list[str]:
     return [
         employee_id
         for employee_id in situation.free_colleagues()
-        if any(not what_is_found(situation, employee_id, unpaid) for unpaid in breaks)
+        if any(not found for found in what_is_found(situation, employee_id, breaks))
     ]
 
 
 def _outcomes(situation: Situation, employee_id: str) -> Sequence[Outcome]:
-    found = {each: what_is_found(situation, employee_id, each) for each in BREAKS}
+    each_found = what_is_found(situation, employee_id, BREAKS)
+    found = dict(zip(BREAKS, each_found, strict=True))
     alike = (list(breaks) for _, breaks in groupby(found, key=found.__getitem__))
     outcomes = [
         Outcome(

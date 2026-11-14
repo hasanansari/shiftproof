@@ -196,4 +196,4 @@ def test_parameters_are_those_of_the_first_day_of_the_whole_rota() -> None:
         sick_employee_id=SICK.id, vacancy=working_interval(missed), rota=old
     )
     with pytest.raises(NotConfiguredError):
-        what_is_found(situation, "e1", 0)
+        list(what_is_found(situation, "e1", [0]))
