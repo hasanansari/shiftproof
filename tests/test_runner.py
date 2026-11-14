@@ -16,7 +16,6 @@ pytest.importorskip("inspect_ai")
 from inspect_ai import Task
 from inspect_ai.log import EvalLog, read_eval_log
 from inspect_ai.model import ChatMessage, Model, ModelOutput, ModelUsage, get_model
-from inspect_ai.model._providers.mockllm import MockLLM
 
 from shiftproof.cases.build import Case, build_cases
 from shiftproof.cases.targets import Margin
@@ -29,6 +28,8 @@ from shiftproof.scoring.answers import RulesMode, read_predictions
 from shiftproof.scoring.key import read_key
 from shiftproof.scoring.score import FailureKind
 from shiftproof.scoring.summary import score_runs
+
+pytestmark = pytest.mark.usefixtures("counted_without_the_network")
 
 CASES = build_cases(1, 1)
 CASE_OF_TEXT = {task_text(case.rota, RulesMode.GIVEN): case.id for case in CASES}
@@ -88,16 +89,6 @@ def reading_from(script: Mapping[str, str]) -> Model:
 
     model: Model = get_model("mockllm/model", custom_outputs=reply)
     return model
-
-
-@pytest.fixture(autouse=True)
-def counted_without_the_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The mock would otherwise download a vocabulary to count its tokens with."""
-
-    async def count(_: MockLLM, text: str) -> int:
-        return len(text.split())
-
-    monkeypatch.setattr(MockLLM, "count_text_tokens", count, raising=False)
 
 
 @pytest.fixture

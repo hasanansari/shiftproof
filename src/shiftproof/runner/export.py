@@ -9,6 +9,7 @@ from inspect_ai.log import EvalLog, EvalSample, read_eval_log
 from inspect_ai.model import ModelUsage
 from pydantic import ValidationError
 
+from shiftproof.runner.task import TASK_NAME
 from shiftproof.scoring.answers import (
     AnswersFile,
     Meta,
@@ -32,8 +33,10 @@ def _read_log(log_file: Path) -> EvalLog:
         raise NoAnswersError(f"{log_file} is not an Inspect log") from error
 
 
-def finished_log(log_file: Path) -> EvalLog:
+def finished_log(log_file: Path, task: str) -> EvalLog:
     log = _read_log(log_file)
+    if log.eval.task != task:
+        raise NoAnswersError(f"{log_file} is a log of {log.eval.task}, not of {task}")
     if log.status != "success":
         # Its missing answers would count against the model.
         reason = log.error.message if log.error else log.status
@@ -93,7 +96,7 @@ def _run(samples: Sequence[EvalSample]) -> RunInFile:
 
 def export_log(log_file: Path) -> AnswersFile:
     """One run for each epoch."""
-    log = finished_log(log_file)
+    log = finished_log(log_file, TASK_NAME)
     runs = tuple(map(_run, samples_by_epoch(log)))
     return AnswersFile(meta=meta_of(log, runs, Meta), runs=runs)
 
