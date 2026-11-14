@@ -9,6 +9,7 @@ import typer
 from shiftproof.command_io import (
     OutputFormat,
     is_in_use,
+    needing_inspect,
     prices_from,
     read_input,
     refuse,
@@ -28,6 +29,7 @@ from shiftproof.cover_report import (
     summarise_covers,
 )
 from shiftproof.report_lines import render_as_json
+from shiftproof.scoring.answers import RulesMode
 
 cover_app = typer.Typer(help="Find lawful cover for the shift of a sick employee.")
 
@@ -130,3 +132,72 @@ def show_baselines(
     key = _read_key_of(directory, situations)
     comparison = compare_cover_methods(key, situations)
     typer.echo(_COMPARISON_RENDERERS[output_format](comparison), nl=False)
+
+
+def _read_situations_to_ask(directory: Path) -> list[Situation]:
+    situations = _read_situations(directory)
+    if not situations:
+        refuse(f"there are no cases in {directory / 'cases'}")
+    return situations
+
+
+# Typer reads the options from the parameters, so seven options need seven of them.
+@cover_app.command("run")
+def run_model(  # noqa: PLR0913
+    directory: Annotated[Path, typer.Argument(metavar="CASES_DIR")],
+    *,
+    model: Annotated[
+        str, typer.Option(help="Goes to Inspect AI as it is, for example openai/NAME.")
+    ],
+    out: Annotated[Path, typer.Option(help="Directory to write, new or empty.")],
+    epochs: Annotated[
+        int, typer.Option(min=1, help="How often to ask about each sick call.")
+    ] = 1,
+    rules: Annotated[
+        RulesMode, typer.Option(help="Give the rules with their numbers, or by name.")
+    ] = RulesMode.GIVEN,
+    attempts: Annotated[
+        int, typer.Option(min=1, help="The most answers to a case. 1 allows no repair.")
+    ] = 3,
+    limit: Annotated[
+        int | None, typer.Option(min=1, help="Ask about the first cases only.")
+    ] = None,
+) -> None:
+    """Ask a model to cover the sick calls of a set, and score its answers.
+
+    An answer that fails the checks is sent back with what they found. Exits 0 however
+    poor the score is, and 2 if there are no answers to score.
+    """
+    with needing_inspect():
+        from shiftproof.runner.cover_export import export_cover_log
+        from shiftproof.runner.cover_task import suite_b
+        from shiftproof.runner.run import add_scores, write_answers
+        from shiftproof.runner.scorer import lawful_cover
+
+        if is_in_use(out):
+            refuse(f"{out} is not empty")
+        situations = _read_situations_to_ask(directory)
+        task = suite_b(situations, rules, attempts, limit)
+        log = write_answers(task, model, epochs, out, export_cover_log)
+        # Read only now, after the model has answered.
+        key = _read_key_of(directory, situations)
+        add_scores(log, lawful_cover(key))
+    predictions = read_input(out / "answers.json", read_decisions)
+    typer.echo(render_cover_scores(score_covers(key, predictions)), nl=False)
+
+
+@cover_app.command("export")
+def export_answers(
+    log_file: Annotated[Path, typer.Argument(metavar="LOG")],
+    *,
+    out: Annotated[Path, typer.Option(help="File to write.")],
+) -> None:
+    """Write the answers in the log of an earlier run to a file that score can read.
+
+    Exits 2 if the run did not finish or the log is not one of ours.
+    """
+    with needing_inspect():
+        from shiftproof.runner.cover_export import export_cover_log
+        from shiftproof.runner.export import render_answers
+
+        write(render_answers(export_cover_log(log_file)), out)

@@ -37,6 +37,8 @@ def cases_directory(tmp_path: Path) -> Path:
     [
         pytest.param(["run", "set", "--model", "mockllm/model"], id="run"),
         pytest.param(["export", "some.eval"], id="export"),
+        pytest.param(["cover", "run", "set", "--model", "a/b"], id="cover run"),
+        pytest.param(["cover", "export", "some.eval"], id="cover export"),
     ],
 )
 def test_a_command_that_needs_inspect_says_how_to_install_it(
@@ -51,7 +53,7 @@ def test_a_command_that_needs_inspect_says_how_to_install_it(
     assert not out.exists()
 
 
-def test_the_other_commands_work_without_it(cases_directory: Path) -> None:
+def test_the_other_commands_of_suite_a_work_without_it(cases_directory: Path) -> None:
     rota = cases_directory / "rotas" / "case-002.json"
     assert command("check", rota).exit_code == 1
 
@@ -62,3 +64,19 @@ def test_the_other_commands_work_without_it(cases_directory: Path) -> None:
     assert "\nexact: 9% (2-38), 1 of 11\n" in scored.stdout
 
     assert command("baselines", cases_directory).exit_code == 0
+
+
+def test_the_other_commands_of_suite_b_work_without_it(tmp_path: Path) -> None:
+    directory = tmp_path / "covers"
+    built = command("cover", "build", "--seed", 1, "--copies", 1, "--out", directory)
+    assert built.exit_code == 0
+
+    answers = tmp_path / "answers.json"
+    answers.write_text(
+        json.dumps({"runs": [{"cases": {"cover-001": {"cover": None}}}]})
+    )
+    scored = command("cover", "score", directory / "key.json", answers)
+    assert scored.exit_code == 0, scored.output
+    assert "\npassed: 25% (5-70), 1 of 4\n" in scored.stdout
+
+    assert command("cover", "baselines", directory).exit_code == 0

@@ -14,6 +14,9 @@ from inspect_ai.scorer import (
 from inspect_ai.solver import TaskState
 
 from shiftproof.cases.key import KeyEntry
+from shiftproof.cover.answers import read_decision
+from shiftproof.cover.key import CoverKeyEntry
+from shiftproof.cover.score import score_cover
 from shiftproof.scoring.answers import read_answer
 from shiftproof.scoring.score import score_case
 
@@ -45,3 +48,13 @@ def exact_match(key: Sequence[KeyEntry]) -> Scorer:
         return score_case(state.epoch, entries[str(state.sample_id)], answer).failure
 
     return _scorer_named("exact_match", failure_of)
+
+
+def lawful_cover(key: Sequence[CoverKeyEntry]) -> Scorer:
+    entries = {entry.id: entry for entry in key}
+
+    def failure_of(state: TaskState) -> str | None:
+        answer = read_decision(state.output.completion)
+        return score_cover(state.epoch, entries[str(state.sample_id)], answer).failure
+
+    return _scorer_named("lawful_cover", failure_of)
