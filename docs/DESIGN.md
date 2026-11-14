@@ -1,6 +1,6 @@
 # Design
 
-A language model gets three jobs in shiftproof, to write a rota, to say what is wrong with one, and to find cover when somebody calls in sick. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, cases with a known answer made from those rotas, a scorer for claims about them, and a runner that asks a model for such claims. For sick calls there are cases and a scorer. The runner has only been used with a mock so far, and nothing asks a model to write a rota or to find cover yet.
+A language model gets three jobs in shiftproof, to write a rota, to say what is wrong with one, and to find cover when somebody calls in sick. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, cases with a known answer made from those rotas, a scorer for claims about them, sick calls with a scorer of their own, and a runner that asks a model for claims or for cover. The runner has been tried on a few cases with a model on a local Ollama server, to see that the parts work together. Nothing asks a model to write a rota yet.
 
 ## The model proposes and code decides
 
@@ -138,9 +138,9 @@ Tells are removed only as far as the probes can find them. A program that is tra
 
 ## Asking a model
 
-`shiftproof run` asks a model to find the violations in every rota of a set, a task I call Suite A. It needs the optional extra `eval`, which installs Inspect AI. No real model has been run yet, only Inspect's mock.
+`shiftproof run` asks a model to find the violations in every rota of a set, a task I call Suite A. It needs the optional extra `eval`, which installs Inspect AI.
 
-Inspect passes the text to the provider, repeats requests that fail, runs several samples at once and writes a log. The name after `--model` goes to it unchanged, so there is no list of models in shiftproof and no code for a provider. Everything that decides something is in the core. It builds the text from the configuration, reads the reply, compares the claims with the key and writes the report.
+Inspect passes the text to the provider, repeats requests that fail, runs several samples at once and writes a log. A local server that answers one request at a time makes the others wait. In a run of 11 rotas six requests had waited for ten minutes, were given up and were sent again, which cost time and lost no answer. The times in the log include such waiting. The name after `--model` goes to it unchanged, so there is no list of models in shiftproof and no code for a provider. Everything that decides something is in the core. It builds the text from the configuration, reads the reply, compares the claims with the key and writes the report.
 
 A run goes in one direction. The rotas become samples that hold the task text and one rota each. When the last reply is in, the log is turned into `answers.json`, and only then is the key read. The report comes from `answers.json` and is the one that `shiftproof score` prints for it. The verdicts are also added to the log, so `inspect view` shows the same passes and failures ([decisions 117 and 118](DECISIONS.md)). `shiftproof export` makes the answers file again from a log, without calling the model.
 
@@ -161,7 +161,7 @@ Suite A has narrow limits. Every rota has one fault or none, so it does not show
 
 ## Covering a sick call
 
-In Suite B an employee calls in sick, and a colleague has to take the shift. A wrong choice breaks a rule in the next version of the rota, and sometimes no choice is lawful. The cases, the scorer and the methods without a model exist. A runner for this suite does not.
+In Suite B an employee calls in sick, and a colleague has to take the shift. A wrong choice breaks a rule in the next version of the rota, and sometimes no choice is lawful.
 
 A case is a clean generated rota with one shift taken out. An agent sees the rota without that shift, the id of the sick employee, and the start and end of the vacancy. It answers with a colleague and the length of the unpaid break, or with `null` if nobody can take the shift lawfully:
 
@@ -208,3 +208,29 @@ The report puts the unlawful cover rate on a line of its own, for the same reaso
 `least_loaded` knows no rule and passes two cases in three, so an agent has to do clearly better than that. `short_vacancy` is a probe. It refuses long vacancies without looking at anyone, and it does no better than `first_free`, which it falls back on. The solver is in the table as a test of the key and of the case files ([decisions 140 and 141](DECISIONS.md)).
 
 Several things are left out. No other shift can be moved, and the vacancy cannot be split or covered in part. There is one vacancy in a case, so nobody is sick for several days. No case has NEEDS_REVIEW as its right answer. A lawful cover can also be a second shift on the same day, or take an adult past 48 hours in a week, which no rule here checks ([decision 143](DECISIONS.md)).
+
+## Asking a model for cover
+
+`shiftproof cover run` puts the sick calls of a set to a model. The text, the log, the answers file and the late reading of the key are as in Suite A. What is new is a loop. The model answers, the core checks the answer, and if something is wrong the model reads what it is and answers again. `--attempts` limits the number of answers, and the default is three ([decisions 145 and 151](DECISIONS.md)).
+
+A case ends with a lawful cover, with a refusal or with the last attempt. Any other answer is followed by a message like this one, for a choice of `e06` with a break of 10 minutes:
+
+```text
+Your answer was checked. This is the result:
+
+NEEDS_REVIEW e06 2026-11-09 weekly_rest: longest rest in the week of 2026-11-09 is 28h28m, 35h required [Working Time Regulations 1998, reg. 11]
+VIOLATION e06 2026-11-14 breaks: 7h34m of working time, longest break 10m, 20m required [Working Time Regulations 1998, reg. 12]
+1 violation, 1 needs review
+
+Answer again with one JSON object of the same form and nothing else.
+```
+
+The findings are what `shiftproof check` prints for the rota with this cover in it. If the answer cannot be put into the rota, one line gives the reason, such as `'e01' already has a shift that overlaps the open shift`. A reply that cannot be read gets the same reason that the report would show.
+
+The message is about the model's own answer and nothing else. Who else could cover, how many could and whether anybody can are the answer to the case, and with a hint about any of them the model would no longer be the one who finds it ([decision 147](DECISIONS.md)). For the same reason a refusal is never challenged. If the loop asked again after a wrong one, the question itself would say that somebody can cover. A model that gives up too soon therefore fails the case, and the wrong refusal rate shows how often that happens ([decision 146](DECISIONS.md)).
+
+The loop measures whether a model can use a checker, which is a different skill from knowing the rules. Take a method that knows no rule and names a colleague at random, always with an hour's break. On 480 cases it would pass 27 percent with one answer. With three answers and another name each time it would pass 55 percent, and all it takes from the messages is that a name was wrong. A high final rate therefore does not show that a model understands daily rest.
+
+So the report gives both rates and the number of cases that were repaired in between. The first attempt gets the same prompt as a run with `--attempts 1`. The other rates and the kinds of failure are those of the final answers, and a failed case is printed with every attempt, so one can read what the model did with a message ([decision 149](DECISIONS.md)). With `--rules unspecified` the first rate is also the only one that shows knowledge of the law, because a finding names the limit that was missed.
+
+Every attempt sends the whole conversation again, with the rota in it, so three attempts cost more than three times the input of one. The token counts include all of them, and the tokens per passing case show what the repairs cost ([decision 150](DECISIONS.md)).
