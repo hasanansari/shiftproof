@@ -13,7 +13,7 @@ VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift st
 
 ## Where it stands
 
-It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. A model can be asked to find the violations in a rota. No agent writes rotas or finds cover yet.
+It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. A model can be asked to find the violations in a rota, or to cover a shift when somebody calls in sick. No agent writes rotas yet.
 
 `check` exits 1 if it finds a violation and 2 if it cannot judge the file. `config` prints the Great Britain parameters for a date with the source and status of each. You need uv.
 
@@ -24,7 +24,7 @@ uv run shiftproof check examples/rotas/close_then_open.json
 uv run shiftproof config GB --as-of 2026-06-01
 ```
 
-Once the dependencies are installed, the tests and every command except `run` need no network and no API key.
+Once the dependencies are installed, the tests and every command except `run` and `cover run` need no network and no API key.
 
 ## Generating a rota
 
@@ -81,7 +81,7 @@ No probe gets more verdicts right than `flag_all`, which flags every rota. `seve
 
 ## Running a model
 
-`run` asks a model about every rota in a set and scores its answers. It calls the model through [Inspect AI](https://inspect.aisi.org.uk), which is an optional extra. No real model has been run yet, and no provider has been tried.
+`run` asks a model about every rota in a set and scores its answers. It calls the model through [Inspect AI](https://inspect.aisi.org.uk), which is an optional extra. The only provider tried so far is Ollama on my own machine, with a few cases of each suite to check that it works.
 
 ```sh
 uv sync --extra eval
@@ -104,11 +104,13 @@ The mock needs the network once, to download the vocabulary that it counts token
 
 For a real model, `--model` takes the name that [Inspect's provider page](https://inspect.aisi.org.uk/providers.html) gives, hosted or local. Most providers also need a package of their own, which that page names, and `uv run --with openai shiftproof run ...` adds one for a single run. API keys are read from the environment and never written to a file. `--rules unspecified` names the four rules without their numbers, so that the model has to know them.
 
+A local Ollama server needs a window that fits the text. Mine starts with 4,096 tokens and cut a prompt of 5,911 down to 2,050 without an error, so I start it with `OLLAMA_CONTEXT_LENGTH=16384 ollama serve`.
+
 `mock-run` then holds Inspect's log and an `answers.json` that `shiftproof score` reads. With `--price-in` and `--price-out`, `score` adds what a passing case cost at your prices.
 
 ## Covering a sick call
 
-The second suite asks for a decision. An employee calls in sick, and a colleague has to take exactly that shift. The agent names the colleague and the unpaid break, as in `{"cover": {"employee_id": "e03", "unpaid_break_minutes": 30}}`, or answers `{"cover": null}` if nobody can take it lawfully. The cases and the scorer exist, but no command asks a model for cover yet.
+The second suite asks for a decision. An employee calls in sick, and a colleague has to take exactly that shift. The agent names the colleague and the unpaid break, as in `{"cover": {"employee_id": "e03", "unpaid_break_minutes": 30}}`, or answers `{"cover": null}` if nobody can take it lawfully.
 
 ```sh
 uv run shiftproof cover build --seed 1 --copies 3 --out sick-calls
@@ -133,6 +135,30 @@ solver+         100% (76-100)    0% (0-24)        0% (0-30)
 ```
 
 An unlawful cover is one that leaves a finding. `random_cover` fails mostly in another way, because it picks colleagues who are already at work. `least_loaded` gives the shift to whoever has the fewest hours that week and never looks at the law. `shiftproof cover score` compares a file of answers with the key.
+
+## Running Suite B
+
+Suite B is the one with the sick calls, and `cover run` asks a model about them. An answer that fails the checks goes back with what they found, and the model may answer again. A refusal ends the case, right or wrong. There are three attempts for each case unless `--attempts` says otherwise.
+
+```sh
+uv run shiftproof cover run sick-calls --model mockllm/model --limit 3 --out mock-cover
+```
+
+The mock never gives a readable answer, so it uses up its attempts. The report of this mock run of Suite B starts with:
+
+```text
+model: mockllm/model
+prompt v1, rules given, 1 epoch of 3 cases
+up to 3 attempts for each case
+not asked and not scored: 9 cases of the key
+3 cases, 1 run, with 95% intervals
+passed on the first attempt: 0% (0-56), 0 of 3
+passed on the final attempt: 0% (0-56), 0 of 3
+repaired: 0 of the 3 that failed at first
+mean number of attempts: 3.0
+```
+
+The first attempt shows what a model makes of the rules, and the final one also whether it can use a checker. For a real run, build the set with `--copies 10` or more, because half of 12 cases passed gives an interval from 25 to 75 percent, and half of 40 gives 35 to 65.
 
 ## Limits
 

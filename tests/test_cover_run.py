@@ -217,3 +217,14 @@ def test_neither_suite_exports_a_log_of_the_other(tmp_path: Path) -> None:
     assert result.exit_code == 2
     assert result.stderr == f"{of_rotas} is a log of suite_a, not of suite_b\n"
     assert not list(tmp_path.glob("*.json"))
+
+
+def test_readme_shows_the_start_of_a_real_mock_run(tmp_path: Path) -> None:
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    suite = tmp_path / "sick-calls"
+    command("cover", "build", "--seed", 1, "--copies", 3, "--out", suite)
+    options = (*MOCK, "--limit", 3, "--out", tmp_path / "out")
+    report = command("cover", "run", suite, *options).stdout
+    _, _, after = readme.partition("this mock run of Suite B starts with:\n\n")
+    lines = report.splitlines(keepends=True)
+    assert after.startswith(f"```text\n{''.join(lines[:9])}```\n")
