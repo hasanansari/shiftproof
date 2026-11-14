@@ -127,12 +127,17 @@ _RULES: Mapping[RulesMode, Callable[[ResolvedConfig], str]] = {
 }
 
 
+def rules_text(config: ResolvedConfig, rules: RulesMode) -> str:
+    """The part that every suite has, so that no two of them state other rules."""
+    return _RULES[rules](config)
+
+
 def instructions(config: ResolvedConfig, rules: RulesMode) -> str:
     return f"""\
 You check a rota of workers in Great Britain against four rules. Find every breach of \
 them.
 
-{_RULES[rules](config)}
+{rules_text(config, rules)}
 
 Report each breach once, with the id of the rule, the id of the employee and one date:
 

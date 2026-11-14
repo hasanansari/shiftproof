@@ -1,6 +1,6 @@
 """Shows in Inspect what the scoring core says. It judges nothing itself."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from inspect_ai.scorer import (
     CORRECT,
@@ -18,17 +18,13 @@ from shiftproof.scoring.answers import read_answer
 from shiftproof.scoring.score import score_case
 
 
-def exact_match(key: Sequence[KeyEntry]) -> Scorer:
-    entries = {entry.id: entry for entry in key}
-
+def _scorer_named(name: str, failure_of: Callable[[TaskState], str | None]) -> Scorer:
     async def judge(state: TaskState, target: Target) -> Score:
-        completion = state.output.completion
-        entry = entries[str(state.sample_id)]
-        scored = score_case(state.epoch, entry, read_answer(completion))
+        failure = failure_of(state)
         return Score(
-            value=CORRECT if scored.is_exact() else INCORRECT,
-            answer=completion,
-            metadata={"failure": scored.failure},
+            value=INCORRECT if failure else CORRECT,
+            answer=state.output.completion,
+            metadata={"failure": failure},
         )
 
     # Inspect writes the arguments of a scorer into the log. This function has none,
@@ -36,6 +32,16 @@ def exact_match(key: Sequence[KeyEntry]) -> Scorer:
     def without_arguments() -> Scorer:
         return judge
 
-    register = scorer(metrics=[accuracy()], name="exact_match")
+    register = scorer(metrics=[accuracy()], name=name)
     registered: Scorer = register(without_arguments)()
     return registered
+
+
+def exact_match(key: Sequence[KeyEntry]) -> Scorer:
+    entries = {entry.id: entry for entry in key}
+
+    def failure_of(state: TaskState) -> str | None:
+        answer = read_answer(state.output.completion)
+        return score_case(state.epoch, entries[str(state.sample_id)], answer).failure
+
+    return _scorer_named("exact_match", failure_of)

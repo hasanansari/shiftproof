@@ -1,5 +1,4 @@
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated
@@ -17,6 +16,8 @@ from shiftproof.command_io import (
     ExitCode,
     OutputFormat,
     is_in_use,
+    needing_inspect,
+    prices_from,
     read_input,
     refuse,
     write,
@@ -36,11 +37,10 @@ from shiftproof.report import (
 from shiftproof.report_lines import render_as_json
 from shiftproof.rules.registry import registered_rules
 from shiftproof.score_report import render_comparison, render_scores
-from shiftproof.scoring.answers import NoAnswersError, RulesMode, read_predictions
+from shiftproof.scoring.answers import RulesMode, read_predictions
 from shiftproof.scoring.compare import compare_methods
 from shiftproof.scoring.key import read_key
 from shiftproof.scoring.summary import score_runs
-from shiftproof.scoring.usage import Prices
 from shiftproof.wording import describe_invalid
 
 app = typer.Typer(add_completion=False)
@@ -219,14 +219,6 @@ def write_cases(
     typer.echo(summarise_cases(cases), nl=False)
 
 
-def _prices(price_in: float | None, price_out: float | None) -> Prices | None:
-    if price_in is None and price_out is None:
-        return None
-    if price_in is None or price_out is None:
-        refuse("--price-in and --price-out go together")
-    return Prices(input=price_in, output=price_out)
-
-
 def _read_rotas(cases_directory: Path) -> list[Rota]:
     files = sorted((cases_directory / "rotas").glob("*.json"))
     return [read_input(path, Rota.model_validate_json) for path in files]
@@ -257,7 +249,7 @@ def score(
 
     Exits 0 however poor the score is, and 2 if a file cannot be read or used.
     """
-    prices = _prices(price_in, price_out)
+    prices = prices_from(price_in, price_out)
     key = read_input(key_file, read_key)
     predictions = read_input(predictions_file, read_predictions)
     if prices and not predictions.tokens:
@@ -289,16 +281,6 @@ def _read_rotas_to_ask(cases_directory: Path) -> list[Rota]:
     return rotas
 
 
-@contextmanager
-def _needing_inspect() -> Iterator[None]:
-    try:
-        yield
-    except ModuleNotFoundError as error:
-        refuse(f"{error}. To install what this command needs: uv sync --extra eval")
-    except NoAnswersError as error:
-        refuse(str(error))
-
-
 # Six options again, as in generate.
 @app.command("run")
 def run_model(  # noqa: PLR0913
@@ -322,9 +304,10 @@ def run_model(  # noqa: PLR0913
 
     Exits 0 however poor the score is, and 2 if there are no answers to score.
     """
-    with _needing_inspect():
+    with needing_inspect():
         from shiftproof.runner.export import export_log, render_answers
         from shiftproof.runner.run import add_scores, ask
+        from shiftproof.runner.scorer import exact_match
         from shiftproof.runner.task import suite_a
 
         if is_in_use(out):
@@ -334,7 +317,7 @@ def run_model(  # noqa: PLR0913
         write(render_answers(export_log(Path(log.location))), out / "answers.json")
         # Read only now, after the model has answered.
         key = _read_key_of(cases_directory, rotas)
-        add_scores(log, key)
+        add_scores(log, exact_match(key))
     predictions = read_input(out / "answers.json", read_predictions)
     typer.echo(render_scores(score_runs(key, predictions)), nl=False)
 
@@ -349,7 +332,7 @@ def export_answers(
 
     Exits 2 if the run did not finish or the log is not one of ours.
     """
-    with _needing_inspect():
+    with needing_inspect():
         from shiftproof.runner.export import export_log, render_answers
 
         write(render_answers(export_log(log_file)), out)

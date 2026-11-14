@@ -1,6 +1,7 @@
-"""What all commands share: exit codes, files, and how they refuse."""
+"""What all commands share: exit codes, files, prices, and how they refuse."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from enum import IntEnum, StrEnum
 from pathlib import Path
 from typing import NoReturn, TypeVar
@@ -8,6 +9,8 @@ from typing import NoReturn, TypeVar
 import typer
 from pydantic import ValidationError
 
+from shiftproof.scoring.answers import NoAnswersError
+from shiftproof.scoring.usage import Prices
 from shiftproof.wording import describe_invalid
 
 ParsedT = TypeVar("ParsedT")
@@ -51,3 +54,21 @@ def read_input(path: Path, parse: Callable[[bytes], ParsedT]) -> ParsedT:
         refuse(f"cannot read {path}: {error.strerror}")
     except ValidationError as error:
         refuse(f"{path} is not valid\n{describe_invalid(error)}")
+
+
+def prices_from(price_in: float | None, price_out: float | None) -> Prices | None:
+    if price_in is None and price_out is None:
+        return None
+    if price_in is None or price_out is None:
+        refuse("--price-in and --price-out go together")
+    return Prices(input=price_in, output=price_out)
+
+
+@contextmanager
+def needing_inspect() -> Iterator[None]:
+    try:
+        yield
+    except ModuleNotFoundError as error:
+        refuse(f"{error}. To install what this command needs: uv sync --extra eval")
+    except NoAnswersError as error:
+        refuse(str(error))

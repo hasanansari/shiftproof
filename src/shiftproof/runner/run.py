@@ -1,17 +1,15 @@
 """Calls the model through Inspect, and afterwards adds the scores to the log."""
 
 import sys
-from collections.abc import Sequence
 from contextlib import redirect_stdout
 from pathlib import Path
 
 from inspect_ai import Task, eval, score
 from inspect_ai.log import EvalLog, write_eval_log
 from inspect_ai.model import Model, get_model
+from inspect_ai.scorer import Scorer
 from rich.text import Text
 
-from shiftproof.cases.key import KeyEntry
-from shiftproof.runner.scorer import exact_match
 from shiftproof.scoring.answers import NoAnswersError
 
 
@@ -49,9 +47,9 @@ def ask(task: Task, model: str | Model, epochs: int, log_directory: Path) -> Eva
     return log
 
 
-def add_scores(log: EvalLog, key: Sequence[KeyEntry]) -> None:
+def add_scores(log: EvalLog, scorer: Scorer) -> None:
     """Makes `inspect view` show the passes and failures of the report."""
     with redirect_stdout(sys.stderr):
         # Scoring takes no model, and naming none makes sure that it cannot call one.
-        scored = score(log, exact_match(key), model="none", display="none")
+        scored = score(log, scorer, model="none", display="none")
         write_eval_log(scored)

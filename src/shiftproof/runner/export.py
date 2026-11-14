@@ -1,8 +1,9 @@
-"""Turns an Inspect log into the answers file. Nothing else reads these logs."""
+"""Turns an Inspect log into the answers file."""
 
 from collections.abc import Sequence
 from itertools import chain, groupby
 from pathlib import Path
+from typing import TypeVar
 
 from inspect_ai.log import EvalLog, EvalSample, read_eval_log
 from inspect_ai.model import ModelUsage
@@ -19,14 +20,20 @@ from shiftproof.scoring.completion import object_in
 from shiftproof.scoring.usage import total_of
 from shiftproof.wording import describe_invalid
 
+MetaT = TypeVar("MetaT", bound=Meta)
 
-def _finished_log(log_file: Path) -> EvalLog:
+
+def _read_log(log_file: Path) -> EvalLog:
     try:
-        log = read_eval_log(log_file, resolve_attachments=True)
+        return read_eval_log(log_file, resolve_attachments=True)
     except OSError as error:
         raise NoAnswersError(f"cannot read {log_file}: {error.strerror}") from error
     except ValueError as error:
         raise NoAnswersError(f"{log_file} is not an Inspect log") from error
+
+
+def finished_log(log_file: Path) -> EvalLog:
+    log = _read_log(log_file)
     if log.status != "success":
         # Its missing answers would count against the model.
         reason = log.error.message if log.error else log.status
@@ -34,7 +41,7 @@ def _finished_log(log_file: Path) -> EvalLog:
     return log
 
 
-def _entry(completion: str) -> object:
+def entry_of(completion: str) -> object:
     try:
         return object_in(completion)
     except ValueError:
@@ -51,7 +58,7 @@ def _tokens_of(usage: ModelUsage) -> Tokens:
     )
 
 
-def _tokens(samples: Sequence[EvalSample]) -> Tokens | None:
+def tokens_in(samples: Sequence[EvalSample]) -> Tokens | None:
     # A local server may not count tokens, and then there is no total to give.
     if not all(sample.model_usage for sample in samples):
         return None
@@ -59,39 +66,36 @@ def _tokens(samples: Sequence[EvalSample]) -> Tokens | None:
     return total_of([_tokens_of(usage) for usage in usages])
 
 
-def _run(samples: Sequence[EvalSample]) -> RunInFile:
-    entries = {str(sample.id): _entry(sample.output.completion) for sample in samples}
-    return RunInFile(tokens=_tokens(samples), cases=entries)
-
-
-def _runs(samples: Sequence[EvalSample]) -> tuple[RunInFile, ...]:
-    in_order = sorted(samples, key=lambda sample: (sample.epoch, str(sample.id)))
-    by_epoch = groupby(in_order, key=lambda sample: sample.epoch)
-    return tuple(_run(list(epoch)) for _, epoch in by_epoch)
-
-
-def _meta(log: EvalLog, runs: Sequence[RunInFile]) -> Meta:
-    return Meta.model_validate(
-        {
-            "model": log.eval.model,
-            "prompt_version": log.metadata.get("prompt_version"),
-            "rules": log.metadata.get("rules"),
-            "epochs": len(runs),
-            "cases": len(runs[0].cases),
-        }
+def samples_by_epoch(log: EvalLog) -> list[list[EvalSample]]:
+    in_order = sorted(
+        log.samples or [], key=lambda sample: (sample.epoch, str(sample.id))
     )
+    by_epoch = groupby(in_order, key=lambda sample: sample.epoch)
+    return [list(samples) for _, samples in by_epoch]
+
+
+def meta_of(log: EvalLog, runs: Sequence[RunInFile], shape: type[MetaT]) -> MetaT:
+    counts = {"epochs": len(runs), "cases": len(runs[0].cases)}
+    try:
+        # The task put the rest into the metadata when it was asked.
+        return shape.model_validate({"model": log.eval.model} | counts | log.metadata)
+    except ValidationError as error:
+        raise NoAnswersError(
+            f"{log.location} is not the log of a shiftproof run\n"
+            f"{describe_invalid(error)}"
+        ) from error
+
+
+def _run(samples: Sequence[EvalSample]) -> RunInFile:
+    entries = {str(each.id): entry_of(each.output.completion) for each in samples}
+    return RunInFile(tokens=tokens_in(samples), cases=entries)
 
 
 def export_log(log_file: Path) -> AnswersFile:
     """One run for each epoch."""
-    log = _finished_log(log_file)
-    runs = _runs(log.samples or [])
-    try:
-        return AnswersFile(meta=_meta(log, runs), runs=runs)
-    except ValidationError as error:
-        raise NoAnswersError(
-            f"{log_file} is not the log of a shiftproof run\n{describe_invalid(error)}"
-        ) from error
+    log = finished_log(log_file)
+    runs = tuple(map(_run, samples_by_epoch(log)))
+    return AnswersFile(meta=meta_of(log, runs, Meta), runs=runs)
 
 
 def render_answers(file: AnswersFile) -> str:

@@ -6,7 +6,13 @@ from pydantic import Field
 
 from shiftproof.cover.situation import LONGEST_BREAK
 from shiftproof.model import FrozenModel
-from shiftproof.scoring.answers import NoAnswer, Predictions, read_entry, read_runs
+from shiftproof.scoring.answers import (
+    AnswersFile,
+    NoAnswer,
+    Predictions,
+    predictions_in,
+    read_entry,
+)
 
 
 class Cover(FrozenModel):
@@ -31,4 +37,4 @@ def read_decision(entry: object) -> CoverAnswer:
 
 
 def read_decisions(document: bytes) -> Predictions[CoverAnswer]:
-    return read_runs(document, read_decision)
+    return predictions_in(AnswersFile.model_validate_json(document), read_decision)

@@ -144,10 +144,9 @@ def _tokens_of(runs: Sequence[RunInFile]) -> Sequence[Tokens] | None:
     return counted if len(counted) == len(runs) else None
 
 
-def read_runs(
-    document: bytes, read: Callable[[object], AnswerT]
+def predictions_in(
+    file: AnswersFile, read: Callable[[object], AnswerT]
 ) -> Predictions[AnswerT]:
-    file = AnswersFile.model_validate_json(document)
     answered = [
         {case_id: read(entry) for case_id, entry in run.cases.items()}
         for run in file.runs
@@ -156,4 +155,4 @@ def read_runs(
 
 
 def read_predictions(document: bytes) -> Predictions[Answer]:
-    return read_runs(document, read_answer)
+    return predictions_in(AnswersFile.model_validate_json(document), read_answer)
