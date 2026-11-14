@@ -11,7 +11,7 @@ from shiftproof.cover.compare import score_method
 from shiftproof.cover.methods import CoverMethod, MethodKind, baselines, probes, solver
 from shiftproof.cover.situation import Situation
 from shiftproof.model import Shift
-from tests.builders import WEDNESDAY_NOON, Span, sick_call, worked, worker
+from tests.builders import WEDNESDAY_NOON, Span, covers, sick_call, worked, worker
 
 COLLEAGUES = [worker(employee_id=name) for name in ("e1", "e2", "e3")]
 
@@ -86,7 +86,7 @@ def test_short_vacancy_refuses_from_nine_hours_on(
     assert ask("short_vacancy", (), vacancy) == choice
 
 
-CASES = build_covers(1, copies=3)
+CASES = covers(1, 3)
 KEY = [case.key for case in CASES]
 SITUATIONS = [case.situation for case in CASES]
 
@@ -134,9 +134,10 @@ def test_every_method_has_measured_numbers_and_a_kind() -> None:
     assert set(kinds.values()) == {MethodKind.BASELINE}
 
 
+# Four seeds with one copy make 16 cases, on top of the 12 above.
 @pytest.mark.parametrize("seed", range(4))
 def test_solver_passes_every_case(seed: int) -> None:
-    cases = build_covers(seed, copies=1)
+    cases = covers(seed, 1)
     row = score_method(
         solver(), [case.key for case in cases], [case.situation for case in cases]
     )

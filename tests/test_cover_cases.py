@@ -7,11 +7,12 @@ from shiftproof.checker import check_rota
 from shiftproof.cover.build import CoverCase, NoVacancyError, build_covers
 from shiftproof.cover.key import Bucket, bucket_of
 from shiftproof.cover.situation import Situation
+from tests.builders import covers
 
 
 @pytest.fixture(scope="module", params=[1, 2, 3], ids=lambda seed: f"seed {seed}")
 def cases(request: pytest.FixtureRequest) -> tuple[CoverCase, ...]:
-    return build_covers(request.param, copies=2)
+    return covers(request.param, 2)
 
 
 @pytest.mark.parametrize(
@@ -55,10 +56,7 @@ def test_no_two_cases_share_a_base_rota(cases: tuple[CoverCase, ...]) -> None:
 
 
 def test_order_of_the_buckets_depends_on_the_seed() -> None:
-    orders = {
-        tuple(case.key.bucket for case in build_covers(seed, copies=1))
-        for seed in range(3)
-    }
+    orders = {tuple(case.key.bucket for case in covers(seed, 1)) for seed in range(3)}
     assert len(orders) == 3
 
 
@@ -75,7 +73,7 @@ def test_search_for_a_vacancy_ends_with_the_reason(
         build_covers(1, copies=5)
 
 
-SITUATION = build_covers(1, copies=1)[0].situation.model_dump()
+SITUATION = covers(1, 1)[0].situation.model_dump()
 
 
 @pytest.mark.parametrize(

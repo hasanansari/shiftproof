@@ -3,6 +3,7 @@
 import json
 import re
 import shutil
+from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
 
@@ -11,11 +12,11 @@ from typer.testing import CliRunner, Result
 
 from shiftproof.cli import app
 from shiftproof.cover.answers import read_decisions
-from shiftproof.cover.build import build_covers
 from shiftproof.cover.key import Bucket, read_cover_key
 from shiftproof.cover.situation import Situation
 from shiftproof.cover.summary import CoverReport, score_covers
 from shiftproof.cover_report import render_situation
+from tests.builders import covers
 from tests.test_cover_baselines import MEASURED
 from tests.test_cover_scoring import (
     KEY,
@@ -30,6 +31,13 @@ from tests.test_cover_scoring import (
 )
 
 GOLDEN = Path(__file__).parent / "golden"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def shared_sets() -> Iterator[None]:
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("shiftproof.cover_cli.build_covers", covers)
+        yield
 
 
 def build(options: str, out: Path) -> Result:
@@ -53,7 +61,7 @@ def test_command_writes_a_file_for_every_case(tmp_path: Path) -> None:
     assert build("--seed 2 --copies 1", out).exit_code == 0
     assert {path.name for path in out.iterdir()} == {"cases", "key.json"}
 
-    cases = build_covers(2, copies=1)
+    cases = covers(2, 1)
     written = {path.name: path.read_text("utf-8") for path in out.glob("cases/*")}
     assert written == {
         f"{case.key.id}.json": render_situation(case.situation) for case in cases
@@ -224,10 +232,15 @@ def damaged(directory: Path, tmp_path: Path) -> Path:
     return Path(shutil.copytree(directory, tmp_path / "set"))
 
 
-def test_baselines_marks_the_probe_and_the_solver(directory: Path) -> None:
+@pytest.fixture(scope="module")
+def table(directory: Path) -> str:
     result = run_command("baselines", directory)
     assert result.exit_code == 0
-    heading, _, _, *rows, _, probe_note, solver_note = result.stdout.splitlines()
+    return result.stdout
+
+
+def test_baselines_marks_the_probe_and_the_solver(table: str) -> None:
+    heading, _, _, *rows, _, probe_note, solver_note = table.splitlines()
     assert heading == "12 cases, 3 none, 3 one, 3 few, 3 many, with 95% intervals"
     assert [row.split()[0] for row in rows] == [
         "refuse_all",
@@ -266,8 +279,7 @@ def test_baselines_names_a_case_that_does_not_validate(damaged: Path) -> None:
     assert result.stderr.startswith(f"{broken} is not valid\nsick_employee_id: Field")
 
 
-def test_readme_shows_the_real_table(directory: Path) -> None:
+def test_readme_shows_the_real_table(table: str) -> None:
     readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
-    table = run_command("baselines", directory).stdout
     assert "cover build --seed 1 --copies 3 --out sick-calls\n" in readme
     assert f"`baselines` prints:\n\n```text\n{table}```\n" in readme

@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
+from functools import cache
 from zoneinfo import ZoneInfo
 
 from hypothesis import strategies as st
@@ -7,6 +8,7 @@ from hypothesis import strategies as st
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.resolve import ResolvedConfig
 from shiftproof.config.schema import ParameterStatus
+from shiftproof.cover.build import build_covers
 from shiftproof.cover.situation import Situation
 from shiftproof.intervals import working_interval
 from shiftproof.model import Employee, Finding, Jurisdiction, Period, Rota, Shift
@@ -109,6 +111,8 @@ def shifts_of_everyone(draw: st.DrawFn) -> list[Shift]:
 # Two whole weeks from Monday 2 November, so no rest runs past what the rota shows.
 TWO_WEEKS = Period(start=date(2026, 11, 2), end=date(2026, 11, 15))
 SICK = worker(employee_id="sick")
+# Several tests read the same sets, and building one takes a while. Cases are immutable.
+covers = cache(build_covers)
 WEDNESDAY_NOON = ("2026-11-04T12:00", "2026-11-04T18:00")
 
 

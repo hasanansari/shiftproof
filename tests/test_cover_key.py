@@ -6,18 +6,20 @@ from datetime import date
 import pytest
 
 from shiftproof.checker import check_rota
-from shiftproof.cover.build import CoverCase, build_covers
+from shiftproof.cover.build import CoverCase
 from shiftproof.cover.key import Outcome, bucket_of
 from shiftproof.cover.situation import LONGEST_BREAK, Situation
 from shiftproof.cover.solver import who_can_cover
+from tests.builders import covers
 
+# Ten seeds with one copy make 40 cases, ten in each bucket.
 SEEDS = range(10)
 Found = list[tuple[str, str, str, date]]
 
 
 @pytest.fixture(scope="module")
 def cases() -> list[CoverCase]:
-    return [case for seed in SEEDS for case in build_covers(seed, copies=1)]
+    return [case for seed in SEEDS for case in covers(seed, 1)]
 
 
 def outcomes_of(cases: Sequence[CoverCase]) -> list[tuple[Situation, str, Outcome]]:
@@ -89,6 +91,8 @@ def able_in_the_key(case: CoverCase) -> list[str]:
 
 
 def test_no_break_over_an_hour_lets_anyone_else_cover(cases: list[CoverCase]) -> None:
+    # A long vacancy has over 500 breaks, so four seeds try them all. For the others
+    # the longest one is enough, because a longer break never adds a finding.
     for case in cases[:16]:
         every_break = range(case.situation.minutes())
         assert who_can_cover(case.situation, every_break) == able_in_the_key(case)
