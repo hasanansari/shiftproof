@@ -312,6 +312,23 @@ def test_a_model_that_inspect_rejects_writes_nothing(
     assert not out.exists()
 
 
+def test_an_error_of_a_type_that_inspect_does_not_export_is_shown_as_well(
+    cases_directory: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class NotExportedError(Exception):
+        pass
+
+    def without_a_key(_: str) -> Model:
+        raise NotExportedError("[bold]ERROR[/bold]: no key for this provider")
+
+    monkeypatch.setattr(run, "get_model", without_a_key)
+    out = tmp_path / "out"
+    result = command("run", cases_directory, "--model", "some/model", "--out", out)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == "ERROR: no key for this provider\n"
+    assert not out.exists()
+
+
 def test_a_run_that_breaks_off_leaves_a_log_and_no_answers(
     cases_directory: Path, tmp_path: Path
 ) -> None:

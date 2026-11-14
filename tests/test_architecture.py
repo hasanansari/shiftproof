@@ -13,10 +13,10 @@ def modules_named_by(node: ast.AST) -> list[str]:
     return [alias.name for alias in aliases]
 
 
-def imports_inspect_ai(path: Path) -> bool:
+def modules_of_inspect_ai(path: Path) -> list[list[str]]:
     nodes = ast.walk(ast.parse(path.read_text(encoding="utf-8")))
     names = chain.from_iterable(map(modules_named_by, nodes))
-    return any(name.split(".")[0] == "inspect_ai" for name in names)
+    return [name.split(".") for name in names if name.split(".")[0] == "inspect_ai"]
 
 
 def test_only_the_model_runner_may_import_inspect_ai() -> None:
@@ -24,7 +24,17 @@ def test_only_the_model_runner_may_import_inspect_ai() -> None:
     offenders = [
         path.relative_to(PACKAGE).as_posix()
         for path in sources
-        if MODEL_RUNNER not in path.parents and imports_inspect_ai(path)
+        if MODEL_RUNNER not in path.parents and modules_of_inspect_ai(path)
     ]
     assert sources
     assert offenders == []
+
+
+def test_the_model_runner_imports_nothing_private_from_inspect_ai() -> None:
+    modules = [
+        parts
+        for path in MODEL_RUNNER.glob("*.py")
+        for parts in modules_of_inspect_ai(path)
+    ]
+    assert modules
+    assert [parts for parts in modules if any(part[0] == "_" for part in parts)] == []
