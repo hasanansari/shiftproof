@@ -3,6 +3,7 @@
 from collections import Counter
 from collections.abc import Sequence
 
+from shiftproof.cover.answers import CoverPredictions
 from shiftproof.cover.key import Bucket, CoverKeyEntry
 from shiftproof.cover.methods import (
     CoverMethod,
@@ -14,7 +15,6 @@ from shiftproof.cover.methods import (
 from shiftproof.cover.situation import Situation
 from shiftproof.cover.summary import CoverScores, score_covers
 from shiftproof.model import FrozenModel
-from shiftproof.scoring.answers import Predictions
 
 
 class CoverMethodScore(FrozenModel):
@@ -36,7 +36,7 @@ def score_method(
     key: Sequence[CoverKeyEntry],
     situations: Sequence[Situation],
 ) -> CoverMethodScore:
-    report = score_covers(key, Predictions(method.answer_all(situations)))
+    report = score_covers(key, CoverPredictions(method.answer_all(situations)))
     return CoverMethodScore(
         name=method.name,
         kind=method.kind,

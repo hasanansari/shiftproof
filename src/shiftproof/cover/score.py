@@ -24,6 +24,8 @@ class CoverScore(FrozenModel):
     failure: CoverFailure | None
     # What the checker finds in the rota with the chosen cover.
     findings: tuple[Consequence, ...]
+    # Empty if the answers file does not say how the agent got to its answer.
+    attempts: tuple[str, ...]
 
     def passes(self) -> bool:
         return self.failure is None
@@ -82,7 +84,9 @@ def _failure(
     return _failure_of_cover(entry, answer.cover.employee_id, findings)
 
 
-def score_cover(run: int, entry: CoverKeyEntry, answer: CoverAnswer) -> CoverScore:
+def score_cover(
+    run: int, entry: CoverKeyEntry, answer: CoverAnswer, attempts: tuple[str, ...] = ()
+) -> CoverScore:
     cover = answer.cover if isinstance(answer, Decision) else None
     findings = _found(entry, cover) if cover else ()
     return CoverScore(
@@ -91,4 +95,5 @@ def score_cover(run: int, entry: CoverKeyEntry, answer: CoverAnswer) -> CoverSco
         answer=answer,
         failure=_failure(entry, answer, findings),
         findings=findings,
+        attempts=attempts,
     )

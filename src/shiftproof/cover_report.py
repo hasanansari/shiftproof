@@ -3,11 +3,12 @@
 from collections import Counter
 from collections.abc import Sequence
 
-from shiftproof.cover.answers import Decision
+from shiftproof.cover.answers import CoverMeta, Decision
 from shiftproof.cover.build import CoverCase
 from shiftproof.cover.compare import CoverComparison, CoverMethodScore
 from shiftproof.cover.key import Bucket, Candidate, Consequence, CoverKeyEntry
 from shiftproof.cover.methods import MethodKind
+from shiftproof.cover.repairs import Repairs
 from shiftproof.cover.score import CoverScore
 from shiftproof.cover.situation import Situation
 from shiftproof.cover.summary import CoverReport, CoverScores
@@ -66,6 +67,39 @@ def _run_line(scores: CoverScores) -> str:
     )
 
 
+def _run_lines(report: CoverReport) -> list[str]:
+    note = ", all for the final answers" if report.repairs else ""
+    return [f"{_run_line(scores)}{note}" for scores in report.runs]
+
+
+def _limit_lines(meta: CoverMeta | None) -> list[str]:
+    if meta is None or meta.attempts is None:
+        return []
+    return [f"up to {counted(meta.attempts, 'attempt', 'attempts')} for each case"]
+
+
+def _repair_lines(repairs: Repairs, final: Rate) -> list[str]:
+    first = repairs.passed_first
+    failed_first = first.attempts - first.count
+    return [
+        f"passed on the first attempt: {with_count(first)}",
+        f"passed on the final attempt: {with_count(final)}",
+        f"repaired: {repairs.repaired} of the {failed_first} that failed at first",
+        f"mean number of attempts: {repairs.mean_attempts:.1f}",
+    ]
+
+
+def _rate_lines(report: CoverReport) -> list[str]:
+    rates = _rates(report.all_runs)
+    if report.repairs is None:
+        return [f"{name}: {with_count(rate)}" for name, rate in rates.items()]
+    _, *others = rates.items()
+    return [
+        *_repair_lines(report.repairs, report.all_runs.passed),
+        *(f"{name}, final answer: {with_count(rate)}" for name, rate in others),
+    ]
+
+
 def _unlawful_lines(scores: CoverScores) -> list[str]:
     return [
         f"unlawful covers that only need review: {scores.only_need_review}",
@@ -104,6 +138,18 @@ def _answer_line(answer: Decision | NoAnswer) -> str:
     return f"  answered: {on_one_line(chosen)} (break {unpaid}){quoted}"
 
 
+def _attempt_lines(attempts: Sequence[str]) -> list[str]:
+    # The mark keeps a reply from passing for a line of this report.
+    return [
+        line
+        for number, text in enumerate(attempts, start=1)
+        for line in (
+            f"  attempt {number} of {len(attempts)}:",
+            *(f"    | {written}" for written in text.splitlines() or [""]),
+        )
+    ]
+
+
 def _failed_case_lines(score: CoverScore) -> list[str]:
     entry = score.key
     return [
@@ -111,6 +157,7 @@ def _failed_case_lines(score: CoverScore) -> list[str]:
         _key_line(entry),
         _answer_line(score.answer),
         *_found_lines(score.findings),
+        *_attempt_lines(score.attempts),
     ]
 
 
@@ -118,9 +165,10 @@ def render_cover_scores(report: CoverReport) -> str:
     scores = report.all_runs
     lines = [
         *origin_lines(report.meta),
+        *_limit_lines(report.meta),
         *not_asked_lines(report.cases_not_asked),
-        *heading_lines(scores.cases, list(map(_run_line, report.runs))),
-        *(f"{name}: {with_count(rate)}" for name, rate in _rates(scores).items()),
+        *heading_lines(scores.cases, _run_lines(report)),
+        *_rate_lines(report),
         *_unlawful_lines(scores),
         *pass_hat_k_lines(report.pass_hat_k),
         *group_lines("passed by bucket", scores.passed_by_bucket),

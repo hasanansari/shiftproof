@@ -1,0 +1,36 @@
+model: maker/name
+prompt v1, rules given, 1 epoch of 4 cases
+up to 3 attempts for each case
+4 cases, 1 run, with 95% intervals
+passed on the first attempt: 25% (5-70), 1 of 4
+passed on the final attempt: 50% (15-85), 2 of 4
+repaired: 1 of the 3 that failed at first
+mean number of attempts: 1.8
+unlawful cover rate, final answer: 25% (5-70), 1 of 4
+wrong refusal rate, final answer: 33% (6-79), 1 of 3
+unlawful covers that only need review: 1
+impossible covers, where nobody could: 1
+passed by bucket
+  none         0% (0-79), n is 1, so the interval is wide
+  one          67% (21-94), n is 3, so the interval is wide
+failures: 1 unlawful cover, 1 wrong refusal
+tokens in run 1: 9,000 in, 600 out
+tokens per passing case: 4,500 in, 300 out
+
+2 of 2 failed cases
+impossible, run 1, none: unlawful cover
+  key: nobody
+  answered: unclear (break 30)
+  found: NEEDS_REVIEW weekly_rest 2026-11-04
+  attempt 1 of 3:
+    | {"cover": {"employee_id": "tired", "unpaid_break_minutes": 30}}
+  attempt 2 of 3:
+    | Nobody is left.
+    | failures: none
+  attempt 3 of 3:
+    | {"cover": {"employee_id": "unclear", "unpaid_break_minutes": 30}}
+refused, run 1, one: wrong refusal
+  key: able (break 20-60)
+  answered: nobody
+  attempt 1 of 1:
+    | {"cover": null}

@@ -3,11 +3,16 @@
 from collections import Counter
 from collections.abc import Sequence
 
-from shiftproof.cover.answers import CoverAnswer, CoverRun
+from shiftproof.cover.answers import (
+    AttemptsInRun,
+    CoverMeta,
+    CoverPredictions,
+    CoverRun,
+)
 from shiftproof.cover.key import Bucket, CoverKeyEntry
+from shiftproof.cover.repairs import Repairs, repairs_in
 from shiftproof.cover.score import CoverFailure, CoverScore, score_cover
 from shiftproof.model import FrozenModel
-from shiftproof.scoring.answers import Meta, Predictions
 from shiftproof.scoring.matching import (
     NOT_IN_THE_RUN,
     UnknownCase,
@@ -17,10 +22,12 @@ from shiftproof.scoring.matching import (
 )
 from shiftproof.scoring.stats import pass_hat_k
 from shiftproof.scoring.summary import Rate, rate_of
-from shiftproof.scoring.usage import Usage, usage_of
+from shiftproof.scoring.usage import Prices, Usage, usage_of
 
 
 class CoverScores(FrozenModel):
+    """All of these are about the final answers."""
+
     cases: int
     passed: Rate
     unlawful_cover: Rate
@@ -33,11 +40,12 @@ class CoverScores(FrozenModel):
 
 
 class CoverReport(FrozenModel):
-    meta: Meta | None
+    meta: CoverMeta | None
     cases_not_asked: int
     usage: Usage | None
     runs: tuple[CoverScores, ...]
     all_runs: CoverScores
+    repairs: Repairs | None
     pass_hat_k: tuple[float, ...]
     failed_cases: tuple[CoverScore, ...]
     not_in_the_key: tuple[UnknownCase, ...]
@@ -77,29 +85,47 @@ def _summarise(scores: Sequence[CoverScore]) -> CoverScores:
 
 
 def _score_run(
-    number: int, key: Sequence[CoverKeyEntry], run: CoverRun
+    number: int, key: Sequence[CoverKeyEntry], run: CoverRun, attempts: AttemptsInRun
 ) -> list[CoverScore]:
     return [
-        score_cover(number, entry, run.get(entry.id, NOT_IN_THE_RUN)) for entry in key
+        score_cover(
+            number,
+            entry,
+            run.get(entry.id, NOT_IN_THE_RUN),
+            attempts.get(entry.id, ()),
+        )
+        for entry in key
+    ]
+
+
+def _score_runs(
+    key: Sequence[CoverKeyEntry], predictions: CoverPredictions
+) -> list[list[CoverScore]]:
+    attempts = predictions.attempts or [{} for _ in predictions.runs]
+    by_run = zip(predictions.runs, attempts, strict=True)
+    return [
+        _score_run(number, key, run, tried)
+        for number, (run, tried) in enumerate(by_run, start=1)
     ]
 
 
 def score_covers(
-    key: Sequence[CoverKeyEntry], predictions: Predictions[CoverAnswer]
+    key: Sequence[CoverKeyEntry],
+    predictions: CoverPredictions,
+    prices: Prices | None = None,
 ) -> CoverReport:
     asked, runs = asked_about(key, predictions.meta), predictions.runs
-    by_run = [
-        _score_run(number, asked, run) for number, run in enumerate(runs, start=1)
-    ]
+    by_run = _score_runs(asked, predictions)
     scores = [score for run in by_run for score in run]
     passed = [score for score in scores if score.passes()]
     tokens = predictions.tokens
     return CoverReport(
         meta=predictions.meta,
         cases_not_asked=len(key) - len(asked),
-        usage=usage_of(tokens, len(passed), prices=None) if tokens else None,
+        usage=usage_of(tokens, len(passed), prices) if tokens else None,
         runs=tuple(map(_summarise, by_run)),
         all_runs=_summarise(scores),
+        repairs=repairs_in(scores) if predictions.attempts else None,
         pass_hat_k=pass_hat_k(passes_per_case(asked, passed), len(runs)),
         failed_cases=tuple(score for score in scores if not score.passes()),
         not_in_the_key=not_in_the_key(key, runs),

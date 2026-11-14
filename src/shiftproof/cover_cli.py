@@ -6,7 +6,14 @@ from typing import Annotated
 
 import typer
 
-from shiftproof.command_io import OutputFormat, is_in_use, read_input, refuse, write
+from shiftproof.command_io import (
+    OutputFormat,
+    is_in_use,
+    prices_from,
+    read_input,
+    refuse,
+    write,
+)
 from shiftproof.cover.answers import read_decisions
 from shiftproof.cover.build import CoverCase, build_covers
 from shiftproof.cover.compare import compare_cover_methods
@@ -74,13 +81,23 @@ def score(
     output_format: Annotated[
         OutputFormat, typer.Option("--format")
     ] = OutputFormat.TEXT,
+    price_in: Annotated[
+        float | None, typer.Option(min=0, help="Your price for a million input tokens.")
+    ] = None,
+    price_out: Annotated[
+        float | None, typer.Option(min=0, help="The same for output tokens.")
+    ] = None,
 ) -> None:
     """Compare an agent's decisions with the key of a set of sick calls.
 
     Exits 0 however poor the score is, and 2 if a file cannot be read or used.
     """
+    prices = prices_from(price_in, price_out)
     key = read_input(key_file, read_cover_key)
-    report = score_covers(key, read_input(answers_file, read_decisions))
+    predictions = read_input(answers_file, read_decisions)
+    if prices and not predictions.tokens:
+        refuse(f"{answers_file} has no token counts to price")
+    report = score_covers(key, predictions, prices)
     typer.echo(_SCORE_RENDERERS[output_format](report), nl=False)
 
 
