@@ -1,6 +1,7 @@
 """Calls the model through Inspect, and afterwards adds the scores to the log."""
 
 import sys
+from collections.abc import Callable
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -10,7 +11,9 @@ from inspect_ai.model import Model, get_model
 from inspect_ai.scorer import Scorer
 from rich.text import Text
 
-from shiftproof.scoring.answers import NoAnswersError
+from shiftproof.command_io import write
+from shiftproof.runner.export import render_answers
+from shiftproof.scoring.answers import AnswersFile, NoAnswersError
 
 
 def _in_plain_text(error: Exception) -> str:
@@ -44,6 +47,19 @@ def ask(task: Task, model: str | Model, epochs: int, log_directory: Path) -> Eva
             )
     except (ValueError, OSError) as error:
         raise NoAnswersError(_in_plain_text(error)) from error
+    return log
+
+
+def write_answers(
+    task: Task,
+    model: str,
+    epochs: int,
+    out: Path,
+    export: Callable[[Path], AnswersFile],
+) -> EvalLog:
+    """Asks the model, and puts its answers next to the log that they come from."""
+    log = ask(task, model, epochs, out / "logs")
+    write(render_answers(export(Path(log.location))), out / "answers.json")
     return log
 
 

@@ -305,16 +305,16 @@ def run_model(  # noqa: PLR0913
     Exits 0 however poor the score is, and 2 if there are no answers to score.
     """
     with needing_inspect():
-        from shiftproof.runner.export import export_log, render_answers
-        from shiftproof.runner.run import add_scores, ask
+        from shiftproof.runner.export import export_log
+        from shiftproof.runner.run import add_scores, write_answers
         from shiftproof.runner.scorer import exact_match
         from shiftproof.runner.task import suite_a
 
         if is_in_use(out):
             refuse(f"{out} is not empty")
         rotas = _read_rotas_to_ask(cases_directory)
-        log = ask(suite_a(rotas, rules, limit), model, epochs, out / "logs")
-        write(render_answers(export_log(Path(log.location))), out / "answers.json")
+        task = suite_a(rotas, rules, limit)
+        log = write_answers(task, model, epochs, out, export_log)
         # Read only now, after the model has answered.
         key = _read_key_of(cases_directory, rotas)
         add_scores(log, exact_match(key))
