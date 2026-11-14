@@ -270,13 +270,37 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **142.** An answers file has the same frame in both suites, with runs, tokens and `meta`, and each suite reads its own kind of entry (94). The strict reading of a completion (119) is shared as well. The break has to be a JSON number. Text such as `"30"` makes the case `no answer`.
 
-**143.** Two things that Suite A avoids can happen in a lawful cover. The first is a second shift on the same day, which 19 percent of the lawful covers are. The rules add up the hours of such a day and count the time between the shifts as a break (A11, A13). The task text of Suite A does not describe that (123), so Suite B needs its own. The second is an adult who works more than 48 hours in a week. No rule checks that limit, and clean rotas stay within it (111). In 1,200 cases, 12 of 2,298 lawful covers go past it even with an hour of break. I left them in, because the limit is an average, normally over 17 weeks, and the checker is what decides here.
+**143.** Two things that Suite A avoids can happen in a lawful cover. The first is a second shift on the same day, which 19 percent of the lawful covers are. The rules add up the hours of such a day and count the time between the shifts as a break (A11, A13). The task text of Suite A does not describe that (123), so the one of Suite B does (152). The second is an adult who works more than 48 hours in a week. No rule checks that limit, and clean rotas stay within it (111). In 1,200 cases, 12 of 2,298 lawful covers go past it even with an hour of break. I left them in, because the limit is an average, normally over 17 weeks, and the checker is what decides here.
+
+## Asking a model for cover
+
+**145.** The loop is in `shiftproof.runner`, and what it says to the model comes from the core. `what_is_wrong` takes a sick call and an answer and returns a text, or nothing if there is no more to say. It needs no Inspect and is tested without it. The solver only asks, passes the text on and stops after the last attempt. I could have given the model `check_rota` as a tool instead. A model that never calls the tool would then have had no help, and the scores of two models would differ for that reason as well.
+
+**146.** A refusal ends the case and is never challenged, not even a wrong one. To say that it is wrong would be to say that somebody can cover, which is the hardest part of the question. The loop would also have to try every colleague between two attempts, or read the key. A model that gives up too soon fails with a `wrong refusal`, and those have a rate of their own (139).
+
+**147.** The feedback is what `check_rota` says about the model's own answer, in the words that `shiftproof check` prints. If the answer cannot be put into the rota, one line says why. It never says who else could cover, how many could or that nobody can. A cover that only needs review is sent back too, because it fails (134). A finding names the limit that was missed, such as `8h allowed`. With `--rules unspecified` a model is therefore told a part of the law after its first failed answer, and only the first attempt shows what it knew.
+
+**148.** The metadata of a sample holds the sick call as it is in `cases/`. The checks need it between two attempts, and a solver in Inspect gets nothing but the sample. The prompt shows the model the same facts. The key stays out of the samples and is read after the last reply, as in Suite A (118).
+
+**149.** The answers file keeps the text of every attempt, and the last one has to be the final answer. The report gives the pass rate of the first attempt and of the final one, and says how many of the cases that failed at first were repaired. A single rate would mix two abilities. The other rates are for the final answers and say so. A file without attempts, for example one written by hand, gets the report that it got before.
+
+**150.** The token counts include every attempt, the failed ones as well. Each attempt sends the whole conversation again, so a case with three costs more than three times the input of a case with one. `cover score` takes prices as `score` does (127), and none are stored.
+
+**151.** A model has three attempts unless `--attempts` says otherwise. That is one answer and two repairs, so a model can still correct a break after it has corrected the person. I have no measurement that favours three over two or five.
+
+**152.** The rules in the text are word for word those of Suite A, and two readings follow that only Suite B needs. An employee can work twice in a day (143), and an adult's weekly rest comes on top of daily rest, which makes it 35 hours. A cover that leaves 24 to 35 hours gets a NEEDS_REVIEW and fails (134). I followed the text without these readings with a separate script. In 48 of 480 cases it refused wrongly or found only colleagues who fail. With them it agreed with the key on every colleague and break it tried in 1,200 cases. The script is not part of the repository. The `unspecified` text has both readings without the numbers.
+
+**154.** `export` and `cover export` each refuse a log of the other suite. Both prompts are called `v1`, so an answers file made from the wrong log would look right until every case in it failed.
 
 ## Tooling and layout
 
-**129.** CI has two jobs. One installs no extra, skips the tests of the runner and has to pass, which proves that the core stands alone. The other installs the extra and runs mypy and all tests. mypy is told that `inspect_ai` may be missing, so both jobs check the runner, the second one against Inspect's own types. One class, `PrerequisiteError`, comes from a private module, because Inspect raises it for a missing key or package and does not export it.
+**129.** CI has two jobs. One installs no extra, skips the tests of the runner and has to pass, which proves that the core stands alone. The other installs the extra and runs mypy and all tests. mypy is told that `inspect_ai` may be missing, so both jobs check the runner, the second one against Inspect's own types. One class, `PrerequisiteError`, comes from a private module, because Inspect raises it for a missing key or package and does not export it. Superseded by 144 for the last sentence.
 
 **130.** The `run` command has six options as well, so it carries the second `noqa` for the limit in 15. This replaces the last sentence of 81.
+
+**144.** The runner opens the model in a step of its own with `get_model`, which is public, and catches every exception from that one call. What Inspect raises there is about the name, the key or a missing package, and its message goes to the user. The private class of 129 is no longer needed, and a new release of Inspect can move it without breaking anything here. A bug inside Inspect's own code for a provider would be shown as one line too, without a traceback.
+
+**153.** `cover run` has seven parameters and carries the third `noqa` for the limit in 15.
 
 **1.** I develop on Python 3.15 and support 3.11 onwards. That gives me the newest interpreter locally without raising the floor for users.
 
