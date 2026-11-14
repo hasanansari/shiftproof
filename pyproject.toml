@@ -59,6 +59,10 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--strict-markers"]
+# Inspect AI calls another library in a deprecated way. Nothing here can change that.
+filterwarnings = [
+    "ignore:The 'initial' parameter is deprecated:DeprecationWarning:inspect_ai.model._retry",
+]
 
 [dependency-groups]
 dev = [
