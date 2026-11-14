@@ -1,0 +1,23 @@
+An employee in Great Britain has called in sick, and their shift is open. Choose who covers it, so that the rota still keeps four rules.
+
+These are the rules, all from the Working Time Regulations 1998:
+
+- daily_rest: daily rest
+- breaks: rest breaks during a shift
+- weekly_rest: weekly rest
+- young_hours: the maximum working time of a young worker
+
+When someone takes on a shift, two more things matter:
+
+- An employee can work two shifts on one day if the rules are still met.
+- An adult's weekly rest comes on top of daily rest.
+
+The cover has the start and the end of the open shift, and no other shift changes. Choose one employee from the rota, but not the one who is sick, and an unpaid break of 0 to 60 minutes for them. The rota with this cover must keep all of the rules.
+
+Reply with one JSON object of this form:
+
+{"cover": {"employee_id": "example-employee", "unpaid_break_minutes": 30}, "explanation": "a short reason"}
+
+The employee and the break in it are made up. The explanation is optional. If nobody can lawfully cover the shift, the answer is: {"cover": null}
+
+Reply with the object and nothing else.

@@ -59,7 +59,7 @@ def _breaks_needed(tiers: tuple[BreakTier, ...]) -> str:
     )
 
 
-def _weekly_hours(options: tuple[RestOption, ...]) -> int:
+def weekly_hours(options: tuple[RestOption, ...]) -> int:
     # The longer periods are only for employees with fortnightly rest (A18).
     return min(options, key=lambda option: option.period_days).rest_hours
 
@@ -75,8 +75,8 @@ def _requirements(config: ResolvedConfig) -> dict[str, str]:
         f"{_breaks_needed(breaks.adult)}. For a young worker's shift it is "
         f"{_breaks_needed(breaks.young)}.",
         "weekly_rest": "in every week an adult has one unbroken rest of at least "
-        f"{_weekly_hours(weekly.adult)} hours and a young worker one of at least "
-        f"{_weekly_hours(weekly.young)} hours.",
+        f"{weekly_hours(weekly.adult)} hours and a young worker one of at least "
+        f"{weekly_hours(weekly.young)} hours.",
         "young_hours": "the working time of a young worker is at most "
         f"{young.max_hours_per_day} hours a day and "
         f"{young.max_hours_per_week} hours a week.",
