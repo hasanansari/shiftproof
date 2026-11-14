@@ -2,7 +2,7 @@
 
 from collections import Counter
 from collections.abc import Iterable
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from enum import StrEnum
 from functools import cache
 from itertools import pairwise
@@ -23,6 +23,8 @@ from pydantic import (
 def _pin_utc_offset(moment: datetime) -> datetime:
     # Python compares and subtracts datetimes that share a zone by wall clock,
     # which miscounts hours across a clock change. Fixed offsets avoid that.
+    if isinstance(moment.tzinfo, timezone):
+        return moment
     return datetime.fromisoformat(moment.isoformat())
 
 

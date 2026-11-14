@@ -48,7 +48,8 @@ def clip(interval: Interval, window: Interval) -> Interval:
 
 
 def longest_free_stretch(window: Interval, busy: Iterable[Interval]) -> timedelta:
-    clipped = (clip(interval, window) for interval in busy)
+    # Clipping validates a new interval, and most of a long rota is outside the window.
+    clipped = (clip(interval, window) for interval in busy if overlap(interval, window))
     longest, free_from = timedelta(), window.start
     for interval in sorted(clipped, key=attrgetter("start")):
         longest = max(longest, interval.start - free_from)
