@@ -22,7 +22,6 @@ from shiftproof.scoring.answers import RulesMode
 TASK_NAME = "suite_b"
 
 
-@solver
 def answer_and_repair(attempts: int) -> Solver:
     """Checks each answer and asks again until it passes, is a refusal or was the last.
 
@@ -62,7 +61,8 @@ def suite_b(
     return Task(
         name=TASK_NAME,
         dataset=MemoryDataset(samples, name="situations"),
-        solver=answer_and_repair(attempts),
+        # As a decorator, solver would be an error for mypy where Inspect is missing.
+        solver=solver(answer_and_repair)(attempts),
         metadata={
             "prompt_version": PROMPT_VERSION,
             "rules": rules.value,
