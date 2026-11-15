@@ -9,11 +9,11 @@ import typer
 from shiftproof.case_set import Suite, case_files
 from shiftproof.command_io import (
     OutputFormat,
-    is_in_use,
     needing_inspect,
     prices_from,
     read_input,
     refuse,
+    require_unused,
     write,
     write_manifest,
 )
@@ -69,8 +69,7 @@ def build(
     Show an agent only what is in cases/. Exits 2 if the directory is in use.
     """
     try:
-        if is_in_use(out):
-            refuse(f"{out} is not empty")
+        require_unused(out)
         cases = build_covers(seed, copies)
         _write_covers(cases, out)
         write_manifest(out / "cases", Suite.B, seed, copies)
@@ -177,8 +176,7 @@ def run_model(  # noqa: PLR0913
         from shiftproof.runner.run import add_scores, write_answers
         from shiftproof.runner.scorer import lawful_cover
 
-        if is_in_use(out):
-            refuse(f"{out} is not empty")
+        require_unused(out)
         situations = _read_situations_to_ask(directory)
         task = suite_b(situations, rules, attempts, limit)
         log = write_answers(task, model, epochs, out, export_cover_log)

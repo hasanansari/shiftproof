@@ -16,11 +16,11 @@ from shiftproof.checker import CheckResult, check_rota
 from shiftproof.command_io import (
     ExitCode,
     OutputFormat,
-    is_in_use,
     needing_inspect,
     prices_from,
     read_input,
     refuse,
+    require_unused,
     write,
     write_manifest,
 )
@@ -212,8 +212,7 @@ def write_cases(
     Show an agent only what is in rotas/. Exits 2 if the directory is in use.
     """
     try:
-        if is_in_use(out):
-            refuse(f"{out} is not empty")
+        require_unused(out)
         cases = build_cases(seed, copies)
         _write_cases(cases, out)
         write_manifest(out / "rotas", Suite.A, seed, copies)
@@ -313,8 +312,7 @@ def run_model(  # noqa: PLR0913
         from shiftproof.runner.scorer import exact_match
         from shiftproof.runner.task import suite_a
 
-        if is_in_use(out):
-            refuse(f"{out} is not empty")
+        require_unused(out)
         rotas = _read_rotas_to_ask(cases_directory)
         task = suite_a(rotas, rules, limit)
         log = write_answers(task, model, epochs, out, export_log)

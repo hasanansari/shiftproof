@@ -49,8 +49,9 @@ def write_manifest(case_directory: Path, suite: Suite, seed: int, copies: int) -
     write(render_as_json(manifest), case_directory.with_name(MANIFEST))
 
 
-def is_in_use(directory: Path) -> bool:
-    return directory.exists() and any(directory.iterdir())
+def require_unused(directory: Path) -> None:
+    if directory.exists() and any(directory.iterdir()):
+        refuse(f"{directory} is not empty")
 
 
 def read_input(path: Path, parse: Callable[[bytes], ParsedT]) -> ParsedT:
