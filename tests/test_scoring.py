@@ -11,6 +11,7 @@ import pytest
 from pydantic import ValidationError
 from typer.testing import CliRunner, Result
 
+from shiftproof.case_set import case_files, set_fingerprint
 from shiftproof.cases.build import build_cases
 from shiftproof.cases.key import KeyEntry
 from shiftproof.cases.mutations import Expectation
@@ -19,8 +20,10 @@ from shiftproof.model import Rota
 from shiftproof.scoring.answers import (
     Claim,
     Claims,
+    Meta,
     NoAnswer,
     Predictions,
+    RulesMode,
     read_predictions,
 )
 from shiftproof.scoring.baselines import Method, baselines
@@ -31,6 +34,7 @@ from shiftproof.scoring.stats import wilson_interval
 from shiftproof.scoring.summary import Rate, ScoreReport, score_runs
 
 GOLDEN = Path(__file__).parent / "golden"
+EXAMPLE_ANSWERS = Path(__file__).parents[1] / "examples" / "answers"
 GOLDEN_KEY = GOLDEN / "cases_seed_1_key.json"
 
 RIGHT = {"rule_id": "breaks", "employee_id": "e03", "business_date": "2026-11-05"}
@@ -621,6 +625,41 @@ def test_readme_shows_the_real_table(cases_directory: Path) -> None:
     readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
     _, table, _ = run_command("baselines", cases_directory).stdout.split("\n\n")
     assert f"shiftproof baselines suite\n```\n\n```text\n{table}\n```\n" in readme
+
+
+@pytest.mark.parametrize("name", ["null", "seven_days"])
+def test_the_example_answers_are_what_the_method_says(
+    name: str, cases_directory: Path
+) -> None:
+    """If the generator changes the rotas, these files have to be made again."""
+    rotas = cases_directory / "rotas"
+    asked = [Rota.model_validate_json(path.read_bytes()) for path in case_files(rotas)]
+    document = (EXAMPLE_ANSWERS / f"{name}.json").read_bytes()
+    assert read_predictions(document) == Predictions(
+        runs=list(METHODS[name].answer_all(asked)),
+        meta=Meta(
+            model=f"baseline/{name}",
+            prompt_version="none",
+            rules=RulesMode.UNSPECIFIED,
+            epochs=1,
+            cases=33,
+            set=set_fingerprint(rotas),
+        ),
+    )
+
+
+def test_readme_shows_the_real_comparison(cases_directory: Path) -> None:
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    null, seven_days = (
+        EXAMPLE_ANSWERS / f"{name}.json" for name in ("null", "seven_days")
+    )
+    result = run_command("compare", cases_directory / "key.json", null, seven_days)
+    assert (result.exit_code, result.stderr) == (0, "")
+    assert (
+        "shiftproof compare suite/key.json "
+        "examples/answers/null.json examples/answers/seven_days.json\n```\n\n"
+        f"```text\n{result.stdout}```\n"
+    ) in readme
 
 
 def test_baselines_as_json_has_the_measured_numbers(cases_directory: Path) -> None:

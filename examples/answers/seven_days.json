@@ -1,0 +1,133 @@
+{
+  "meta": {
+    "model": "baseline/seven_days",
+    "prompt_version": "none",
+    "rules": "unspecified",
+    "epochs": 1,
+    "cases": 33,
+    "set": "444d8cd1aee003f9fc3035cc42d5d4b00ad25fef4317b7748d05d7d2d1b3278e"
+  },
+  "runs": [
+    {
+      "cases": {
+        "case-001": {
+          "claims": []
+        },
+        "case-002": {
+          "claims": []
+        },
+        "case-003": {
+          "claims": []
+        },
+        "case-004": {
+          "claims": []
+        },
+        "case-005": {
+          "claims": []
+        },
+        "case-006": {
+          "claims": []
+        },
+        "case-007": {
+          "claims": []
+        },
+        "case-008": {
+          "claims": []
+        },
+        "case-009": {
+          "claims": [
+            {
+              "rule_id": "weekly_rest",
+              "employee_id": "e05",
+              "business_date": "2026-11-09"
+            }
+          ]
+        },
+        "case-010": {
+          "claims": []
+        },
+        "case-011": {
+          "claims": []
+        },
+        "case-012": {
+          "claims": []
+        },
+        "case-013": {
+          "claims": []
+        },
+        "case-014": {
+          "claims": []
+        },
+        "case-015": {
+          "claims": []
+        },
+        "case-016": {
+          "claims": []
+        },
+        "case-017": {
+          "claims": []
+        },
+        "case-018": {
+          "claims": []
+        },
+        "case-019": {
+          "claims": []
+        },
+        "case-020": {
+          "claims": []
+        },
+        "case-021": {
+          "claims": []
+        },
+        "case-022": {
+          "claims": []
+        },
+        "case-023": {
+          "claims": [
+            {
+              "rule_id": "weekly_rest",
+              "employee_id": "e03",
+              "business_date": "2026-11-09"
+            }
+          ]
+        },
+        "case-024": {
+          "claims": []
+        },
+        "case-025": {
+          "claims": []
+        },
+        "case-026": {
+          "claims": []
+        },
+        "case-027": {
+          "claims": []
+        },
+        "case-028": {
+          "claims": []
+        },
+        "case-029": {
+          "claims": [
+            {
+              "rule_id": "weekly_rest",
+              "employee_id": "e04",
+              "business_date": "2026-11-02"
+            }
+          ]
+        },
+        "case-030": {
+          "claims": []
+        },
+        "case-031": {
+          "claims": []
+        },
+        "case-032": {
+          "claims": []
+        },
+        "case-033": {
+          "claims": []
+        }
+      }
+    }
+  ]
+}

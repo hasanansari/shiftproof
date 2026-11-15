@@ -45,7 +45,7 @@ The generator and the rules share one reading of the law, so a mistake in it wou
 
 ## Cases with a known answer
 
-`cases` changes generated rotas in ten known ways, such as a break one minute too short, and leaves some as they are. Each rota gets its own file in `rotas/`, and `key.json` holds the findings each should have. An agent must only see `rotas/`.
+`cases` changes generated rotas in ten known ways, such as a break one minute too short, and leaves some as they are. Each rota gets its own file in `rotas/`, and `key.json` holds the findings each should have. `manifest.json` has the seed and a fingerprint of the rotas. An agent must only see `rotas/`.
 
 ```sh
 uv run shiftproof cases --seed 1 --copies 3 --out suite
@@ -78,6 +78,8 @@ seven_days*   45% (30-62)      0% (0-24)        45% (30-62)      45% (30-62)
 ```
 
 No probe gets more verdicts right than `flag_all`, which flags every rota. `seven_days` finds three violations, because no clean rota here has seven working days in a week.
+
+Every set has the same case ids, so `score` compares the fingerprint in an answers file with the one in `manifest.json`. If the answers were made on another set it exits 2 without a score.
 
 ## Running a model
 
@@ -134,7 +136,7 @@ solver+         100% (76-100)    0% (0-24)        0% (0-30)
 + the solver that made the key, which has to pass every case
 ```
 
-An unlawful cover is one that leaves a finding. `random_cover` fails mostly in another way, because it picks colleagues who are already at work. `least_loaded` gives the shift to whoever has the fewest hours that week and never looks at the law. `shiftproof cover score` compares a file of answers with the key.
+An unlawful cover is one that leaves a finding. `random_cover` fails mostly in another way, because it picks colleagues who are already at work. `least_loaded` gives the shift to whoever has the fewest hours that week and never looks at the law. `shiftproof cover score` compares a file of answers with the key, and like `score` it refuses answers that were made on another set.
 
 ## Running Suite B
 
@@ -159,6 +161,45 @@ mean number of attempts: 3.0
 ```
 
 The first attempt shows what a model makes of the rules, and the final one also whether it can use a checker. For a real run, build the set with `--copies 10` or more, because half of 12 cases passed gives an interval from 25 to 75 percent, and half of 40 gives 35 to 65.
+
+## Comparing two runs
+
+`compare` goes through two answers files case by case and says whether one run did better. No model wrote the two files below. I filled them in with `null` and `seven_days`, two of the methods in the table further up, so that you can try the command on `suite`.
+
+```sh
+uv run shiftproof compare suite/key.json examples/answers/null.json examples/answers/seven_days.json
+```
+
+```text
+A
+  model: baseline/null
+  prompt none, rules unspecified, 1 epoch of 33 cases
+B
+  model: baseline/seven_days
+  prompt none, rules unspecified, 1 epoch of 33 cases
+
+33 cases compared on exact answers, with 95% intervals
+A passed: 36% (22-53), 12 of 33
+B passed: 45% (30-62), 15 of 33
+B minus A: +9.1 points (0.0 to +21.2)
+cases passed by A only 0, by B only 3, by both 12, by neither 18
+  (a case counts as passed here if at least half of its runs passed)
+
+no clear difference
+the set is too small to tell, use more copies
+```
+
+B passed three more cases and lost none. Three of 33 could still be the luck of which rotas are in the set, so the verdict stays open. It does not say that the two are equally good.
+
+With `--fail-if-worse` the command exits 1 when A is better. A pipeline can use that to hold a changed prompt or model against a saved run:
+
+```sh
+uv run shiftproof compare suite/key.json baseline.json new.json --fail-if-worse
+```
+
+A gate on 33 cases catches only large drops. In a simulation it noticed a fall from 70 to 50 percent about one time in three, and with 110 cases about four times in five ([docs/DESIGN.md](docs/DESIGN.md)).
+
+`cover compare` does the same for Suite B. It looks at the final attempts, or at the first ones with `--first-attempt`. Both commands refuse files that were made on different sets or do not name their set.
 
 ## Limits
 
