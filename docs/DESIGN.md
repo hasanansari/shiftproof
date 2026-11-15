@@ -153,6 +153,8 @@ The answers file has the format shown above, with two optional parts that a run 
 }}]}
 ```
 
+`meta` also gets `set`, a fingerprint of the rotas in the set ([below](#which-set-the-answers-belong-to)).
+
 The entry above is a reply that could not be read, kept as text. A reply is an answer if all of it is one JSON object, or one fenced block that holds one. Any other text around it makes the case `no answer`, even if a person could see what the model meant. The report counts those cases apart, so a low score shows whether the model misjudged the rotas or ignored the format ([decision 119](DECISIONS.md)).
 
 The task text comes in two modes. With `--rules given` it states the four rules with their numbers and says how to read them, for example that exactly 11 hours of rest is lawful. That tests whether a model can apply a rule to a rota. With `--rules unspecified` it only names the rules and the Working Time Regulations 1998, which also tests whether the model knows them. Both modes say which date to report for each rule and how to answer ([decisions 120 to 122](DECISIONS.md)).
@@ -234,3 +236,40 @@ The loop measures whether a model can use a checker, which is a different skill 
 So the report gives both rates and the number of cases that were repaired in between. The first attempt gets the same prompt as a run with `--attempts 1`. The other rates and the kinds of failure are those of the final answers, and a failed case is printed with every attempt, so one can read what the model did with a message ([decision 149](DECISIONS.md)). With `--rules unspecified` the first rate is also the only one that shows knowledge of the law, because a finding names the limit that was missed.
 
 Every attempt sends the whole conversation again, with the rota in it, so three attempts cost more than three times the input of one. The token counts include all of them, and the tokens per passing case show what the repairs cost ([decision 150](DECISIONS.md)).
+
+## Which set the answers belong to
+
+Every set has the same case ids. `case-001` of seed 1 and `case-001` of seed 2 are different rotas, and a score alone would not show that the answers to one were compared with the key of the other. I tried it with a file that has every answer of seed 1 right. Against the key of seed 2 it gets 5 of 33 exact, which looks like a weak model.
+
+So `cases` and `cover build` write a `manifest.json` next to the key. It has the suite, the seed, the number of copies and cases, the version of shiftproof and a fingerprint of the case files. The fingerprint is one sha256 over all files in `rotas/` or `cases/`, in the order of their names. Each file adds its name, a zero byte, its size in decimal digits, a zero byte and its content. With the size in front of the content, a byte that moves from the end of one file to the start of the next changes the fingerprint too. The key and the manifest are no part of it ([decisions 155 and 156](DECISIONS.md)).
+
+A run works out the fingerprint of the files it reads and records it as `set` in the answers file, and `export` copies it from the log. `score` compares it with the manifest next to the key. If the two differ, it exits 2 with both fingerprints and no score. Answers without a `set` and keys without a manifest are older than the check or were written by hand. They are scored as before, with a note on stderr that the set was not verified ([decision 157](DECISIONS.md)).
+
+A set that is edited after it was written no longer fits its manifest, and that is the point. The key was worked out from the files as they were, and one shift that starts an hour earlier can make its answer wrong. `run` notices this before it asks the model anything ([decision 158](DECISIONS.md)).
+
+A match means that the answers were made on these case files. It does not mean that a model was run honestly, or run at all. The fingerprint can be typed into any file, and answers copied from the key would pass. `score` also believes the manifest and does not read the case files again. The manifest holds the seed, from which anyone with this package can build the key, so a model must not see it.
+
+## Comparing two runs
+
+`shiftproof compare` and `shiftproof cover compare` take a key and two answers files, A and B, and say whether one did better. Both files have to name the set of the key. A difference between two sets would look just like a difference between two models, so there is no way to compare without knowing the set, and no option that forces it ([decision 159](DECISIONS.md)).
+
+Each case has a pass rate in each file, which is the share of its runs that passed. A case passes as it does for `score`. In Suite A the answer has to be exact. In Suite B the final attempt counts, and with `--first-attempt` the first one, which leaves out what the model learned from the checker. If one run was limited, the cases it was never asked about are left out for both ([decision 160](DECISIONS.md)).
+
+The report starts with the pass rate of each file and its interval, as `score` prints them. Those two intervals cannot settle the question. Each allows for the luck of getting easy or hard cases, but both files had the same cases and the same luck. The comparison therefore takes the difference between B and A in every case and asks how far the mean of these differences depends on which cases are in the set. It draws as many cases as there are, with repeats, and takes the mean of their differences. That is done 10,000 times, and the middle 95 percent of the results are the interval. This is a paired bootstrap, and its seed is fixed so that the same files always print the same text ([decision 161](DECISIONS.md)).
+
+In the README, B passes three cases of 33 that A fails, and A passes none that B fails. A draw of 33 cases misses all three about 4 percent of the time. That is more than the 2.5 percent cut off at the lower end, so the interval starts at 0 and the verdict is `no clear difference`. With a fourth such case it would be `B is better`.
+
+The verdict comes from the interval alone. `B is better` means that all of it is above 0, `A is better` that all of it is below, and anything else is `no clear difference`. That last one does not say that the two runs are equally good. If the interval is also wider than 20 points, the report adds that the set is too small to tell. The counts of cases that only one side passed are there to be read and decide nothing ([decisions 162 and 163](DECISIONS.md)).
+
+How small a drop can be noticed depends on the number of cases. I simulated a model A that passes 70 percent of the cases and a model B that passes fewer, each asked once. This is how often the verdict was `A is better`:
+
+| B passes | 12 cases | 33 cases | 110 cases |
+| --- | --- | --- | --- |
+| 60% | 9% | 12% | 33% |
+| 50% | 16% | 36% | 83% |
+| 40% | 32% | 66% | 100% |
+| 30% | 51% | 91% | 100% |
+
+The two models failed independently of each other here. If they mostly fail on the same hard cases, a drop is easier to see, and the fall from 70 to 50 percent on 33 cases was noticed 62 percent of the time. When both passed equally often, one of them was still called better in 2 to 7 percent of the comparisons. The simulation is not part of the repository.
+
+`--fail-if-worse` makes the command exit 1 if the verdict is `A is better`, so A has to be the saved run and B the new one. On 33 cases a real fall from 70 to 50 percent can easily pass this gate, so a set for a gate should have ten copies or more ([decision 164](DECISIONS.md)).

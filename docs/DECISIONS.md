@@ -206,7 +206,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **103.** `odd_details` was added because `off_template` made the leak look small. It looks for times off the half hour, a break other than 0, 20 or 30 minutes, a start at 06:00, a shift over 4 hours without a break, and seven working days. It compares no gap, age or legal limit, and it gets all 33 verdicts right. Over 150 seeds it gets 98 percent. Until clean rotas look as irregular as changed ones, a verdict score does not show that an agent knows the rules. Superseded by 106, which closes this leak.
 
-**104.** `score` exits 0 however poor the score is, because it did its work, and 2 if a file cannot be read or used. A gate that fails a build on a low score will be a command of its own. An answer to a case that is not in the key is reported and not scored. Answers to another set cannot be noticed, because every set has the same neutral ids (91).
+**104.** `score` exits 0 however poor the score is, because it did its work, and 2 if a file cannot be read or used. A gate that fails a build on a low score will be a command of its own. An answer to a case that is not in the key is reported and not scored. Answers to another set cannot be noticed, because every set has the same neutral ids (91). Superseded by 157 for the last sentence and by 164 for the gate.
 
 **105.** The text output shows five failed cases and prints an explanation as a quoted string on one line. The explanation comes from a model, and a line break in it could otherwise pass for a line of the report. The JSON output has everything.
 
@@ -291,6 +291,28 @@ The numbers follow the order in which the decisions were made, so they jump arou
 **152.** The rules in the text are word for word those of Suite A, and two readings follow that only Suite B needs. An employee can work twice in a day (143), and an adult's weekly rest comes on top of daily rest, which makes it 35 hours. A cover that leaves 24 to 35 hours gets a NEEDS_REVIEW and fails (134). I followed the text without these readings with a separate script. In 48 of 480 cases it refused wrongly or found only colleagues who fail. With them it agreed with the key on every colleague and break it tried in 1,200 cases. The script is not part of the repository. The `unspecified` text has both readings without the numbers.
 
 **154.** `export` and `cover export` each refuse a log of the other suite. Both prompts are called `v1`, so an answers file made from the wrong log would look right until every case in it failed.
+
+## Sets and comparisons
+
+**155.** The fingerprint of a set covers the names and contents of its case files, which is all that a model is shown. The key is left out. If a rule is corrected and the key changes with it, the answers to the same files are still good and can be scored again. The manifest is left out because it holds the fingerprint. Its other fields are for people, and changing the seed in one does not make two sets match.
+
+**156.** The manifest is a file of its own. A key is a list of cases with no room for a seed or a fingerprint, so putting them there would have changed its format and every stored key.
+
+**157.** Answers to another set are an error with exit code 2, because their score would mean nothing. If the answers or the key do not say which set they belong to, `score` prints a note and goes on, or every file from before the check would be useless. The note goes to stderr, so the report and its JSON stay the same. `score` trusts the manifest, and needs no case files.
+
+**158.** `run` and `cover run` compare the case files with the manifest before they ask the model. If the files have changed they exit 2. Without this, a model would be paid for answers that `score` refuses. A set without a manifest gets the note of 157 and the run goes on.
+
+**159.** `compare` refuses files from different sets, files without a `set` and a key without a manifest, and has no option to go on anyway. In `score` an unknown set is only a note (157), so that old files stay readable. `compare` is new and has no old files to care for, and its one result means nothing unless the set is the same.
+
+**160.** `compare` takes the key first, as `score` does, and compares the cases that both files were asked about. A limited run says how many it left out. A case that was asked about and has no entry failed, as in `score`. Suite A compares exact answers, because that is what passing means everywhere else (93).
+
+**161.** The interval of the difference comes from a paired bootstrap over cases with 10,000 draws, the seed 0 and the percentiles 2.5 and 97.5. A sign test on the cases that only one side passed would be exact, but it only knows passed and failed and would throw away what several runs of a case say. The bootstrap is too sure of itself on few cases. Four cases that only B passed are enough for `B is better`, where a two-sided sign test at the same level asks for six. The sums are whole numbers, because rounded fractions could turn a difference of nothing into a verdict. It needs only the standard library, and 330 cases take a fifth of a second.
+
+**162.** The counts call a case passed if at least half of its runs did. That cut is used for the counts and nowhere else. A case that passed 5 of 10 runs in A and 4 of 10 in B counts as passed by A only, although the two are close.
+
+**163.** The verdict depends on the interval and on nothing else. The report never calls two runs similar or equal, because with 12 to 33 cases an open verdict mostly means that there are too few. Above a width of 20 points the report says so. The 20 is my choice, and no measurement stands behind it.
+
+**164.** The gate exits 1 only if A is clearly better. An open verdict passes. If it failed, a new run that is as good as the old one would fail on most small sets. The price is that the gate misses small drops. Files that cannot be compared exit 2, with the option or without it.
 
 ## Tooling and layout
 
