@@ -3,7 +3,7 @@
 from collections import Counter
 from collections.abc import Sequence
 
-from shiftproof.cover.answers import CoverMeta, Decision
+from shiftproof.cover.answers import Decision
 from shiftproof.cover.build import CoverCase
 from shiftproof.cover.compare import CoverComparison, CoverMethodScore
 from shiftproof.cover.key import Bucket, Candidate, Consequence, CoverKeyEntry
@@ -70,12 +70,6 @@ def _run_line(scores: CoverScores) -> str:
 def _run_lines(report: CoverReport) -> list[str]:
     note = ", all for the final answers" if report.repairs else ""
     return [f"{_run_line(scores)}{note}" for scores in report.runs]
-
-
-def _limit_lines(meta: CoverMeta | None) -> list[str]:
-    if meta is None or meta.attempts is None:
-        return []
-    return [f"up to {counted(meta.attempts, 'attempt', 'attempts')} for each case"]
 
 
 def _repair_lines(repairs: Repairs, final: Rate) -> list[str]:
@@ -165,7 +159,6 @@ def render_cover_scores(report: CoverReport) -> str:
     scores = report.all_runs
     lines = [
         *origin_lines(report.meta),
-        *_limit_lines(report.meta),
         *not_asked_lines(report.cases_not_asked),
         *heading_lines(scores.cases, _run_lines(report)),
         *_rate_lines(report),

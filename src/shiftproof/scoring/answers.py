@@ -107,6 +107,10 @@ class Meta(FrozenModel):
         most_answers = max(len(run.cases) for run in runs)
         return self.epochs == len(runs) and self.cases >= most_answers
 
+    def most_attempts(self) -> int | None:
+        """How often an agent could answer a case, in a suite that lets it repair."""
+        return None
+
 
 class AnswersFile(FrozenModel):
     meta: Meta | None = None

@@ -98,7 +98,7 @@ def _score_run(
     ]
 
 
-def _score_runs(
+def scored_covers(
     key: Sequence[CoverKeyEntry], predictions: CoverPredictions
 ) -> list[list[CoverScore]]:
     attempts = predictions.attempts or [{} for _ in predictions.runs]
@@ -115,7 +115,7 @@ def score_covers(
     prices: Prices | None = None,
 ) -> CoverReport:
     asked, runs = asked_about(key, predictions.meta), predictions.runs
-    by_run = _score_runs(asked, predictions)
+    by_run = scored_covers(asked, predictions)
     scores = [score for run in by_run for score in run]
     passed = [score for score in scores if score.passes()]
     tokens = predictions.tokens

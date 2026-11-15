@@ -1,0 +1,17 @@
+A
+  model: maker/one
+  prompt v1, rules given, 3 epochs of 10 cases
+  not asked and not scored: 1 case of the key
+B
+  model: maker/two
+  prompt v1, rules given, 2 epochs of 11 cases
+
+10 cases compared on exact answers, with 95% intervals
+A passed: 53% (26-79), 16 of 30
+B passed: 55% (27-80), 11 of 20
+B minus A: +1.7 points (-28.3 to +33.3)
+cases passed by A only 1, by B only 2, by both 5, by neither 2
+  (a case counts as passed here if at least half of its runs passed)
+
+no clear difference
+the set is too small to tell, use more copies

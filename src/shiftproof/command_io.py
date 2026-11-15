@@ -28,6 +28,7 @@ ParsedT = TypeVar("ParsedT")
 class ExitCode(IntEnum):
     NO_VIOLATION = 0
     VIOLATION = 1
+    WORSE = 1
     NOT_JUDGED = 2
 
 

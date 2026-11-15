@@ -1,0 +1,17 @@
+A
+  model: maker/one
+  prompt v1, rules given, 2 epochs of 4 cases
+  up to 3 attempts for each case
+B
+  model: maker/two
+  prompt v1, rules given, 2 epochs of 4 cases
+  up to 1 attempt for each case
+
+4 cases compared on the final attempt, with 95% intervals
+A passed: 62% (22-91), 5 of 8
+B passed: 12% (1-60), 1 of 8
+B minus A: -50.0 points (-87.5 to -12.5)
+cases passed by A only 2, by B only 0, by both 1, by neither 1
+  (a case counts as passed here if at least half of its runs passed)
+
+A is better

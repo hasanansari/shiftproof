@@ -50,6 +50,9 @@ class CoverMeta(Meta):
     # The most that a case could have.
     attempts: PositiveInt | None = None
 
+    def most_attempts(self) -> int | None:
+        return self.attempts
+
 
 class CoverRunInFile(RunInFile):
     attempts: dict[str, Attempts] | None = None
@@ -77,6 +80,13 @@ class CoverPredictions(NamedTuple):
     meta: CoverMeta | None = None
     tokens: Sequence[Tokens] | None = None
     attempts: Sequence[AttemptsInRun] | None = None
+
+
+def first_answers(attempts: Sequence[AttemptsInRun]) -> list[CoverRun]:
+    return [
+        {case_id: read_decision(tried[0]) for case_id, tried in run.items()}
+        for run in attempts
+    ]
 
 
 def read_decisions(document: bytes) -> CoverPredictions:

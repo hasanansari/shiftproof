@@ -19,12 +19,14 @@ from shiftproof.command_io import (
     write,
     write_manifest,
 )
-from shiftproof.cover.answers import read_decisions
+from shiftproof.compare_command import print_comparison, require_one_set
+from shiftproof.cover.answers import CoverPredictions, first_answers, read_decisions
 from shiftproof.cover.build import CoverCase, build_covers
 from shiftproof.cover.compare import compare_cover_methods
 from shiftproof.cover.key import CoverKeyEntry, read_cover_key
+from shiftproof.cover.score import CoverScore
 from shiftproof.cover.situation import Situation
-from shiftproof.cover.summary import score_covers
+from shiftproof.cover.summary import score_covers, scored_covers
 from shiftproof.cover_report import (
     render_cover_comparison,
     render_cover_key,
@@ -34,6 +36,7 @@ from shiftproof.cover_report import (
 )
 from shiftproof.report_lines import render_as_json
 from shiftproof.scoring.answers import RulesMode
+from shiftproof.scoring.sides import sides_of
 
 cover_app = typer.Typer(help="Find lawful cover for the shift of a sick employee.")
 
@@ -106,6 +109,40 @@ def score(
     require_same_set(predictions.meta, key_file)
     report = score_covers(key, predictions, prices)
     typer.echo(_SCORE_RENDERERS[output_format](report), nl=False)
+
+
+def _with_first_answers(file: Path, final: CoverPredictions) -> CoverPredictions:
+    if final.attempts is None:
+        refuse(f"{file} does not say what the first attempts were")
+    return final._replace(runs=first_answers(final.attempts))
+
+
+@cover_app.command("compare")
+def compare_runs(
+    key_file: Annotated[Path, typer.Argument(metavar="KEY")],
+    a_file: Annotated[Path, typer.Argument(metavar="A")],
+    b_file: Annotated[Path, typer.Argument(metavar="B")],
+    first_attempt: Annotated[
+        bool, typer.Option("--first-attempt", help="Compare what was answered first.")
+    ] = False,
+    fail_if_worse: Annotated[
+        bool, typer.Option("--fail-if-worse", help="Exit 1 if A is better.")
+    ] = False,
+) -> None:
+    """Compare two answers files for the same set, case by case.
+
+    Takes the final attempt at each case. A is the earlier run and B the new one. Exits
+    0 whatever the verdict is, unless --fail-if-worse is given, and 2 if the files
+    cannot be compared.
+    """
+    key = read_input(key_file, read_cover_key)
+    a, b = (read_input(file, read_decisions) for file in (a_file, b_file))
+    require_one_set(key_file, (a_file, a.meta), (b_file, b.meta))
+    if first_attempt:
+        a, b = _with_first_answers(a_file, a), _with_first_answers(b_file, b)
+    level = "the first attempt" if first_attempt else "the final attempt"
+    sides = sides_of(key, a, b, scored_covers, CoverScore.passes)
+    print_comparison(sides, level, fail_if_worse)
 
 
 def _read_situations(directory: Path) -> list[Situation]:

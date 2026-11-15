@@ -144,15 +144,20 @@ def _score_run(number: int, key: Sequence[KeyEntry], run: Run) -> list[CaseScore
     ]
 
 
+def scored_runs(
+    key: Sequence[KeyEntry], predictions: Predictions[Answer]
+) -> list[list[CaseScore]]:
+    runs = enumerate(predictions.runs, start=1)
+    return [_score_run(number, key, run) for number, run in runs]
+
+
 def score_runs(
     key: Sequence[KeyEntry],
     predictions: Predictions[Answer],
     prices: Prices | None = None,
 ) -> ScoreReport:
     asked, runs = asked_about(key, predictions.meta), predictions.runs
-    by_run = [
-        _score_run(number, asked, run) for number, run in enumerate(runs, start=1)
-    ]
+    by_run = scored_runs(asked, predictions)
     scores = [score for run in by_run for score in run]
     together, tokens = _summarise(scores), predictions.tokens
     exact = [score for score in scores if score.is_exact()]

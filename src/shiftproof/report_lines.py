@@ -31,6 +31,12 @@ def with_count(rate: Rate | None) -> str:
     return f"{with_interval(rate)}{counts}"
 
 
+def _limit_lines(attempts: int | None) -> list[str]:
+    if attempts is None:
+        return []
+    return [f"up to {counted(attempts, 'attempt', 'attempts')} for each case"]
+
+
 def origin_lines(meta: Meta | None) -> list[str]:
     if meta is None:
         return []
@@ -40,6 +46,7 @@ def origin_lines(meta: Meta | None) -> list[str]:
         f"model: {on_one_line(meta.model)}",
         f"prompt {on_one_line(meta.prompt_version)}, rules {meta.rules}, "
         f"{epochs} of {cases}",
+        *_limit_lines(meta.most_attempts()),
     ]
 
 

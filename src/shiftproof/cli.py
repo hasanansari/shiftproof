@@ -26,6 +26,7 @@ from shiftproof.command_io import (
     write,
     write_manifest,
 )
+from shiftproof.compare_command import print_comparison, require_one_set
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.render import render_config
 from shiftproof.config.resolve import NotConfiguredError
@@ -44,7 +45,9 @@ from shiftproof.score_report import render_comparison, render_scores
 from shiftproof.scoring.answers import RulesMode, read_predictions
 from shiftproof.scoring.compare import compare_methods
 from shiftproof.scoring.key import read_key
-from shiftproof.scoring.summary import score_runs
+from shiftproof.scoring.score import CaseScore
+from shiftproof.scoring.sides import sides_of
+from shiftproof.scoring.summary import score_runs, scored_runs
 from shiftproof.wording import describe_invalid
 
 app = typer.Typer(add_completion=False)
@@ -261,6 +264,27 @@ def score(
     require_same_set(predictions.meta, key_file)
     report = score_runs(key, predictions, prices)
     typer.echo(_SCORE_RENDERERS[output_format](report), nl=False)
+
+
+@app.command("compare")
+def compare_runs(
+    key_file: Annotated[Path, typer.Argument(metavar="KEY")],
+    a_file: Annotated[Path, typer.Argument(metavar="A")],
+    b_file: Annotated[Path, typer.Argument(metavar="B")],
+    fail_if_worse: Annotated[
+        bool, typer.Option("--fail-if-worse", help="Exit 1 if A is better.")
+    ] = False,
+) -> None:
+    """Compare two answers files for the same set, case by case.
+
+    A is the earlier run and B the new one. Exits 0 whatever the verdict is, unless
+    --fail-if-worse is given, and 2 if the files cannot be compared.
+    """
+    key = read_input(key_file, read_key)
+    a, b = (read_input(file, read_predictions) for file in (a_file, b_file))
+    require_one_set(key_file, (a_file, a.meta), (b_file, b.meta))
+    sides = sides_of(key, a, b, scored_runs, CaseScore.is_exact)
+    print_comparison(sides, "exact answers", fail_if_worse)
 
 
 @app.command("baselines")
