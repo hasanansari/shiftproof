@@ -17,12 +17,21 @@ from shiftproof.scoring.answers import RulesMode
 TASK_NAME = "suite_a"
 
 
-def suite_a(rotas: Sequence[Rota], rules: RulesMode, limit: int | None = None) -> Task:
+def suite_a(
+    rotas: Sequence[Rota],
+    rules: RulesMode,
+    fingerprint: str,
+    limit: int | None = None,
+) -> Task:
     asked = sorted(rotas, key=attrgetter("id"))[:limit]
     samples = [Sample(id=rota.id, input=task_text(rota, rules)) for rota in asked]
     return Task(
         name=TASK_NAME,
         dataset=MemoryDataset(samples, name="rotas"),
         solver=generate(),
-        metadata={"prompt_version": PROMPT_VERSION, "rules": rules.value},
+        metadata={
+            "prompt_version": PROMPT_VERSION,
+            "rules": rules.value,
+            "set": fingerprint,
+        },
     )

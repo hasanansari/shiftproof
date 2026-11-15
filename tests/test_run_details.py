@@ -90,7 +90,7 @@ def test_json_has_the_same_details(files: Files) -> None:
     result = score(files, "--price-in", 2, "--price-out", 7.5, "--format", "json")
     report = ScoreReport.model_validate_json(result.stdout)
     assert report.meta is not None
-    assert report.meta.model_dump(mode="json") == META
+    assert report.meta.model_dump(mode="json") == META | {"set": None}
     assert report.usage is not None
     assert report.usage.passing_case is not None
     assert report.usage.passing_case.cost is not None

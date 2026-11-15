@@ -19,6 +19,7 @@ from pydantic import (
     model_validator,
 )
 
+from shiftproof.case_set import Fingerprint
 from shiftproof.model import FrozenModel
 from shiftproof.rules.registry import registered_rule_ids
 from shiftproof.scoring.completion import object_in
@@ -99,6 +100,8 @@ class Meta(FrozenModel):
     rules: RulesMode
     epochs: PositiveInt
     cases: PositiveInt
+    # The fingerprint of the case files. Files from before it existed have none.
+    set: Fingerprint | None = None
 
     def fits(self, runs: Sequence[RunInFile]) -> bool:
         most_answers = max(len(run.cases) for run in runs)

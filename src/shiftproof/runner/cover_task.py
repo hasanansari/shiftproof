@@ -54,6 +54,7 @@ def suite_b(
     situations: Sequence[Situation],
     rules: RulesMode,
     attempts: int,
+    fingerprint: str,
     limit: int | None = None,
 ) -> Task:
     asked = sorted(situations, key=attrgetter("rota.id"))[:limit]
@@ -67,5 +68,6 @@ def suite_b(
             "prompt_version": PROMPT_VERSION,
             "rules": rules.value,
             "attempts": attempts,
+            "set": fingerprint,
         },
     )

@@ -16,10 +16,12 @@ from shiftproof.checker import CheckResult, check_rota
 from shiftproof.command_io import (
     ExitCode,
     OutputFormat,
+    fingerprint_to_ask_about,
     needing_inspect,
     prices_from,
     read_input,
     refuse,
+    require_same_set,
     require_unused,
     write,
     write_manifest,
@@ -256,6 +258,7 @@ def score(
     predictions = read_input(predictions_file, read_predictions)
     if prices and not predictions.tokens:
         refuse(f"{predictions_file} has no token counts to price")
+    require_same_set(predictions.meta, key_file)
     report = score_runs(key, predictions, prices)
     typer.echo(_SCORE_RENDERERS[output_format](report), nl=False)
 
@@ -314,7 +317,8 @@ def run_model(  # noqa: PLR0913
 
         require_unused(out)
         rotas = _read_rotas_to_ask(cases_directory)
-        task = suite_a(rotas, rules, limit)
+        fingerprint = fingerprint_to_ask_about(cases_directory / "rotas")
+        task = suite_a(rotas, rules, fingerprint, limit)
         log = write_answers(task, model, epochs, out, export_log)
         # Read only now, after the model has answered.
         key = _read_key_of(cases_directory, rotas)

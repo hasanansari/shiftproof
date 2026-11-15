@@ -14,6 +14,9 @@ from shiftproof.model import FrozenModel
 
 MANIFEST = "manifest.json"
 
+# Enough to tell two sets apart in a message.
+SHOWN = 12
+
 Fingerprint = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 
 
@@ -30,6 +33,10 @@ class Manifest(FrozenModel):
     # The version of shiftproof that wrote the set.
     generator: str
     fingerprint: Fingerprint
+
+
+def shortened(fingerprint: str) -> str:
+    return fingerprint[:SHOWN]
 
 
 def case_files(case_directory: Path) -> list[Path]:

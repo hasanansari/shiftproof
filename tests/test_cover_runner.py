@@ -22,7 +22,7 @@ from shiftproof.runner.cover_prompt import PROMPT_VERSION, feedback_text, task_t
 from shiftproof.runner.cover_task import suite_b
 from shiftproof.runner.run import ask
 from shiftproof.scoring.answers import NoAnswersError, RulesMode
-from tests.builders import covers
+from tests.builders import SOME_SET, covers
 from tests.test_architecture import PACKAGE, modules_named_by
 from tests.test_cover_scoring import REFUSAL, giving
 
@@ -60,7 +60,7 @@ def ask_the_script(
     script: Script, attempts: int, logs: Path, epochs: int = 1
 ) -> EvalLog:
     asked = [each for each in SITUATIONS if each.rota.id in script]
-    task = suite_b(asked, RulesMode.GIVEN, attempts)
+    task = suite_b(asked, RulesMode.GIVEN, attempts, SOME_SET)
     return ask(task, reading_from(script), epochs, logs)
 
 
@@ -106,7 +106,7 @@ def test_conversation(replies: Sequence[str], attempts: int, tmp_path: Path) -> 
 
 
 def test_the_task_has_one_sample_for_each_case_and_nothing_of_the_key() -> None:
-    task = suite_b(SITUATIONS[::-1], RulesMode.GIVEN, attempts=3)
+    task = suite_b(SITUATIONS[::-1], RulesMode.GIVEN, 3, SOME_SET)
     samples = list(task.dataset)
     assert [sample.id for sample in samples] == [case.key.id for case in CASES]
     for sample, case in zip(samples, CASES, strict=True):
@@ -119,7 +119,7 @@ def test_the_task_has_one_sample_for_each_case_and_nothing_of_the_key() -> None:
 
 
 def test_a_limit_takes_the_first_cases_in_id_order() -> None:
-    task = suite_b(SITUATIONS[::-1], RulesMode.GIVEN, attempts=3, limit=2)
+    task = suite_b(SITUATIONS[::-1], RulesMode.GIVEN, 3, SOME_SET, limit=2)
     assert [sample.id for sample in task.dataset] == ["cover-001", "cover-002"]
 
 
@@ -150,6 +150,7 @@ def test_export_has_every_attempt_and_adds_up_their_tokens(tmp_path: Path) -> No
         "epochs": 2,
         "cases": 4,
         "attempts": 3,
+        "set": SOME_SET,
     }
     one, two, three = 1000, 3000, 6000
     run = {
@@ -173,7 +174,7 @@ def test_an_unreadable_last_attempt_is_exported_as_text(tmp_path: Path) -> None:
 
 
 def test_a_log_without_the_limit_on_attempts_is_not_one_of_ours(tmp_path: Path) -> None:
-    task = suite_b([CASE.situation], RulesMode.GIVEN, attempts=1)
+    task = suite_b([CASE.situation], RulesMode.GIVEN, 1, SOME_SET)
     task.metadata = {}
     log = ask(task, reading_from({CASE.key.id: [LAWFUL]}), 1, tmp_path)
     with pytest.raises(NoAnswersError, match="is not the log of a shiftproof run"):

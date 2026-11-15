@@ -9,9 +9,16 @@ from typing import NoReturn, TypeVar
 import typer
 from pydantic import ValidationError
 
-from shiftproof.case_set import MANIFEST, Suite, manifest_of
+from shiftproof.case_set import (
+    MANIFEST,
+    Manifest,
+    Suite,
+    manifest_of,
+    set_fingerprint,
+    shortened,
+)
 from shiftproof.report_lines import render_as_json
-from shiftproof.scoring.answers import NoAnswersError
+from shiftproof.scoring.answers import Meta, NoAnswersError
 from shiftproof.scoring.usage import Prices
 from shiftproof.wording import describe_invalid
 
@@ -62,6 +69,39 @@ def read_input(path: Path, parse: Callable[[bytes], ParsedT]) -> ParsedT:
         refuse(f"cannot read {path}: {error.strerror}")
     except ValidationError as error:
         refuse(f"{path} is not valid\n{describe_invalid(error)}")
+
+
+def _require_set(made_on: str, key_file: Path, complaint: str) -> None:
+    manifest_file = key_file.with_name(MANIFEST)
+    if not manifest_file.exists():
+        _say_not_verified(f"there is no {MANIFEST} next to the key")
+        return
+    of_the_key = read_input(manifest_file, Manifest.model_validate_json).fingerprint
+    if made_on != of_the_key:
+        refuse(
+            f"{complaint}: their fingerprint is {shortened(made_on)}, "
+            f"and the set of the key has {shortened(of_the_key)}"
+        )
+
+
+def _say_not_verified(reason: str) -> None:
+    typer.echo(f"set not verified: {reason}", err=True)
+
+
+def require_same_set(meta: Meta | None, key_file: Path) -> None:
+    """Refuses answers to another set, and says so if that cannot be known."""
+    if meta is None or meta.set is None:
+        _say_not_verified("the answers do not say which set they were made on")
+        return
+    _require_set(meta.set, key_file, "the answers were made on another set")
+
+
+def fingerprint_to_ask_about(case_directory: Path) -> str:
+    """Refuses a set that has changed, before a model is paid for useless answers."""
+    fingerprint = set_fingerprint(case_directory)
+    complaint = f"the files in {case_directory} have changed since they were written"
+    _require_set(fingerprint, case_directory.with_name(MANIFEST), complaint)
+    return fingerprint
 
 
 def prices_from(price_in: float | None, price_out: float | None) -> Prices | None:

@@ -9,10 +9,12 @@ import typer
 from shiftproof.case_set import Suite, case_files
 from shiftproof.command_io import (
     OutputFormat,
+    fingerprint_to_ask_about,
     needing_inspect,
     prices_from,
     read_input,
     refuse,
+    require_same_set,
     require_unused,
     write,
     write_manifest,
@@ -101,6 +103,7 @@ def score(
     predictions = read_input(answers_file, read_decisions)
     if prices and not predictions.tokens:
         refuse(f"{answers_file} has no token counts to price")
+    require_same_set(predictions.meta, key_file)
     report = score_covers(key, predictions, prices)
     typer.echo(_SCORE_RENDERERS[output_format](report), nl=False)
 
@@ -178,7 +181,8 @@ def run_model(  # noqa: PLR0913
 
         require_unused(out)
         situations = _read_situations_to_ask(directory)
-        task = suite_b(situations, rules, attempts, limit)
+        fingerprint = fingerprint_to_ask_about(directory / "cases")
+        task = suite_b(situations, rules, attempts, fingerprint, limit)
         log = write_answers(task, model, epochs, out, export_cover_log)
         # Read only now, after the model has answered.
         key = _read_key_of(directory, situations)

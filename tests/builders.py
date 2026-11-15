@@ -27,6 +27,9 @@ TURNS_17_ON_3_NOV = date(2009, 11, 3)
 TURNS_16_ON_3_NOV = date(2010, 11, 3)
 SPRING_FORWARD = datetime(2026, 3, 28, 6, tzinfo=UTC)
 
+# Stands for the fingerprint of a set in tests that write none.
+SOME_SET = "0123456789abcdef" * 4
+
 Span = tuple[str, str]
 
 

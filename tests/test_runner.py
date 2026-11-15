@@ -17,6 +17,7 @@ from inspect_ai import Task
 from inspect_ai.log import EvalLog, read_eval_log
 from inspect_ai.model import ChatMessage, Model, ModelOutput, ModelUsage, get_model
 
+from shiftproof.case_set import set_fingerprint
 from shiftproof.cases.build import Case, build_cases
 from shiftproof.cases.targets import Margin
 from shiftproof.cli import app
@@ -28,6 +29,7 @@ from shiftproof.scoring.answers import RulesMode, read_predictions
 from shiftproof.scoring.key import read_key
 from shiftproof.scoring.score import FailureKind
 from shiftproof.scoring.summary import score_runs
+from tests.builders import SOME_SET
 
 pytestmark = pytest.mark.usefixtures("counted_without_the_network")
 
@@ -131,7 +133,7 @@ def test_the_task_has_one_sample_for_each_rota_and_no_key(
 ) -> None:
     files = sorted((cases_directory / "rotas").iterdir())
     rotas = [Rota.model_validate_json(path.read_bytes()) for path in files]
-    task = suite_a(rotas[::-1], RulesMode.GIVEN)
+    task = suite_a(rotas[::-1], RulesMode.GIVEN, SOME_SET)
     assert [sample.id for sample in task.dataset] == [path.stem for path in files]
     for sample, rota in zip(task.dataset, rotas, strict=True):
         assert sample.input == task_text(rota, RulesMode.GIVEN)
@@ -139,7 +141,9 @@ def test_the_task_has_one_sample_for_each_rota_and_no_key(
 
 
 def test_a_limit_takes_the_first_rotas_in_id_order() -> None:
-    task = suite_a([case.rota for case in CASES[::-1]], RulesMode.GIVEN, limit=3)
+    task = suite_a(
+        [case.rota for case in CASES[::-1]], RulesMode.GIVEN, SOME_SET, limit=3
+    )
     assert [sample.id for sample in task.dataset] == [
         "case-001",
         "case-002",
@@ -148,7 +152,7 @@ def test_a_limit_takes_the_first_rotas_in_id_order() -> None:
 
 
 def test_answers_file_has_the_replies_and_where_they_come_from(
-    finished: Finished,
+    finished: Finished, cases_directory: Path
 ) -> None:
     document = json.loads((finished.out / "answers.json").read_bytes())
     assert document["meta"] == {
@@ -157,6 +161,7 @@ def test_answers_file_has_the_replies_and_where_they_come_from(
         "rules": "given",
         "epochs": 2,
         "cases": 11,
+        "set": set_fingerprint(cases_directory / "rotas"),
     }
     unreadable = (VIOLATING[2].id, VIOLATING[3].id)
     expected = {case.id: json.loads(right(case)) for case in CASES} | {
@@ -247,7 +252,7 @@ def test_export_gives_the_same_file_without_the_model(
 def test_a_long_reply_is_exported_whole(tmp_path: Path) -> None:
     # Inspect may keep long texts apart from the sample that they belong to.
     reply = "no " * 5000
-    task = suite_a([CASES[0].rota], RulesMode.GIVEN)
+    task = suite_a([CASES[0].rota], RulesMode.GIVEN, SOME_SET)
     log = ask(task, reading_from({"case-001": reply}), 1, tmp_path)
     assert command("export", log.location, "--out", tmp_path / "a.json").exit_code == 0
     (only,) = json.loads((tmp_path / "a.json").read_bytes())["runs"]
@@ -344,6 +349,40 @@ def test_run_refuses_a_directory_in_use(cases_directory: Path, tmp_path: Path) -
     assert [path.name for path in tmp_path.iterdir()] == ["notes.txt"]
 
 
+def test_run_refuses_a_set_that_has_changed_before_it_asks(
+    cases_directory: Path, tmp_path: Path
+) -> None:
+    changed = Path(shutil.copytree(cases_directory, tmp_path / "set"))
+    first = changed / "rotas" / "case-001.json"
+    first.write_text(first.read_text().replace("Europe/London", "Europe/Dublin"))
+    now, written = (
+        set_fingerprint(directory / "rotas")[:12]
+        for directory in (changed, cases_directory)
+    )
+    out = tmp_path / "out"
+    result = command("run", changed, "--model", "mockllm/model", "--out", out)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == (
+        f"the files in {changed / 'rotas'} have changed since they were written: "
+        f"their fingerprint is {now}, and the set of the key has {written}\n"
+    )
+    assert not out.exists()
+
+
+def test_run_on_a_set_without_a_manifest_says_so_and_still_records_the_set(
+    cases_directory: Path, tmp_path: Path
+) -> None:
+    older = Path(shutil.copytree(cases_directory, tmp_path / "set"))
+    (older / "manifest.json").unlink()
+    out = tmp_path / "out"
+    result = command("run", older, "--model", "mockllm/model", "--out", out)
+    assert result.exit_code == 0
+    note = "set not verified: there is no manifest.json next to the key\n"
+    assert result.stderr.startswith(note)
+    document = json.loads((out / "answers.json").read_bytes())
+    assert document["meta"]["set"] == set_fingerprint(older / "rotas")
+
+
 def test_run_refuses_a_set_without_rotas(tmp_path: Path) -> None:
     options = ("--model", "mockllm/model", "--out", tmp_path / "out")
     result = command("run", tmp_path, *options)
@@ -383,7 +422,7 @@ def test_export_refuses_what_is_not_a_log(
 
 
 def test_export_refuses_the_log_of_another_task(tmp_path: Path) -> None:
-    task = suite_a([CASES[0].rota], RulesMode.GIVEN)
+    task = suite_a([CASES[0].rota], RulesMode.GIVEN, SOME_SET)
     task.metadata = {}
     log = ask(task, reading_from(SCRIPT), 1, tmp_path)
     result = command("export", log.location, "--out", tmp_path / "answers.json")

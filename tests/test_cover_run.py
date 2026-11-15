@@ -13,6 +13,7 @@ pytest.importorskip("inspect_ai")
 from inspect_ai import Task
 from inspect_ai.log import EvalLog, read_eval_log
 
+from shiftproof.case_set import set_fingerprint
 from shiftproof.cover.answers import read_decisions
 from shiftproof.cover.key import read_cover_key
 from shiftproof.cover.score import CoverFailure
@@ -183,6 +184,22 @@ def test_run_refuses_a_directory_in_use(directory: Path, tmp_path: Path) -> None
     result = command("cover", "run", directory, *MOCK, "--out", tmp_path)
     assert (result.exit_code, result.stderr) == (2, f"{tmp_path} is not empty\n")
     assert [path.name for path in tmp_path.iterdir()] == ["notes.txt"]
+
+
+def test_run_records_the_set_and_refuses_one_that_has_changed(
+    directory: Path, tmp_path: Path
+) -> None:
+    options = (*MOCK, "--attempts", 1)
+    command("cover", "run", directory, *options, "--out", tmp_path / "out")
+    document = json.loads((tmp_path / "out" / "answers.json").read_bytes())
+    assert document["meta"]["set"] == set_fingerprint(directory / "cases")
+
+    changed = Path(shutil.copytree(directory, tmp_path / "set"))
+    (changed / "cases" / "cover-004.json").unlink()
+    result = command("cover", "run", changed, *options, "--out", tmp_path / "none")
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr.startswith(f"the files in {changed / 'cases'} have changed ")
+    assert not (tmp_path / "none").exists()
 
 
 def test_run_refuses_a_set_without_cases(tmp_path: Path) -> None:
