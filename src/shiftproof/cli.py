@@ -7,6 +7,7 @@ import typer
 from pydantic import ValidationError
 
 from shiftproof import __version__
+from shiftproof.case_set import Suite, case_files
 from shiftproof.cases.build import Case, build_cases
 from shiftproof.cases.generate import generate_rota
 from shiftproof.cases.key import KeyEntry
@@ -21,6 +22,7 @@ from shiftproof.command_io import (
     read_input,
     refuse,
     write,
+    write_manifest,
 )
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.render import render_config
@@ -214,13 +216,14 @@ def write_cases(
             refuse(f"{out} is not empty")
         cases = build_cases(seed, copies)
         _write_cases(cases, out)
+        write_manifest(out / "rotas", Suite.A, seed, copies)
     except OSError as error:
         refuse(f"cannot write {out}: {error.strerror}")
     typer.echo(summarise_cases(cases), nl=False)
 
 
 def _read_rotas(cases_directory: Path) -> list[Rota]:
-    files = sorted((cases_directory / "rotas").glob("*.json"))
+    files = case_files(cases_directory / "rotas")
     return [read_input(path, Rota.model_validate_json) for path in files]
 
 

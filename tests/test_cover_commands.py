@@ -59,7 +59,11 @@ def test_command_writes_the_golden_key(tmp_path: Path) -> None:
 def test_command_writes_a_file_for_every_case(tmp_path: Path) -> None:
     out = tmp_path / "new" / "set"
     assert build("--seed 2 --copies 1", out).exit_code == 0
-    assert {path.name for path in out.iterdir()} == {"cases", "key.json"}
+    assert {path.name for path in out.iterdir()} == {
+        "cases",
+        "key.json",
+        "manifest.json",
+    }
 
     cases = covers(2, 1)
     written = {path.name: path.read_text("utf-8") for path in out.glob("cases/*")}

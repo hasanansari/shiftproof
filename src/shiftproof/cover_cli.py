@@ -6,6 +6,7 @@ from typing import Annotated
 
 import typer
 
+from shiftproof.case_set import Suite, case_files
 from shiftproof.command_io import (
     OutputFormat,
     is_in_use,
@@ -14,6 +15,7 @@ from shiftproof.command_io import (
     read_input,
     refuse,
     write,
+    write_manifest,
 )
 from shiftproof.cover.answers import read_decisions
 from shiftproof.cover.build import CoverCase, build_covers
@@ -71,6 +73,7 @@ def build(
             refuse(f"{out} is not empty")
         cases = build_covers(seed, copies)
         _write_covers(cases, out)
+        write_manifest(out / "cases", Suite.B, seed, copies)
     except OSError as error:
         refuse(f"cannot write {out}: {error.strerror}")
     typer.echo(summarise_covers(cases), nl=False)
@@ -104,7 +107,7 @@ def score(
 
 
 def _read_situations(directory: Path) -> list[Situation]:
-    files = sorted((directory / "cases").glob("*.json"))
+    files = case_files(directory / "cases")
     return [read_input(path, Situation.model_validate_json) for path in files]
 
 

@@ -9,6 +9,8 @@ from typing import NoReturn, TypeVar
 import typer
 from pydantic import ValidationError
 
+from shiftproof.case_set import MANIFEST, Suite, manifest_of
+from shiftproof.report_lines import render_as_json
 from shiftproof.scoring.answers import NoAnswersError
 from shiftproof.scoring.usage import Prices
 from shiftproof.wording import describe_invalid
@@ -40,6 +42,11 @@ def write(text: str, out: Path | None) -> None:
         out.write_text(text, encoding="utf-8", newline="\n")
     except OSError as error:
         refuse(f"cannot write {out}: {error.strerror}")
+
+
+def write_manifest(case_directory: Path, suite: Suite, seed: int, copies: int) -> None:
+    manifest = manifest_of(case_directory, suite, seed, copies)
+    write(render_as_json(manifest), case_directory.with_name(MANIFEST))
 
 
 def is_in_use(directory: Path) -> bool:

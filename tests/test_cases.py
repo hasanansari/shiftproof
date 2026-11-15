@@ -695,7 +695,11 @@ def test_command_writes_a_file_for_every_case_and_an_entry_in_the_key(
 ) -> None:
     out = tmp_path / "new" / "set"
     assert run_cases("--seed 2 --copies 2", out).exit_code == 0
-    assert {path.name for path in out.iterdir()} == {"rotas", "key.json"}
+    assert {path.name for path in out.iterdir()} == {
+        "rotas",
+        "key.json",
+        "manifest.json",
+    }
 
     key = json.loads((out / "key.json").read_text(encoding="utf-8"))
     cases = build_cases(2, copies=2)
