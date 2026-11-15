@@ -157,6 +157,21 @@ def test_a_file_that_cannot_be_read_is_named(sets: BuiltSets) -> None:
     assert refusal(sets, answers, missing).startswith(f"cannot read {missing}: ")
 
 
+@ONLY_SUITE_A
+def test_a_right_verdict_with_the_wrong_date_does_not_pass(sets: BuiltSets) -> None:
+    right = sets.answers("right", sets.everywhere("+"))
+    document = json.loads(right.read_text(encoding="utf-8"))
+    entries = document["runs"][0]["cases"].values()
+    claims = [claim for entry in entries for claim in entry["claims"]]
+    for claim in claims:
+        claim["business_date"] = "2020-01-01"
+    wrong_dates = sets.first / "wrong-dates.json"
+    wrong_dates.write_text(json.dumps(document), encoding="utf-8")
+    clean = len(entries) - len(claims)
+    _, stdout, _ = compare(sets, right, wrong_dates)
+    assert f"by A only {len(claims)}, by B only 0, by both {clean}, " in stdout
+
+
 def as_text(entry: object) -> str:
     return entry if isinstance(entry, str) else json.dumps(entry)
 
