@@ -1,10 +1,12 @@
 from pathlib import Path
+from shutil import copytree
 from typing import Any
 
 import pytest
 import yaml
 
 from shiftproof.config.schema import JurisdictionConfig
+from tests.built_sets import SUITES, BuiltSets, build_sets
 
 
 @pytest.fixture
@@ -32,3 +34,21 @@ def counted_without_the_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
     counter = "inspect_ai.model._providers.mockllm.MockLLM.count_text_tokens"
     monkeypatch.setattr(counter, count, raising=False)
+
+
+@pytest.fixture(scope="session", params=list(SUITES))
+def sets_built_once(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> BuiltSets:
+    return build_sets(SUITES[request.param], tmp_path_factory.mktemp("sets"))
+
+
+@pytest.fixture
+def sets(sets_built_once: BuiltSets, tmp_path: Path) -> BuiltSets:
+    """Copies, because some of the tests change a set."""
+    suite, *directories = sets_built_once
+    first, second = (
+        Path(copytree(directory, tmp_path / directory.name))
+        for directory in directories
+    )
+    return BuiltSets(suite, first, second)
