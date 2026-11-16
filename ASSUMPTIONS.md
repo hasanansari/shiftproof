@@ -189,3 +189,13 @@ Section 12 of the 1997 Act asks for a break of 15 minutes after 4 hours 30 minut
 Section 6(1)(e) of the 1996 Act asks for 30 consecutive minutes for a young worker. It leaves out the "if possible" of the Directive and of Great Britain's Regulations, so two breaks of 15 minutes are a VIOLATION.
 
 Jurisdiction: IE. Affects: breaks.
+
+## A27. A day or a stretch of work in Ireland
+
+Both Irish Acts speak of "a period" of work of more than 4 hours 30 minutes, where Great Britain's Regulations speak of daily working time (A11). Read closely, someone who works from 09:00 to 14:00 without a break has gone without one that was due, even if the next shift that day starts four hours later. The Workplace Relations Commission says that a break is due "where more than 4½ hours have been worked", and that also fits a day added up.
+
+The rule adds up the day first, as it does for Great Britain, and a shortfall there is a VIOLATION. If the day passes, it looks at each stretch of work between two gaps that are long enough to be the break. A stretch without a break that its own length calls for is marked NEEDS_REVIEW.
+
+A rota does not say when in a shift the break falls (A14), so a single shift passes if its break is long enough. One break in a shift of ten hours leaves more than 4 hours 30 minutes on one side of it, wherever it falls. The rule does not report that. The Commission's page does not ask for a second break.
+
+Jurisdiction: IE. Affects: breaks.

@@ -1,4 +1,4 @@
-"""The reading of the law behind this rule is in ASSUMPTIONS.md, A9 to A14 and A26."""
+"""The reading of the law is in ASSUMPTIONS.md, A9 to A14, A26 and A27."""
 
 from collections.abc import Iterator, Sequence
 from datetime import date, timedelta
@@ -26,6 +26,7 @@ RULE_ID = "breaks"
 class _BreakTerms(NamedTuple):
     tiers: tuple[BreakTier, ...]
     parts_may_count: bool
+    each_stretch_may_count: bool
 
     def required_after(self, working_time: timedelta) -> timedelta:
         exceeded = (
@@ -34,6 +35,17 @@ class _BreakTerms(NamedTuple):
             if working_time > timedelta(minutes=tier.working_time_over_minutes)
         )
         return timedelta(minutes=max(exceeded, default=0))
+
+
+def _split_at_gaps(
+    shifts: Sequence[Shift], long_enough: timedelta
+) -> list[list[Shift]]:
+    stretches = [[shifts[0]]]
+    for earlier, later in pairwise(shifts):
+        if later.start - earlier.end >= long_enough:
+            stretches.append([])
+        stretches[-1].append(later)
+    return stretches
 
 
 class _WorkingDay(NamedTuple):
@@ -60,13 +72,39 @@ class _WorkingDay(NamedTuple):
         total = sum(self.breaks(), timedelta())
         return self.requirement.value.parts_may_count and total >= self.required_break()
 
+    def stretches(self) -> Iterator["_WorkingDay"]:
+        for tier in self.requirement.value.tiers:
+            long_enough = timedelta(minutes=tier.break_minutes)
+            for shifts in _split_at_gaps(self.shifts, long_enough):
+                yield self._replace(shifts=shifts)
+
+
+class _Shortfall(NamedTuple):
+    work: _WorkingDay
+    counted_over: str
+    in_doubt: bool
+
+
+def _shortfall_of(day: _WorkingDay) -> _Shortfall | None:
+    if day.falls_short():
+        return _Shortfall(day, "", day.parts_may_be_enough())
+    stretches = day.stretches() if day.requirement.value.each_stretch_may_count else ()
+    for stretch in stretches:
+        if stretch.falls_short():
+            return _Shortfall(stretch, " in one stretch", in_doubt=True)
+    return None
+
 
 def _terms_by_age(config: ResolvedConfig) -> EntryByAge[_BreakTerms]:
     breaks = config.breaks.parameters
     return EntryByAge(
         config.breaks,
-        young=_BreakTerms(breaks.young, breaks.young_parts_may_count),
-        adult=_BreakTerms(breaks.adult, breaks.adult_parts_may_count),
+        young=_BreakTerms(
+            breaks.young, breaks.young_parts_may_count, breaks.each_stretch_may_count
+        ),
+        adult=_BreakTerms(
+            breaks.adult, breaks.adult_parts_may_count, breaks.each_stretch_may_count
+        ),
     )
 
 
@@ -80,24 +118,35 @@ def _judged_days(
             yield _WorkingDay(on_date, shifts, requirement)
 
 
-def _describe(day: _WorkingDay) -> str:
-    minute = timedelta(minutes=1)
+def _describe(short: _Shortfall) -> str:
+    minute, work = timedelta(minutes=1), short.work
+    worked = in_hours_and_minutes(work.working_time())
     return (
-        f"{in_hours_and_minutes(day.working_time())} of working time, "
-        f"longest break {max(day.breaks()) // minute}m, "
-        f"{day.required_break() // minute}m required"
+        f"{worked} of working time{short.counted_over}, "
+        f"longest break {max(work.breaks()) // minute}m, "
+        f"{work.required_break() // minute}m required"
     )
 
 
-def _to_finding(employee: Employee, day: _WorkingDay) -> Finding:
-    span = Interval(start=day.shifts[0].start, end=day.shifts[-1].end)
+def _to_finding(employee: Employee, short: _Shortfall) -> Finding:
+    work = short.work
+    span = Interval(start=work.shifts[0].start, end=work.shifts[-1].end)
     return build_finding(
         RULE_ID,
-        Occurrence(employee.id, day.business_date, span),
-        _describe(day),
-        *day.requirement.entries,
-        in_doubt=day.parts_may_be_enough(),
+        Occurrence(employee.id, work.business_date, span),
+        _describe(short),
+        *work.requirement.entries,
+        in_doubt=short.in_doubt,
     )
+
+
+def _findings_for(
+    rota: Rota, employee: Employee, config: ResolvedConfig
+) -> Iterator[Finding]:
+    for day in _judged_days(rota, employee, config):
+        short = _shortfall_of(day)
+        if short is not None:
+            yield _to_finding(employee, short)
 
 
 @register_rule
@@ -106,8 +155,7 @@ class Breaks:
 
     def check(self, rota: Rota, jurisdiction_config: ResolvedConfig) -> list[Finding]:
         return [
-            _to_finding(employee, day)
+            finding
             for employee in employees_in(rota, jurisdiction_config.jurisdiction)
-            for day in _judged_days(rota, employee, jurisdiction_config)
-            if day.falls_short()
+            for finding in _findings_for(rota, employee, jurisdiction_config)
         ]

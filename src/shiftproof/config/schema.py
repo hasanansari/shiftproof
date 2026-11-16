@@ -53,6 +53,8 @@ class BreakParams(FrozenModel):
     # Whether breaks that are long enough only when added up are a doubt or a shortfall.
     adult_parts_may_count: bool = False
     young_parts_may_count: bool = True
+    # Whether each stretch of work may need a break of its own, and not only the day.
+    each_stretch_may_count: bool = False
 
 
 class RestOption(FrozenModel):

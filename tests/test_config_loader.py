@@ -16,6 +16,7 @@ GB = {
         "young": [{"working_time_over_minutes": 270, "break_minutes": 30}],
         "adult_parts_may_count": False,
         "young_parts_may_count": True,
+        "each_stretch_may_count": False,
     },
     "weekly_rest": {
         "adult": [
@@ -42,6 +43,7 @@ IRELAND = {
         "young": [{"working_time_over_minutes": 4 * 60 + 30, "break_minutes": 30}],
         "adult_parts_may_count": True,
         "young_parts_may_count": False,
+        "each_stretch_may_count": True,
     },
     "weekly_rest": {
         "adult": [

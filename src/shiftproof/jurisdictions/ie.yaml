@@ -64,6 +64,8 @@ breaks:
       # consecutive.
       adult_parts_may_count: true
       young_parts_may_count: false
+      # Both Acts ask for a break in a period of work, which can be shorter than the day.
+      each_stretch_may_count: true
 weekly_rest:
   - effective_from: 1998-03-01
     status: IN_FORCE

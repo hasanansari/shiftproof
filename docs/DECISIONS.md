@@ -66,6 +66,8 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **169.** Whether breaks in parts may add up is a parameter for each age group, `adult_parts_may_count` and `young_parts_may_count`. The rule used to say yes for young workers and no for adults, which is regulation 12 written into code (43). Irish law reads the other way round for both (A26). The defaults are the old behaviour. A flag on each threshold would be more exact. It would show that three breaks of 10 minutes do not even make the 15, which a flag for the whole group leaves as a NEEDS_REVIEW. But then `gb.yaml` would have had to change to keep its results.
 
+**170.** `each_stretch_may_count` makes the breaks rule look at each stretch of work after it has added up the day. No number could say this, because the rule only ever compared daily totals. A long gap in the middle of an Irish day hid a morning of five hours without a break, and a second shift could make a finding disappear. What a stretch adds is always a NEEDS_REVIEW (A27). It is off by default, since regulation 12 speaks of daily working time.
+
 ## Rules
 
 **3.** Domain models are immutable and reject unknown fields. A validated rota stays valid, and a misspelt key fails instead of silently taking a default.
