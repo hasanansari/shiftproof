@@ -121,6 +121,12 @@ def test_breaks(born: date, spans: list[Span], unpaid: int, found: list[str]) ->
             id="a gap that ends the 4h30 and not the 6h",
         ),
         pytest.param(
+            ADULT,
+            [("06:00", "07:00"), ("07:15", "12:15"), ("16:15", "17:15")],
+            "5h00m of working time in one stretch, longest break 0m, 15m required",
+            id="a gap of exactly the break ends a stretch",
+        ),
+        pytest.param(
             AGED_17,
             [("09:00", "13:45"), ("15:00", "18:00")],
             "4h45m of working time in one stretch, longest break 0m, 30m required",
@@ -214,6 +220,18 @@ def test_a_run_of_short_weeks_is_one_finding() -> None:
     assert finding.message == (
         "longest rest in the 7 days from 2026-11-05 is 18h00m, 24h required"
     )
+
+
+def test_a_run_names_a_week_that_falls_short_for_certain() -> None:
+    # The first weeks have a rest of 34 hours, which is short only if the 11 are added.
+    late = ("2026-11-08T15:00", "2026-11-08T23:00")
+    shifts = in_a_row(2, 7) + worked(late, unpaid=30) + in_a_row(10, 20)
+    (finding,) = judge(worker(jurisdiction=Jurisdiction.IE), shifts, NOVEMBER)
+    assert finding.severity is Severity.NEEDS_REVIEW
+    assert finding.message == (
+        "longest rest in the 7 days from 2026-11-11 is 18h00m, 24h required"
+    )
+    assert finding.span_end.isoformat() == "2026-11-20T00:00:00+00:00"
 
 
 MOSTLY_AT_WORK = st.sampled_from([True] * 11 + [False])
