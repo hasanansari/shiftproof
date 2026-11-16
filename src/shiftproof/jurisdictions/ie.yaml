@@ -86,6 +86,8 @@ weekly_rest:
         - {rest_periods: 1, rest_hours: 48, period_days: 14}
       young:
         - {rest_periods: 1, rest_hours: 48, period_days: 7}
+        # The two days have to be consecutive only "as far as is practicable".
+        - {rest_periods: 2, rest_hours: 24, period_days: 7, in_doubt: true}
 young_worker_hours:
   - effective_from: 1997-01-02
     status: IN_FORCE

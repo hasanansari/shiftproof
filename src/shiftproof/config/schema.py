@@ -62,6 +62,8 @@ class RestOption(FrozenModel):
     rest_hours: PositiveInt
     # Weekly rest is judged in whole weeks, so no other period could be applied.
     period_days: PositiveInt = Field(multiple_of=7)
+    # Whether an option is open can depend on something that a rota does not show.
+    in_doubt: bool = False
 
 
 class WeeklyRestParams(FrozenModel):

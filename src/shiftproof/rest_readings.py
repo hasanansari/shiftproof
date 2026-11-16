@@ -72,7 +72,9 @@ def _meets(week: Week, option: RestOption, reading: Reading) -> bool:
 def first_failed(
     week: Week, options: Sequence[RestOption], readings: Iterable[Reading]
 ) -> Reading | None:
+    sure = [option for option in options if not option.in_doubt]
     for reading in readings:
-        if not any(_meets(week, option, reading) for option in options):
+        usable = sure if reading.in_doubt else options
+        if not any(_meets(week, option, reading) for option in usable):
             return reading
     return None

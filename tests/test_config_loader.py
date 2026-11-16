@@ -20,11 +20,13 @@ GB = {
     },
     "weekly_rest": {
         "adult": [
-            {"rest_periods": 1, "rest_hours": 24, "period_days": 7},
-            {"rest_periods": 2, "rest_hours": 24, "period_days": 14},
-            {"rest_periods": 1, "rest_hours": 48, "period_days": 14},
+            {"rest_periods": 1, "rest_hours": 24, "period_days": 7, "in_doubt": False},
+            {"rest_periods": 2, "rest_hours": 24, "period_days": 14, "in_doubt": False},
+            {"rest_periods": 1, "rest_hours": 48, "period_days": 14, "in_doubt": False},
         ],
-        "young": [{"rest_periods": 1, "rest_hours": 48, "period_days": 7}],
+        "young": [
+            {"rest_periods": 1, "rest_hours": 48, "period_days": 7, "in_doubt": False}
+        ],
     },
     "young_worker_hours": {"max_hours_per_day": 8, "max_hours_per_week": 40},
 }
@@ -47,11 +49,14 @@ IRELAND = {
     },
     "weekly_rest": {
         "adult": [
-            {"rest_periods": 1, "rest_hours": 24, "period_days": 7},
-            {"rest_periods": 2, "rest_hours": 24, "period_days": 14},
-            {"rest_periods": 1, "rest_hours": 48, "period_days": 14},
+            {"rest_periods": 1, "rest_hours": 24, "period_days": 7, "in_doubt": False},
+            {"rest_periods": 2, "rest_hours": 24, "period_days": 14, "in_doubt": False},
+            {"rest_periods": 1, "rest_hours": 48, "period_days": 14, "in_doubt": False},
         ],
-        "young": [{"rest_periods": 1, "rest_hours": 48, "period_days": 7}],
+        "young": [
+            {"rest_periods": 1, "rest_hours": 48, "period_days": 7, "in_doubt": False},
+            {"rest_periods": 2, "rest_hours": 24, "period_days": 7, "in_doubt": True},
+        ],
     },
     "young_worker_hours": {"max_hours_per_day": 8, "max_hours_per_week": 40},
 }

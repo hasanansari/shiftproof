@@ -68,6 +68,8 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **170.** `each_stretch_may_count` makes the breaks rule look at each stretch of work after it has added up the day. No number could say this, because the rule only ever compared daily totals. A long gap in the middle of an Irish day hid a morning of five hours without a break, and a second shift could make a finding disappear. What a stretch adds is always a NEEDS_REVIEW (A27). It is off by default, since regulation 12 speaks of daily working time.
 
+**171.** A weekly rest option can be marked `in_doubt`, and a week that meets no other option needs review. The Irish Act lets a young worker's two days fall apart if consecutive days are not practicable (A28). Leaving that option out made such a week a VIOLATION, and adding it as a normal option would have let it pass without a word. The code is two lines in `rest_readings.py`. Only the lenient reading may use an option in doubt.
+
 ## Rules
 
 **3.** Domain models are immutable and reject unknown fields. A validated rota stays valid, and a misspelt key fails instead of silently taking a default.

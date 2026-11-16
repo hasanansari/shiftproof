@@ -5,21 +5,42 @@ from datetime import date
 import pytest
 
 from shiftproof.checker import check_rota
-from shiftproof.model import Employee, Finding, Jurisdiction, Rota, Severity, Shift
+from shiftproof.model import (
+    Employee,
+    Finding,
+    Jurisdiction,
+    Period,
+    Rota,
+    Severity,
+    Shift,
+)
 from tests.builders import ADULT, AGED_16, AGED_17, Span, worked, worker
 
 ACT_1996 = "Protection of Young Persons (Employment) Act 1996"
 ACT_1997 = "Organisation of Working Time Act 1997"
 
 
-def judge(employee: Employee, shifts: tuple[Shift, ...]) -> tuple[Finding, ...]:
-    return check_rota(Rota(id="r1", employees=(employee,), shifts=shifts)).findings
+ONE_WEEK = Period(start=date(2026, 11, 2), end=date(2026, 11, 8))
+
+
+def judge(
+    employee: Employee, shifts: tuple[Shift, ...], period: Period | None = None
+) -> tuple[Finding, ...]:
+    rota = Rota(id="r1", period=period, employees=(employee,), shifts=shifts)
+    return check_rota(rota).findings
+
+
+def cited(findings: tuple[Finding, ...]) -> list[str]:
+    return [f"{each.severity} {each.rule_id} {each.citation}" for each in findings]
 
 
 def outcomes(born: date, *spans: Span, unpaid: int = 0) -> list[str]:
     employee = worker(born, Jurisdiction.IE)
-    findings = judge(employee, worked(*spans, unpaid=unpaid))
-    return [f"{each.severity} {each.rule_id} {each.citation}" for each in findings]
+    return cited(judge(employee, worked(*spans, unpaid=unpaid)))
+
+
+def day_in_november(day: int) -> Span:
+    return f"2026-11-{day:02}T09:00", f"2026-11-{day:02}T15:00"
 
 
 def on_monday(span: Span) -> Span:
@@ -124,3 +145,32 @@ def test_stretches_that_are_short_enough_pass() -> None:
     assert finding.message.startswith("9h00m of working time, longest break 15m")
     late = worked(*map(on_monday, [("08:00", "12:30"), ("13:00", "17:30")]))
     assert judge(worker(jurisdiction=Jurisdiction.IE), late) == ()
+
+
+DAYS_OFF = f"weekly_rest {ACT_1996}, s. 6(1)(d)"
+
+
+@pytest.mark.parametrize(
+    ("days", "found", "british"),
+    [
+        pytest.param((2, 3, 4, 5, 6), [], [], id="two days off in a row"),
+        pytest.param(
+            (2, 4, 5, 7, 8), [f"NEEDS_REVIEW {DAYS_OFF}"], ["VIOLATION"], id="two apart"
+        ),
+        pytest.param(
+            (2, 3, 4, 5, 6, 7),
+            [f"VIOLATION {DAYS_OFF}"],
+            ["VIOLATION"],
+            id="one day off",
+        ),
+    ],
+)
+def test_two_separate_days_off_need_review_for_a_young_worker(
+    days: tuple[int, ...], found: list[str], british: list[str]
+) -> None:
+    shifts = worked(*(day_in_november(day) for day in days), unpaid=30)
+    irish = judge(worker(AGED_17, Jurisdiction.IE), shifts, ONE_WEEK)
+    assert cited(irish) == found
+    assert [
+        each.severity for each in judge(worker(AGED_17), shifts, ONE_WEEK)
+    ] == british
