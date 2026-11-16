@@ -72,6 +72,7 @@ def test_fortnight_off_is_a_violation_without_its_flag(tmp_path: Path) -> None:
     assert "16h00m, 24h required" in result.stdout
 
 
-def test_readme_shows_the_real_output() -> None:
+@pytest.mark.parametrize("example", ["close_then_open", "side_by_side"])
+def test_readme_shows_the_real_output(example: str) -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert golden("close_then_open.txt") in readme
+    assert golden(f"{example}.txt") in readme

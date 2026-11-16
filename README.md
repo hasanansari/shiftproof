@@ -13,9 +13,9 @@ VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift st
 
 ## Where it stands
 
-It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Seven small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. A model can be asked to find the violations in a rota, or to cover a shift when somebody calls in sick. No agent writes rotas yet.
+It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Fourteen small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. A model can be asked to find the violations in a rota, or to cover a shift when somebody calls in sick. No agent writes rotas yet.
 
-`check` exits 1 if it finds a violation and 2 if it cannot judge the file. `config` prints the Great Britain parameters for a date with the source and status of each. You need uv.
+`check` exits 1 if it finds a violation and 2 if it cannot judge the file. `config` prints the parameters of a jurisdiction for a date, with the source and status of each. You need uv.
 
 ```sh
 uv sync
@@ -25,6 +25,24 @@ uv run shiftproof config GB --as-of 2026-06-01
 ```
 
 Once the dependencies are installed, the tests and every command except `run` and `cover run` need no network and no API key.
+
+## Great Britain and Ireland
+
+The checker knows the law of Great Britain and of Ireland. Each employee in a rota names one of them. In `side_by_side.json` two colleagues work the same two shifts, one in Dublin and one in London:
+
+```sh
+uv run shiftproof check examples/rotas/side_by_side.json
+```
+
+```text
+VIOLATION dublin 2026-11-02 breaks: 5h30m of working time, longest break 0m, 15m required [Organisation of Working Time Act 1997, s. 12]
+VIOLATION dublin 2026-11-03 breaks: 6h40m of working time, longest break 20m, 30m required [Organisation of Working Time Act 1997, s. 12]
+2 violations, 0 need review
+```
+
+Great Britain asks for a break of 20 minutes after 6 hours of work. Ireland asks for 15 minutes after 4 hours 30 minutes, and for 30 after 6 hours. The London colleague had enough on both days.
+
+The figures of each country are in a file of their own, and no rule names a country. I had hoped that Ireland would need only its file. It also took five new kinds of parameter, which [docs/DESIGN.md](docs/DESIGN.md) goes through.
 
 ## Generating a rota
 
@@ -203,11 +221,11 @@ A gate on 33 cases catches only large drops. In a simulation it noticed a fall f
 
 ## Limits
 
-There are four rules and one jurisdiction, Great Britain. Ireland is meant to follow as configuration alone, and US law is out of scope.
+There are four rules. The checker has two jurisdictions, Great Britain and Ireland. Everything else is Great Britain only, which means the generated rotas, both suites, the baselines and the prompts for models. Northern Ireland has regulations of its own and no file here, so a rota that names it is refused. US law is out of scope. Both countries limit night work for young workers, and no rule checks that.
 
-A VIOLATION can describe a lawful rota. The Regulations relax every rule in cases that a rota does not show (A10 in [ASSUMPTIONS.md](ASSUMPTIONS.md)), a paid break looks like no break (A14), and a night shift counts wholly toward the day it starts (A12). A clean result can hide a short night, because one long rest anywhere in the 24 hours from a shift start is enough (A7).
+A VIOLATION can describe a lawful rota. Both countries relax every rule in cases that a rota does not show (A10 and A24 in [ASSUMPTIONS.md](ASSUMPTIONS.md)), a paid break looks like no break (A14), and a night shift counts wholly toward the day it starts (A12). A clean result can hide a short night, because one long rest anywhere in the 24 hours from a shift start is enough (A7).
 
-A NEEDS_REVIEW leaves the decision to a person. The finding relies on the minimum working age, which is still UNVERIFIED, or on something that the law or the rota leaves open, such as the days around the rota (A20).
+A NEEDS_REVIEW leaves the decision to a person. In Great Britain the finding can rely on the minimum working age, which is still UNVERIFIED there. Other findings depend on something that the law or the rota leaves open, such as the days around the rota (A20) or the day on which an Irish week begins (A29).
 
 This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful.
 
