@@ -51,15 +51,16 @@ def requirement_for(
     config: ResolvedConfig,
     by_age: EntryByAge[ValueT],
 ) -> Requirement[ValueT] | None:
-    limits = young_worker_limits(employee, on_date, config)
-    adult, young = by_age.entry.cited_for_adults(), by_age.entry.cited_for_young()
+    worker = worker_class(employee, on_date, config)
     # An adult is asked for less, so a wrong age limit could undo a YOUNG finding but
-    # not an ADULT one. CHILD is absent because child employment law is not modelled.
-    by_class = {
-        WorkerClass.YOUNG: Requirement(by_age.young, (young, *limits)),
-        WorkerClass.ADULT: Requirement(by_age.adult, (adult,)),
-    }
-    return by_class.get(worker_class(employee, on_date, config))
+    # not an ADULT one.
+    if worker is WorkerClass.ADULT:
+        return Requirement(by_age.adult, (by_age.entry.cited_for_adults(),))
+    if worker is WorkerClass.YOUNG:
+        limits = young_worker_limits(employee, on_date, config)
+        return Requirement(by_age.young, (by_age.entry.cited_for_young(), *limits))
+    # Child employment law is not modelled.
+    return None
 
 
 def in_hours_and_minutes(duration: timedelta) -> str:
