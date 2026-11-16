@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from typing import NamedTuple
 
 from shiftproof.config.schema import RestOption
-from shiftproof.intervals import Interval, contains, overlap
+from shiftproof.intervals import Interval, clip, contains, overlap
 from shiftproof.weeks import window_of_weeks
 
 DAYS_PER_WEEK = 7
@@ -60,11 +60,19 @@ def readings_of(
     )
 
 
+def _counts_for(block: Interval, rest: Interval, option: RestOption) -> bool:
+    # An option in doubt gets no second benefit of the doubt. If its rests could reach
+    # over the edge, one day off a week would count twice, for this week and the next.
+    if option.in_doubt:
+        return clip(rest, block).length() >= timedelta(hours=option.rest_hours)
+    return overlap(rest, block)
+
+
 def _meets(week: Week, option: RestOption, reading: Reading) -> bool:
     required = timedelta(hours=option.rest_hours + reading.added_hours)
     rests = [stretch for stretch in reading.free if stretch.length() >= required]
     return any(
-        sum(overlap(rest, block) for rest in rests) >= option.rest_periods
+        sum(_counts_for(block, rest, option) for rest in rests) >= option.rest_periods
         for block in week.blocks_of(option.period_days // DAYS_PER_WEEK)
     )
 

@@ -14,7 +14,7 @@ from shiftproof.model import (
     Severity,
     Shift,
 )
-from tests.builders import ADULT, AGED_16, AGED_17, Span, worked, worker
+from tests.builders import ADULT, AGED_16, AGED_17, TWO_WEEKS, Span, worked, worker
 
 ACT_1996 = "Protection of Young Persons (Employment) Act 1996"
 ACT_1997 = "Organisation of Working Time Act 1997"
@@ -174,3 +174,10 @@ def test_two_separate_days_off_need_review_for_a_young_worker(
     assert [
         each.severity for each in judge(worker(AGED_17), shifts, ONE_WEEK)
     ] == british
+
+
+def test_one_day_off_a_week_is_not_two() -> None:
+    # Off on Sundays only, so each Monday morning still belongs to the rest before it.
+    shifts = worked(*map(day_in_november, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14]))
+    irish = judge(worker(AGED_17, Jurisdiction.IE), shifts, TWO_WEEKS)
+    assert {each.severity for each in irish} == {Severity.VIOLATION}

@@ -202,7 +202,7 @@ Jurisdiction: IE. Affects: breaks.
 
 ## A28. Two days off for a young worker in Ireland
 
-Section 6(1)(d) of the 1996 Act gives a young worker 2 days of rest in any 7, which "shall, as far as is practicable, be consecutive". A rota does not show what was practicable. A week with two separate rests of 24 hours is therefore marked NEEDS_REVIEW, and one with less is a VIOLATION. Great Britain asks for 48 hours in one piece and has its exceptions elsewhere (A10).
+Section 6(1)(d) of the 1996 Act gives a young worker 2 days of rest in any 7, which "shall, as far as is practicable, be consecutive". A rota does not show what was practicable. A week with two separate rests of 24 hours is therefore marked NEEDS_REVIEW, and one with less is a VIOLATION. Both rests have to lie inside the week in full, unlike other rests (A17). Otherwise a worker with one fixed day off would have two each week, because the rest around it touches the next week too. Great Britain asks for 48 hours in one piece and has its exceptions elsewhere (A10).
 
 The rule counts 2 days as 48 hours. The Act defines a day as 24 hours from midnight, and read literally, someone who is off from Friday 17:00 to Sunday 17:00 has had only Saturday. Such a week passes, as it does for Great Britain.
 
