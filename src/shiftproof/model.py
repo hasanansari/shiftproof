@@ -50,6 +50,7 @@ class FrozenModel(BaseModel):
 class Jurisdiction(StrEnum):
     GB = "GB"
     IE = "IE"
+    NI = "NI"
 
 
 class Employee(FrozenModel):

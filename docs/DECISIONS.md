@@ -56,6 +56,8 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **66.** `young_worker_hours` is IN_FORCE, which replaces 23. Regulation 5A on legislation.gov.uk states both limits, and a note under it gives 6 April 2003 as the start. The site returns empty pages to automated requests, so I opened it in a browser and the entry was checked against screenshots. LEGAL_SOURCES.md says which pages were opened and which were not.
 
+**165.** `NI` is a jurisdiction that a rota can name and that has no file. Ireland used to be the example of a missing configuration in the tests, and it is about to get one. Northern Ireland has working time regulations of its own, and nobody here has read them (A3). Without the code, a rota that names it would be rejected as malformed.
+
 ## Rules
 
 **3.** Domain models are immutable and reject unknown fields. A validated rota stays valid, and a misspelt key fails instead of silently taking a default.

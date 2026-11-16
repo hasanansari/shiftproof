@@ -75,8 +75,8 @@ def assert_refused(result: Result, message: str) -> None:
             id="error about the whole rota",
         ),
         pytest.param(
-            document(SHIFT, employees=[ADULT | {"jurisdiction": "IE"}]),
-            "no configuration for jurisdiction IE",
+            document(SHIFT, employees=[ADULT | {"jurisdiction": "NI"}]),
+            "no configuration for jurisdiction NI",
             id="jurisdiction without configuration",
         ),
         pytest.param(

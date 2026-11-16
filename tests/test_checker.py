@@ -51,16 +51,16 @@ def test_rules_run_once_for_each_configuration() -> None:
 
 
 def test_employee_of_an_unconfigured_jurisdiction_raises() -> None:
-    # Only the British employee works, and the Irish one must still not be skipped.
-    employees = [worker(), worker(jurisdiction=Jurisdiction.IE, employee_id="e2")]
-    with pytest.raises(NotConfiguredError, match="for jurisdiction IE"):
+    # Only the first employee works, and the second must still not be skipped.
+    employees = [worker(), worker(jurisdiction=Jurisdiction.NI, employee_id="e2")]
+    with pytest.raises(NotConfiguredError, match="for jurisdiction NI"):
         check_rota(rota_of(employees, worked(CLOSE)))
 
 
 @pytest.mark.parametrize("as_of", [None, date(2026, 11, 2)])
 def test_rota_without_shifts_needs_no_configuration(as_of: date | None) -> None:
     # Loading configuration for this employee would raise.
-    rota = rota_of([worker(jurisdiction=Jurisdiction.IE)], [])
+    rota = rota_of([worker(jurisdiction=Jurisdiction.NI)], [])
     assert check_rota(rota, as_of) == CheckResult(rota_id="r1", as_of=None, findings=())
 
 

@@ -41,5 +41,5 @@ def test_packaged_gb_file_loads_with_its_parameters() -> None:
 
 
 def test_jurisdiction_without_a_file_is_named_in_the_error() -> None:
-    with pytest.raises(NotConfiguredError, match="for jurisdiction IE"):
-        load_jurisdiction(Jurisdiction.IE, date(2026, 11, 2))
+    with pytest.raises(NotConfiguredError, match="for jurisdiction NI"):
+        load_jurisdiction(Jurisdiction.NI, date(2026, 11, 2))

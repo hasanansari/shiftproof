@@ -48,7 +48,7 @@ A rota can say which dates it covers, and for each employee whether the employer
 
 The parameters are those in force on the first business date in the rota, and that one date covers all of its days ([decision 47](DECISIONS.md)). It never comes from the system clock. A rota checked today and again next year gets the same result, unless the code or the configuration has changed in between. `--as-of` replaces the date, for example to judge an old rota under newer figures.
 
-A jurisdiction without a configuration file stops the whole check. Ireland has none today, so if one employee in ten is listed under IE, the answer is an error that names IE, with no findings for the other nine. A partial result would be easy to mistake for a complete one. A rota with no shifts never gets that far. It has nothing to judge, so it has no findings and no configuration is loaded.
+A jurisdiction without a configuration file stops the whole check. Northern Ireland has none, so if one employee in ten is listed under NI, the answer is an error that names NI, with no findings for the other nine. A partial result would be easy to mistake for a complete one. A rota with no shifts never gets that far. It has nothing to judge, so it has no findings and no configuration is loaded.
 
 `shiftproof check` prints one finding per line, or the whole result as JSON with `--format json`. It exits 0 if there is no VIOLATION and 1 if there is one. A NEEDS_REVIEW alone is printed and exits 0, because it asks a person to decide and should not fail a pipeline. Exit code 2 means that the rota could not be judged, for example because a shift ends before it starts, and the reason goes to stderr.
 

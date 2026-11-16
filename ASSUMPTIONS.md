@@ -16,7 +16,7 @@ Jurisdiction: all. Affects: every rule that depends on age.
 
 ## A3. GB means Great Britain
 
-Northern Ireland is not included. The Working Time Regulations 1998 extend to Great Britain only.
+Northern Ireland is not included. The Working Time Regulations 1998 extend to Great Britain only. A rota can list an employee under NI, but no configuration exists for it, so the check stops with an error that says so.
 
 Jurisdiction: GB. Affects: every rule.
 

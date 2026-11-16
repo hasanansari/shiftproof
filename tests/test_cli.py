@@ -55,7 +55,7 @@ def test_config_requires_a_date() -> None:
 @pytest.mark.parametrize(
     ("jurisdiction", "as_of", "message"),
     [
-        ("IE", "2026-11-02", "no configuration for jurisdiction IE"),
+        ("NI", "2026-11-02", "no configuration for jurisdiction NI"),
         ("GB", "1990-01-01", "no young_worker_under_age entry applies on 1990-01-01"),
     ],
 )
