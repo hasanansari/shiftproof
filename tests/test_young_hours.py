@@ -154,7 +154,7 @@ def test_every_entry_used_affects_severity_but_only_the_hours_are_cited(
     shifts = worked(LONG_DAY) + days_of(8, 3, 6)
     findings = check([worker(born)], shifts, config)
     assert [finding.severity for finding in findings] == severities
-    cited = GB.young_worker_hours.source.citation
+    cited = GB.young_worker_hours.cited_for_young().source.citation
     assert all(finding.citation == cited for finding in findings)
 
 

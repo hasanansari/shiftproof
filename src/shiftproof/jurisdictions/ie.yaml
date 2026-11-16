@@ -26,15 +26,19 @@ minimum_working_age:
       accessed: 2026-11-16
     parameters:
       age: 16
-# The next three entries hold adult figures from the 1997 Act and young workers' figures
-# from the 1996 Act. They start when both Acts were in force.
+# The next three entries start when both Acts were in force.
 daily_rest:
   - effective_from: 1998-03-01
     status: IN_FORCE
     source:
-      citation: Organisation of Working Time Act 1997, s. 11; Protection of Young Persons (Employment) Act 1996, s. 6(1)(c)
-      url: https://revisedacts.lawreform.ie/eli/1997/act/20/revised/en/html
-      accessed: 2026-11-16
+      adult:
+        citation: Organisation of Working Time Act 1997, s. 11
+        url: https://revisedacts.lawreform.ie/eli/1997/act/20/revised/en/html
+        accessed: 2026-11-16
+      young:
+        citation: Protection of Young Persons (Employment) Act 1996, s. 6(1)(c)
+        url: https://revisedacts.lawreform.ie/eli/1996/act/16/revised/en/html
+        accessed: 2026-11-16
     parameters:
       adult_min_hours: 11
       young_min_hours: 12
@@ -42,9 +46,14 @@ breaks:
   - effective_from: 1998-03-01
     status: IN_FORCE
     source:
-      citation: Organisation of Working Time Act 1997, s. 12; Protection of Young Persons (Employment) Act 1996, s. 6(1)(e)
-      url: https://revisedacts.lawreform.ie/eli/1997/act/20/revised/en/html
-      accessed: 2026-11-16
+      adult:
+        citation: Organisation of Working Time Act 1997, s. 12
+        url: https://revisedacts.lawreform.ie/eli/1997/act/20/revised/en/html
+        accessed: 2026-11-16
+      young:
+        citation: Protection of Young Persons (Employment) Act 1996, s. 6(1)(e)
+        url: https://revisedacts.lawreform.ie/eli/1996/act/16/revised/en/html
+        accessed: 2026-11-16
     parameters:
       adult:
         - {working_time_over_minutes: 270, break_minutes: 15}
@@ -55,9 +64,14 @@ weekly_rest:
   - effective_from: 1998-03-01
     status: IN_FORCE
     source:
-      citation: Organisation of Working Time Act 1997, s. 13; Protection of Young Persons (Employment) Act 1996, s. 6(1)(d)
-      url: https://revisedacts.lawreform.ie/eli/1997/act/20/revised/en/html
-      accessed: 2026-11-16
+      adult:
+        citation: Organisation of Working Time Act 1997, s. 13
+        url: https://revisedacts.lawreform.ie/eli/1997/act/20/revised/en/html
+        accessed: 2026-11-16
+      young:
+        citation: Protection of Young Persons (Employment) Act 1996, s. 6(1)(d)
+        url: https://revisedacts.lawreform.ie/eli/1996/act/16/revised/en/html
+        accessed: 2026-11-16
     parameters:
       adult:
         - {rest_periods: 1, rest_hours: 24, period_days: 7}

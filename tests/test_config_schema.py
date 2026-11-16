@@ -8,6 +8,8 @@ from shiftproof.config.schema import JurisdictionConfig
 
 Change = tuple[tuple[str | int, ...], object]
 FIRST_DAILY_REST = ("daily_rest", 0)
+UNREAD = {"citation": "Invented Act", "url": "https://example.invalid/act"}
+READ = UNREAD | {"accessed": date(2000, 1, 2)}
 
 
 def apply(document: dict[str, Any], change: Change) -> None:
@@ -58,6 +60,16 @@ def apply(document: dict[str, Any], change: Change) -> None:
             ((*FIRST_DAILY_REST, "source", "accessed"), None),
             "set otherwise",
             id="no accessed on IN_FORCE",
+        ),
+        pytest.param(
+            ((*FIRST_DAILY_REST, "source"), {"adult": READ, "young": UNREAD}),
+            "set otherwise",
+            id="no accessed on one of two sources",
+        ),
+        pytest.param(
+            ((*FIRST_DAILY_REST, "source"), {"adult": UNREAD, "young": READ}),
+            "set otherwise",
+            id="no accessed on the other of two sources",
         ),
         pytest.param(
             (("weekly_rest", 0, "parameters", "adult", 1, "period_days"), 10),

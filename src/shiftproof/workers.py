@@ -2,7 +2,7 @@ from datetime import date
 from enum import StrEnum
 
 from shiftproof.config.resolve import ResolvedConfig
-from shiftproof.config.schema import AgeLimit, VersionedEntry
+from shiftproof.config.schema import CitedEntry
 from shiftproof.model import Employee
 
 
@@ -34,9 +34,9 @@ def worker_class(
 
 def young_worker_limits(
     employee: Employee, on_date: date, config: ResolvedConfig
-) -> tuple[VersionedEntry[AgeLimit], ...]:
+) -> tuple[CitedEntry, ...]:
     upper, minimum = config.young_worker_under_age, config.minimum_working_age
     # At exactly the minimum age someone may still be below school-leaving age.
     if age_on(employee.date_of_birth, on_date) == minimum.parameters.age:
-        return upper, minimum
-    return (upper,)
+        return upper.cited_for_young(), minimum.cited_for_young()
+    return (upper.cited_for_young(),)

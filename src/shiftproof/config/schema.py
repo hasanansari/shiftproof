@@ -1,6 +1,6 @@
 from datetime import date
 from enum import StrEnum
-from typing import Generic, Self, TypeVar
+from typing import Generic, NamedTuple, Self, TypeVar
 
 from pydantic import (
     Field,
@@ -23,6 +23,17 @@ class Source(FrozenModel):
     citation: str = Field(min_length=1)
     url: HttpUrl
     accessed: date | None = None
+
+
+class SourceByAge(FrozenModel):
+    # Adults and young workers can have their figures from different Acts.
+    adult: Source
+    young: Source
+
+
+class CitedEntry(NamedTuple):
+    status: ParameterStatus
+    source: Source
 
 
 class DailyRestParams(FrozenModel):
@@ -63,20 +74,33 @@ class AgeLimit(FrozenModel):
     age: PositiveInt
 
 
-ParamsT = TypeVar("ParamsT")
+ParamsT = TypeVar("ParamsT", covariant=True)
 
 
 class VersionedEntry(FrozenModel, Generic[ParamsT]):
     effective_from: date
     status: ParameterStatus
-    source: Source
+    source: Source | SourceByAge
     parameters: ParamsT
+
+    def cited_for_adults(self) -> CitedEntry:
+        source = self.source
+        single = source.adult if isinstance(source, SourceByAge) else source
+        return CitedEntry(self.status, single)
+
+    def cited_for_young(self) -> CitedEntry:
+        source = self.source
+        single = source.young if isinstance(source, SourceByAge) else source
+        return CitedEntry(self.status, single)
 
     @model_validator(mode="after")
     def _require_access_date_unless_unverified(self) -> Self:
         unverified = self.status is ParameterStatus.UNVERIFIED
-        if unverified != (self.source.accessed is None):
-            raise ValueError("accessed must be unset if UNVERIFIED and set otherwise")
+        for cited in (self.cited_for_adults(), self.cited_for_young()):
+            if unverified != (cited.source.accessed is None):
+                raise ValueError(
+                    "accessed must be unset if UNVERIFIED and set otherwise"
+                )
         return self
 
 

@@ -83,7 +83,7 @@ def _findings_for(
                 RULE_ID,
                 Occurrence(employee.id, total.business_date, total.span),
                 _describe(total),
-                config.young_worker_hours,
+                config.young_worker_hours.cited_for_young(),
                 *young_worker_limits(employee, first_day, config),
             )
 

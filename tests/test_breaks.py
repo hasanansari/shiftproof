@@ -134,7 +134,7 @@ def test_every_entry_used_affects_severity_but_only_breaks_is_cited(
 ) -> None:
     (finding,) = check([worker(born)], worked(NINE_TO_HALF_FOUR), config)
     assert finding.severity is severity
-    assert finding.citation == GB.breaks.source.citation
+    assert finding.citation == GB.breaks.cited_for_young().source.citation
 
 
 @pytest.mark.parametrize(

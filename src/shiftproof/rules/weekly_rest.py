@@ -70,11 +70,11 @@ def _terms_by_age(employee: Employee, config: ResolvedConfig) -> EntryByAge[_Res
     options = config.weekly_rest.parameters
     daily = config.daily_rest
     # Only an adult's weekly rest may have to come on top of daily rest (A19).
-    adult_daily = Requirement(daily.parameters.adult_min_hours, (daily,))
+    on_top = Requirement(daily.parameters.adult_min_hours, (daily.cited_for_adults(),))
     return EntryByAge(
         config.weekly_rest,
         young=_RestTerms(_open_to(employee, options.young), NOTHING_ADDED),
-        adult=_RestTerms(_open_to(employee, options.adult), adult_daily),
+        adult=_RestTerms(_open_to(employee, options.adult), on_top),
     )
 
 

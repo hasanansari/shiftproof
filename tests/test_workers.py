@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from shiftproof.config.loader import load_jurisdiction
-from shiftproof.config.schema import AgeLimit, VersionedEntry
+from shiftproof.config.schema import CitedEntry
 from shiftproof.model import Employee, Jurisdiction
 from shiftproof.workers import (
     WorkerClass,
@@ -14,6 +14,8 @@ from shiftproof.workers import (
 
 ON_DATE = date(2026, 11, 2)
 GB = load_jurisdiction(Jurisdiction.GB, ON_DATE)
+UNDER_18 = GB.young_worker_under_age.cited_for_young()
+MINIMUM_AGE = GB.minimum_working_age.cited_for_young()
 BORN = date(2008, 6, 15)
 LEAPLING = date(2008, 2, 29)
 
@@ -59,20 +61,20 @@ def test_worker_class_changes_on_the_birthday(
     [
         pytest.param(
             date(2010, 11, 2),
-            (GB.young_worker_under_age, GB.minimum_working_age),
+            (UNDER_18, MINIMUM_AGE),
             id="16 today",
         ),
         pytest.param(
             date(2009, 11, 3),
-            (GB.young_worker_under_age, GB.minimum_working_age),
+            (UNDER_18, MINIMUM_AGE),
             id="17 tomorrow",
         ),
-        pytest.param(date(2009, 11, 2), (GB.young_worker_under_age,), id="17 today"),
-        pytest.param(date(2008, 11, 3), (GB.young_worker_under_age,), id="18 tomorrow"),
+        pytest.param(date(2009, 11, 2), (UNDER_18,), id="17 today"),
+        pytest.param(date(2008, 11, 3), (UNDER_18,), id="18 tomorrow"),
     ],
 )
 def test_minimum_working_age_matters_only_at_exactly_that_age(
-    born: date, limits: tuple[VersionedEntry[AgeLimit], ...]
+    born: date, limits: tuple[CitedEntry, ...]
 ) -> None:
     employee = Employee(id="e1", date_of_birth=born, jurisdiction=Jurisdiction.GB)
     assert young_worker_limits(employee, ON_DATE, GB) == limits

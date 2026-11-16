@@ -173,7 +173,7 @@ def test_every_entry_used_affects_severity_but_only_weekly_rest_is_cited(
     findings = check([worker(born)], every_day(*THREE_WEEKS), config)
     middle = next(each for each in findings if each.business_date.day == 9)
     assert middle.severity is severity
-    assert middle.citation == GB.weekly_rest.source.citation
+    assert middle.citation == GB.weekly_rest.cited_for_young().source.citation
 
 
 @pytest.mark.parametrize(

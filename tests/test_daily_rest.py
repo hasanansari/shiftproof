@@ -249,7 +249,7 @@ def test_every_entry_used_affects_severity_but_only_daily_rest_is_cited(
 ) -> None:
     (finding,) = check([worker(born)], worked(*CLOSE_THEN_OPEN), config)
     assert finding.severity is severity
-    assert finding.citation == GB.daily_rest.source.citation
+    assert finding.citation == GB.daily_rest.cited_for_young().source.citation
 
 
 @pytest.mark.parametrize(

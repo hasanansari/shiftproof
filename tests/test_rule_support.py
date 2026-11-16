@@ -16,8 +16,8 @@ OCCURRENCE = Occurrence("e1", date(2026, 11, 2), SPAN)
 
 
 def test_only_an_unverified_entry_needs_review(zz_config: JurisdictionConfig) -> None:
-    verified = resolve(zz_config, BEFORE_AMENDMENT).daily_rest
-    unverified = resolve(zz_config, AFTER_AMENDMENT).daily_rest
+    verified = resolve(zz_config, BEFORE_AMENDMENT).daily_rest.cited_for_adults()
+    unverified = resolve(zz_config, AFTER_AMENDMENT).daily_rest.cited_for_adults()
     assert severity_for(verified) is Severity.VIOLATION
     assert severity_for(unverified) is Severity.NEEDS_REVIEW
     assert severity_for(verified, unverified) is Severity.NEEDS_REVIEW
@@ -26,7 +26,11 @@ def test_only_an_unverified_entry_needs_review(zz_config: JurisdictionConfig) ->
 def test_finding_cites_the_first_entry(zz_config: JurisdictionConfig) -> None:
     entries = resolve(zz_config, AFTER_AMENDMENT)
     finding = build_finding(
-        "rule", OCCURRENCE, "message", entries.breaks, entries.daily_rest
+        "rule",
+        OCCURRENCE,
+        "message",
+        entries.breaks.cited_for_adults(),
+        entries.daily_rest.cited_for_adults(),
     )
     assert finding == Finding(
         rule_id="rule",
@@ -41,6 +45,6 @@ def test_finding_cites_the_first_entry(zz_config: JurisdictionConfig) -> None:
 
 
 def test_finding_in_doubt_needs_review(zz_config: JurisdictionConfig) -> None:
-    verified = resolve(zz_config, BEFORE_AMENDMENT).daily_rest
+    verified = resolve(zz_config, BEFORE_AMENDMENT).daily_rest.cited_for_adults()
     finding = build_finding("rule", OCCURRENCE, "message", verified, in_doubt=True)
     assert finding.severity is Severity.NEEDS_REVIEW

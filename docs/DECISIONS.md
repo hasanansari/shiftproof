@@ -62,6 +62,8 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **167.** Three Irish entries hold figures from two Acts and start on 1 March 1998, when the second of them began. The figures for young workers had applied since January 1997. Splitting the entries by age would only help with rotas from those fourteen months.
 
+**168.** An entry can name one source for adults and another for young workers. Ireland has the rest and breaks of the two groups in two Acts. With one source per entry, a 17-year-old's finding cited the Act for adults, or both. A second entry would not have helped, because `resolve` picks one per group. The change is in the schema and in `rules/support.py`, which now asks an entry for the source that fits the worker's age. An entry with a single source answers with that one for both ages, so `gb.yaml` stays as it is.
+
 ## Rules
 
 **3.** Domain models are immutable and reject unknown fields. A validated rota stays valid, and a misspelt key fails instead of silently taking a default.

@@ -16,6 +16,7 @@ from shiftproof.rules.registry import Rule
 
 LONDON = ZoneInfo("Europe/London")
 GB = load_jurisdiction(Jurisdiction.GB, date(2026, 11, 2))
+IE = load_jurisdiction(Jurisdiction.IE, date(2026, 11, 2))
 
 ADULT = date(1990, 1, 1)
 AGED_17 = date(2009, 6, 1)
