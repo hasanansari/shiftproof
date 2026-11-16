@@ -104,6 +104,8 @@ Jurisdiction: all. Affects: every rule.
 
 Regulation 11(6), as made, starts a week at midnight between Sunday and Monday, and 11(4) uses that week unless an agreement sets another start. A rota does not show such an agreement, so the rule always uses Monday weeks, in the time zone of the rota. Regulation 5A(3) starts the week at the same midnight for a young worker's hours, and mentions no agreement. A shift belongs to the week it starts in. For weekly rest, the worker's age is taken on the first shift of the week.
 
+The Irish Acts name no day on which a week starts. Weekly rest then looks at all seven (A29), and a young worker's hours are still added up from Monday (A25).
+
 Jurisdiction: all. Affects: weekly_rest, young_hours.
 
 ## A17. A rest across Sunday midnight counts for both weeks
@@ -116,7 +118,7 @@ Jurisdiction: all. Affects: weekly_rest.
 
 Regulation 11(2) lets an employer give an adult two rests of 24 hours, or one of 48, in each 14-day period. The rule uses these options only for an employee whose entry in the rota sets `fortnightly_rest`. Without it, the employer is taken not to have chosen them. The flag changes nothing for a young worker, who has no such option.
 
-Even with the flag, a rota does not show which weeks pair up, which depends on when the employment began (11(5)). A week passes if it meets one of these options together with the week before or with the week after.
+Even with the flag, a rota does not show which weeks pair up, which depends on when the employment began (11(5)). A week passes if it meets one of these options together with the week before or with the week after. The Irish Act has a similar option with its own order (A30).
 
 Jurisdiction: all. Affects: weekly_rest.
 
@@ -205,5 +207,23 @@ Jurisdiction: IE. Affects: breaks.
 Section 6(1)(d) of the 1996 Act gives a young worker 2 days of rest in any 7, which "shall, as far as is practicable, be consecutive". A rota does not show what was practicable. A week with two separate rests of 24 hours is therefore marked NEEDS_REVIEW, and one with less is a VIOLATION. Both rests have to lie inside the week in full, unlike other rests (A17). Otherwise a worker with one fixed day off would have two each week, because the rest around it touches the next week too. Great Britain asks for 48 hours in one piece and has its exceptions elsewhere (A10).
 
 The rule counts 2 days as 48 hours. The Act defines a day as 24 hours from midnight, and read literally, someone who is off from Friday 17:00 to Sunday 17:00 has had only Saturday. Such a week passes, as it does for Great Britain.
+
+Jurisdiction: IE. Affects: weekly_rest.
+
+## A29. When seven days begin in Ireland
+
+Section 13(2) of the 1997 Act asks for a rest "in each period of 7 days", and section 6(1)(d) of the 1996 Act for two days "in any period of 7 days". Neither says on which day a period starts. The Directives behind them use the words "seven-day period", and in case C-306/16 the EU court held for adults that the rest may fall on any day within it. Someone can therefore work more than six days in a row lawfully if the periods happen to divide in the right place.
+
+The rule tries all seven days. A run of weeks without enough rest is one finding. It is a VIOLATION if the run holds such a week for every possible first day, so that no way of counting makes the rota lawful, and otherwise a NEEDS_REVIEW. An adult who works 09:00 to 17:00 every day gets a NEEDS_REVIEW after nine days in a row and a VIOLATION after fifteen. A rest that touches a week counts for it (A17), which is why it takes nine days and not seven. In a rota that declares a period, seven days are enough for the one and fourteen for the other if they fill it.
+
+Weeks that start on a Monday are judged as in Great Britain, even if the rota shows only part of them (A21). The other six starts count only for weeks that the rota covers in full. Otherwise the first and last days of every rota would need review.
+
+"Any period" in the 1996 Act can also be read as every seven days in a row, and then one such week would already break the law. That reading gives a NEEDS_REVIEW here.
+
+Jurisdiction: IE. Affects: weekly_rest.
+
+## A30. Rest in lieu in Ireland
+
+Section 13(3) lets an employer leave out an adult's weekly rest and give two rests of 24 hours in the next period of seven days. The rule treats this like the fortnight of Great Britain (A18). It needs `fortnightly_rest` in the rota, and it accepts the two rests in the week before as well as in the week after. An Irish week whose only extra rest came earlier therefore passes, although the Act does not allow it. Two rests in a row are one stretch of 48 hours, so the configuration lists that too.
 
 Jurisdiction: IE. Affects: weekly_rest.

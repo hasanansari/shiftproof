@@ -1,8 +1,11 @@
 """What the two Irish Acts ask for and Great Britain's Regulations do not."""
 
+import re
 from datetime import date
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from shiftproof.checker import check_rota
 from shiftproof.model import (
@@ -21,6 +24,7 @@ ACT_1997 = "Organisation of Working Time Act 1997"
 
 
 ONE_WEEK = Period(start=date(2026, 11, 2), end=date(2026, 11, 8))
+SIX_DAYS = Period(start=date(2026, 11, 2), end=date(2026, 11, 7))
 
 
 def judge(
@@ -151,29 +155,82 @@ DAYS_OFF = f"weekly_rest {ACT_1996}, s. 6(1)(d)"
 
 
 @pytest.mark.parametrize(
-    ("days", "found", "british"),
+    ("off", "found"),
     [
-        pytest.param((2, 3, 4, 5, 6), [], [], id="two days off in a row"),
-        pytest.param(
-            (2, 4, 5, 7, 8), [f"NEEDS_REVIEW {DAYS_OFF}"], ["VIOLATION"], id="two apart"
-        ),
-        pytest.param(
-            (2, 3, 4, 5, 6, 7),
-            [f"VIOLATION {DAYS_OFF}"],
-            ["VIOLATION"],
-            id="one day off",
-        ),
+        pytest.param({7, 8, 14, 15}, [], id="two days off in a row"),
+        pytest.param({3, 6, 10, 13}, [f"NEEDS_REVIEW {DAYS_OFF}"], id="two apart"),
+        pytest.param({8, 15}, [f"VIOLATION {DAYS_OFF}"], id="one day off"),
     ],
 )
 def test_two_separate_days_off_need_review_for_a_young_worker(
-    days: tuple[int, ...], found: list[str], british: list[str]
+    off: set[int], found: list[str]
 ) -> None:
-    shifts = worked(*(day_in_november(day) for day in days), unpaid=30)
-    irish = judge(worker(AGED_17, Jurisdiction.IE), shifts, ONE_WEEK)
+    days = [day_in_november(day) for day in range(2, 16) if day not in off]
+    irish = judge(worker(AGED_17, Jurisdiction.IE), worked(*days, unpaid=30), TWO_WEEKS)
     assert cited(irish) == found
-    assert [
-        each.severity for each in judge(worker(AGED_17), shifts, ONE_WEEK)
-    ] == british
+
+
+def in_a_row(first: int, last: int) -> tuple[Shift, ...]:
+    return worked(*map(day_in_november, range(first, last + 1)), unpaid=30)
+
+
+NOVEMBER = Period(start=date(2026, 11, 2), end=date(2026, 11, 29))
+
+
+@pytest.mark.parametrize(
+    ("first", "last", "period", "found"),
+    [
+        pytest.param(2, 8, ONE_WEEK, ["NEEDS_REVIEW"], id="all of one week"),
+        pytest.param(2, 7, SIX_DAYS, ["NEEDS_REVIEW"], id="all that the rota shows"),
+        pytest.param(2, 15, TWO_WEEKS, ["VIOLATION"], id="all of two weeks"),
+        pytest.param(2, 14, TWO_WEEKS, ["NEEDS_REVIEW"], id="all but the last day"),
+        pytest.param(4, 11, NOVEMBER, [], id="8 in the middle"),
+        pytest.param(4, 12, NOVEMBER, ["NEEDS_REVIEW"], id="9 in the middle"),
+        pytest.param(4, 17, NOVEMBER, ["NEEDS_REVIEW"], id="14 in the middle"),
+        pytest.param(4, 18, NOVEMBER, ["VIOLATION"], id="15 in the middle"),
+        pytest.param(2, 6, None, [], id="five days without a period"),
+        pytest.param(2, 8, None, ["NEEDS_REVIEW"], id="seven days without a period"),
+    ],
+)
+def test_days_in_a_row(
+    first: int, last: int, period: Period | None, found: list[str]
+) -> None:
+    findings = judge(
+        worker(jurisdiction=Jurisdiction.IE), in_a_row(first, last), period
+    )
+    assert [each.severity for each in findings] == found
+
+
+def test_a_run_of_short_weeks_is_one_finding() -> None:
+    irish = worker(jurisdiction=Jurisdiction.IE)
+    (finding,) = judge(irish, in_a_row(4, 18), NOVEMBER)
+    # The rest that ends on the morning of the 4th still counts for that day.
+    assert finding.business_date == date(2026, 11, 5)
+    assert finding.span_start.isoformat() == "2026-11-05T00:00:00+00:00"
+    assert finding.span_end.isoformat() == "2026-11-18T00:00:00+00:00"
+    assert finding.message == (
+        "longest rest in the 7 days from 2026-11-05 is 18h00m, 24h required"
+    )
+
+
+MOSTLY_AT_WORK = st.sampled_from([True] * 11 + [False])
+
+
+@given(works=st.lists(MOSTLY_AT_WORK, min_size=28, max_size=28).filter(any))
+def test_days_in_a_row_agree_with_counting_them(works: list[bool]) -> None:
+    # Time off just before or after seven days counts for them (A17), so they fall short
+    # only if the days on both sides are worked too. Outside the period nothing counts.
+    days = "".join("x" if at_work else "-" for at_work in [True, *works, True])
+    expected = {
+        run.start() + 2: "VIOLATION" if len(run.group()) - 8 >= 7 else "NEEDS_REVIEW"
+        for run in re.finditer("x{9,}", days)
+    }
+    shifts = worked(
+        *(day_in_november(2 + day) for day, at_work in enumerate(works) if at_work),
+        unpaid=30,
+    )
+    findings = judge(worker(jurisdiction=Jurisdiction.IE), shifts, NOVEMBER)
+    assert {each.business_date.day: each.severity for each in findings} == expected
 
 
 def test_one_day_off_a_week_is_not_two() -> None:

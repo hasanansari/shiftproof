@@ -70,6 +70,12 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **171.** A weekly rest option can be marked `in_doubt`, and a week that meets no other option needs review. The Irish Act lets a young worker's two days fall apart if consecutive days are not practicable (A28). Leaving that option out made such a week a VIOLATION, and adding it as a normal option would have let it pass without a word. The code is in `rest_readings.py`. Only the lenient reading may use an option in doubt, and only with rests that lie inside the week. My first version let such a rest reach over the edge of the week, and then six days of work in every seven passed as two days off.
 
+**172.** `week_start` says whether a week begins on Monday or can begin on any day. This is the largest change that Ireland needed. The rule knew only Monday weeks, which is regulation 11, and seven days of work in a row were a VIOLATION in a country where they can be lawful (A29). Trying Mondays alone and marking the result as doubtful would have been less code. But nine days from a Wednesday would then pass while seven from a Monday need review, and nothing in Irish law tells the two apart.
+
+**173.** Weeks that overlap and all lack rest are reported as one finding, as daily rest does with its windows in 33. Fifteen days in a row contain seven such weeks, and seven findings for one stretch of work would be noise. With Monday weeks nothing overlaps, so Great Britain keeps one finding for each week.
+
+**174.** Rest in lieu has to follow the week without rest, and the rule also accepts it before (A30). I left that as it is. It matters only for an employee with `fortnightly_rest`, and it can only hide a finding.
+
 ## Rules
 
 **3.** Domain models are immutable and reject unknown fields. A validated rota stays valid, and a misspelt key fails instead of silently taking a default.
@@ -118,7 +124,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **59.** That an adult's weekly rest may come on top of daily rest is written in the rule, like the split break in 43. A country with another arrangement would need a new configuration field.
 
-**60.** The open time before a first shift or after a last one counts as one rest, however long it is. In Great Britain this changes nothing, because one long rest meets the 48 hour option. A country that offers only two rests of 24 hours could get a VIOLATION at the edge of a rota, so this has to be settled before one is added.
+**60.** The open time before a first shift or after a last one counts as one rest, however long it is. In Great Britain this changes nothing, because one long rest meets the 48 hour option. A country that offers only two rests of 24 hours could get a VIOLATION at the edge of a rota, so this has to be settled before one is added. Ireland does not raise the question, because two rests of 24 hours in a row are allowed there and its file lists the 48 hours as well.
 
 **61.** A week inside a declared period is judged only on the time the period shows. Until a rota could say which dates it covers, seven days in a row in a one-week rota was a NEEDS_REVIEW and `check` exited 0, which is too weak for an answer key. The cost is at the edges, where a rest is cut (A21). A 17-year-old who is off every Sunday and Monday has 64 hours of rest each time, but a one-week period cuts that to 33 and gives a VIOLATION. With a two-week period both weeks pass. Removing a shift from a rota with a period adds no finding, unless it changes the age at which a week is judged. A test checks this on random rotas, with workers whose age group stays the same.
 

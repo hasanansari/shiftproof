@@ -32,6 +32,7 @@ class Week(NamedTuple):
 class FreeTime(NamedTuple):
     open_ended: Sequence[Interval]
     shown: Sequence[Interval]
+    covered: Interval
     declared: Interval | None
 
     def possible_in(self, blocks: Iterable[Interval]) -> Sequence[Interval]:

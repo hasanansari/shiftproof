@@ -6,9 +6,16 @@ from zoneinfo import ZoneInfo
 from shiftproof.intervals import Interval
 from shiftproof.model import Period
 
+MONDAY = 0
+
+
+def first_day_of_week(day: date, weekday: int) -> date:
+    """The last date up to this one that falls on the weekday, Monday being 0."""
+    return day - timedelta(days=(day.weekday() - weekday) % 7)
+
 
 def monday_of(day: date) -> date:
-    return day - timedelta(days=day.weekday())
+    return first_day_of_week(day, MONDAY)
 
 
 def _midnight(day: date, timezone: str) -> datetime:

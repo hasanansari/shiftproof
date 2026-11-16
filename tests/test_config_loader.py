@@ -27,6 +27,7 @@ GB = {
         "young": [
             {"rest_periods": 1, "rest_hours": 48, "period_days": 7, "in_doubt": False}
         ],
+        "week_start": "MONDAY",
     },
     "young_worker_hours": {"max_hours_per_day": 8, "max_hours_per_week": 40},
 }
@@ -57,6 +58,7 @@ IRELAND = {
             {"rest_periods": 1, "rest_hours": 48, "period_days": 7, "in_doubt": False},
             {"rest_periods": 2, "rest_hours": 24, "period_days": 7, "in_doubt": True},
         ],
+        "week_start": "ANY_DAY",
     },
     "young_worker_hours": {"max_hours_per_day": 8, "max_hours_per_week": 40},
 }

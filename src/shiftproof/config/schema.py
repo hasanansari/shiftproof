@@ -66,10 +66,17 @@ class RestOption(FrozenModel):
     in_doubt: bool = False
 
 
+class WeekStart(StrEnum):
+    MONDAY = "MONDAY"
+    # The law asks for rest in each seven days and does not say when they begin.
+    ANY_DAY = "ANY_DAY"
+
+
 class WeeklyRestParams(FrozenModel):
     # Options are alternatives: meeting any one of them is enough.
     adult: tuple[RestOption, ...] = Field(min_length=1)
     young: tuple[RestOption, ...] = Field(min_length=1)
+    week_start: WeekStart = WeekStart.MONDAY
 
 
 class YoungWorkerHoursParams(FrozenModel):

@@ -5,7 +5,7 @@ from datetime import date
 from operator import attrgetter
 
 from shiftproof.model import Employee, Rota, Shift
-from shiftproof.weeks import monday_of
+from shiftproof.weeks import MONDAY, first_day_of_week
 
 
 def employees_in(rota: Rota, jurisdiction: str) -> list[Employee]:
@@ -26,11 +26,13 @@ def shifts_by_business_date(rota: Rota, employee: Employee) -> dict[date, list[S
     return days
 
 
-def grouped_by_week(days: Mapping[date, Sequence[Shift]]) -> dict[date, list[Shift]]:
-    """Keyed by the Monday of the week in which each shift starts."""
+def grouped_by_week(
+    days: Mapping[date, Sequence[Shift]], first_weekday: int = MONDAY
+) -> dict[date, list[Shift]]:
+    """Keyed by the first day of the week in which each shift starts."""
     weeks: dict[date, list[Shift]] = {}
     for on_date, shifts in days.items():
-        weeks.setdefault(monday_of(on_date), []).extend(shifts)
+        weeks.setdefault(first_day_of_week(on_date, first_weekday), []).extend(shifts)
     return weeks
 
 
