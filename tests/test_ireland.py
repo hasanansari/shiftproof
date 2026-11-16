@@ -219,8 +219,11 @@ def test_a_run_of_short_weeks_is_one_finding() -> None:
 MOSTLY_AT_WORK = st.sampled_from([True] * 11 + [False])
 
 
-@given(works=st.lists(MOSTLY_AT_WORK, min_size=28, max_size=28).filter(any))
-def test_days_in_a_row_agree_with_counting_them(works: list[bool]) -> None:
+@given(between=st.lists(MOSTLY_AT_WORK, min_size=26, max_size=26))
+def test_days_in_a_row_agree_with_counting_them(between: list[bool]) -> None:
+    # Everybody works on the first and the last day. A day off there is cut short by the
+    # edge of the period, and then the 11 hours on top can be missing (A19, A21).
+    works = [True, *between, True]
     # Time off just before or after seven days counts for them (A17), so they fall short
     # only if the days on both sides are worked too. Outside the period nothing counts.
     days = "".join("x" if at_work else "-" for at_work in [True, *works, True])
