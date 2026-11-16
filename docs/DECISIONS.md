@@ -58,6 +58,10 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **165.** `NI` is a jurisdiction that a rota can name and that has no file. Ireland used to be the example of a missing configuration in the tests, and it is about to get one. Northern Ireland has working time regulations of its own, and nobody here has read them (A3). Without the code, a rota that names it would be rejected as malformed.
 
+**166.** The Irish `minimum_working_age` has two entries. The one from 5 July 2002 is IN_FORCE, because the Act itself says 16. The one before it is UNVERIFIED, because the limit then depended on a school-leaving age that I did not look up. This makes Irish findings for 16-year-olds a VIOLATION, unlike the British ones in 38.
+
+**167.** Three Irish entries hold figures from two Acts and start on 1 March 1998, when the second of them began. The figures for young workers had applied since January 1997. Splitting the entries by age would only help with rotas from those fourteen months.
+
 ## Rules
 
 **3.** Domain models are immutable and reject unknown fields. A validated rota stays valid, and a misspelt key fails instead of silently taking a default.

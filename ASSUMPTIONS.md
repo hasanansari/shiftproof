@@ -155,3 +155,29 @@ Only shifts that start while the worker is a young worker count. Someone who tur
 Regulation 5A(4) asks the employer to take all reasonable steps to keep to the limits. The rule compares hours and cannot see what steps were taken. Night work by young workers has its own limits in regulation 6A, which are not modelled.
 
 Jurisdiction: all. Affects: young_hours.
+
+## A23. In Ireland 16 is the figure in the Act
+
+Since 5 July 2002 the Protection of Young Persons (Employment) Act 1996 calls everyone under 16 a child, and everyone who is 16 or 17 a young person. The number does not stand in for anything there, so a finding for a 16-year-old in Ireland can be a VIOLATION where the same finding in Great Britain needs review (A4). Before that date the limit was 16 or the school-leaving age, whichever was higher, and the entry for those years is UNVERIFIED.
+
+Children of 14 and 15 may do light work under conditions of their own, which are not modelled (A1).
+
+Jurisdiction: IE. Affects: every rule that depends on age.
+
+## A24. Irish exceptions that a rota does not show
+
+As in Great Britain (A10), a finding can describe a lawful rota. Section 4 of the Organisation of Working Time Act 1997 sets daily and weekly rest aside when a shift worker changes shift and cannot take the rest, and for work spread out over the day. It also lets regulations and approved collective agreements replace rest and breaks. Section 5 does the same for emergencies. An employee then has to get equivalent rest at another time.
+
+The 1996 Act also allows licences and regulations with exceptions for workers of 16 and 17. A rota does not show them, so they do not change a finding.
+
+Some Irish duties are not checked at all. Weekly rest has to include a Sunday unless the contract says otherwise. A break at the end of the day does not count. Shop workers whose hours include 11:30 to 14:30 get an hour under S.I. 57/1998. Young workers may not work between 22:00 and 06:00 in general, and this night limit is missing here as it is for Great Britain (A22).
+
+Jurisdiction: IE. Affects: daily_rest, breaks, weekly_rest, young_hours.
+
+## A25. Forty hours in any week
+
+The 1996 Act allows a young worker 40 hours "in any week" and defines a week as seven days in a row, without a day on which it starts. The rule adds up Monday weeks only (A16). A Monday week with more than 40 hours is one of those weeks, so its finding is right.
+
+Seven other days can hold more than 40 hours and pass. A 17-year-old who works 8 hours a day from Wednesday to Sunday, and again from Monday to Friday, has 40 hours in each Monday week and 56 in the seven days from Wednesday.
+
+Jurisdiction: IE. Affects: young_hours.
