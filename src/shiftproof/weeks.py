@@ -15,9 +15,9 @@ def _midnight(day: date, timezone: str) -> datetime:
     return datetime.combine(day, time(), tzinfo=ZoneInfo(timezone))
 
 
-def window_of_weeks(monday: date, timezone: str, weeks: int = 1) -> Interval:
-    end = monday + timedelta(weeks=weeks)
-    return Interval(start=_midnight(monday, timezone), end=_midnight(end, timezone))
+def window_of_weeks(first_day: date, timezone: str, weeks: int = 1) -> Interval:
+    end = first_day + timedelta(weeks=weeks)
+    return Interval(start=_midnight(first_day, timezone), end=_midnight(end, timezone))
 
 
 def window_of_period(period: Period, timezone: str) -> Interval:

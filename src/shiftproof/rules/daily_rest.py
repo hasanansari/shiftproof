@@ -1,6 +1,6 @@
 """The reading of the law behind this rule is in ASSUMPTIONS.md, A6 to A10."""
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from datetime import date, timedelta
 from typing import NamedTuple
 
@@ -8,6 +8,7 @@ from shiftproof.config.resolve import ResolvedConfig
 from shiftproof.intervals import (
     Interval,
     longest_free_stretch,
+    merge_overlapping,
     window_from,
     working_interval,
 )
@@ -61,22 +62,11 @@ def _judged_windows(
             yield _RestWindow(on_date, span, rest, requirement)
 
 
-def _merge_overlapping(windows: Iterable[_RestWindow]) -> list[list[_RestWindow]]:
-    groups: list[list[_RestWindow]] = []
-    for window in windows:
-        # A window excludes its end, so two that only touch do not overlap.
-        if groups and window.span.start < groups[-1][-1].span.end:
-            groups[-1].append(window)
-        else:
-            groups.append([window])
-    return groups
-
-
 def _failing_groups(
     rota: Rota, employee: Employee, config: ResolvedConfig
 ) -> list[list[_RestWindow]]:
     windows = _judged_windows(rota, employee, config)
-    return _merge_overlapping(window for window in windows if window.falls_short())
+    return merge_overlapping(window for window in windows if window.falls_short())
 
 
 def _describe(group: Sequence[_RestWindow]) -> str:

@@ -1,6 +1,7 @@
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from operator import attrgetter
+from typing import Protocol, TypeVar
 
 from shiftproof.model import FrozenModel, Instant, Shift
 
@@ -11,6 +12,14 @@ class Interval(FrozenModel):
 
     def length(self) -> timedelta:
         return self.end - self.start
+
+
+class Spanning(Protocol):
+    @property
+    def span(self) -> Interval: ...
+
+
+SpanningT = TypeVar("SpanningT", bound=Spanning)
 
 
 # These stand for "no limit" and lie outside any rota.
@@ -75,3 +84,14 @@ def contains(outer: Interval, inner: Interval) -> bool:
 def overlap(first: Interval, second: Interval) -> bool:
     """Intervals that only touch do not overlap."""
     return first.start < second.end and second.start < first.end
+
+
+def merge_overlapping(ordered: Iterable[SpanningT]) -> list[list[SpanningT]]:
+    """Groups items given in order of start, each overlapping the one before it."""
+    groups: list[list[SpanningT]] = []
+    for item in ordered:
+        if groups and overlap(groups[-1][-1].span, item.span):
+            groups[-1].append(item)
+        else:
+            groups.append([item])
+    return groups

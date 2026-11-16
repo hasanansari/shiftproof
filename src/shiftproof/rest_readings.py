@@ -12,15 +12,15 @@ DAYS_PER_WEEK = 7
 
 
 class Week(NamedTuple):
-    monday: date
+    first_day: date
     timezone: str
 
     def window(self) -> Interval:
-        return window_of_weeks(self.monday, self.timezone)
+        return window_of_weeks(self.first_day, self.timezone)
 
     def blocks_of(self, weeks: int) -> list[Interval]:
         # A rota does not say when employment began, which decides how weeks pair up.
-        firsts = (self.monday - timedelta(weeks=back) for back in range(weeks))
+        firsts = (self.first_day - timedelta(weeks=back) for back in range(weeks))
         return [window_of_weeks(first, self.timezone, weeks) for first in firsts]
 
     def longest_rest(self, stretches: Iterable[Interval]) -> timedelta:

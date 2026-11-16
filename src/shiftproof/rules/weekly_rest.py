@@ -111,8 +111,8 @@ def _judged_weeks(
 def _describe(working: _WorkingWeek, reading: Reading) -> str:
     hours = working.requirement.value.hours_per_week() + reading.added_hours
     longest = in_hours_and_minutes(working.week.longest_rest(working.free.shown))
-    monday = working.week.monday
-    return f"longest rest in the week of {monday} is {longest}, {hours}h required"
+    first_day = working.week.first_day
+    return f"longest rest in the week of {first_day} is {longest}, {hours}h required"
 
 
 def _to_finding(employee: Employee, working: _WorkingWeek, reading: Reading) -> Finding:
@@ -120,7 +120,7 @@ def _to_finding(employee: Employee, working: _WorkingWeek, reading: Reading) -> 
     added = requirement.value.daily_rest_hours if reading.added_hours else NOTHING_ADDED
     return build_finding(
         RULE_ID,
-        Occurrence(employee.id, week.monday, week.window()),
+        Occurrence(employee.id, week.first_day, week.window()),
         _describe(working, reading),
         *requirement.entries,
         *added.entries,
