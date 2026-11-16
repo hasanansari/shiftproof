@@ -82,7 +82,7 @@ Jurisdiction: all. Affects: breaks, young_hours.
 
 ## A13. Only the longest single break counts
 
-A break is the unpaid break of one shift, or the time off between two shifts that start on the same business date. Breaks do not add up, because regulation 12(3) asks for an uninterrupted period for an adult. For a young worker 12(4) says "consecutive if possible", which a rota cannot show, so breaks that are long enough only when added together are marked NEEDS_REVIEW. Time off that runs into the next business date is rest and is left to daily rest.
+A break is the unpaid break of one shift, or the time off between two shifts that start on the same business date. Breaks do not add up, because regulation 12(3) asks for an uninterrupted period for an adult. For a young worker 12(4) says "consecutive if possible", which a rota cannot show, so breaks that are long enough only when added together are marked NEEDS_REVIEW. In Ireland it is the other way round (A26). Time off that runs into the next business date is rest and is left to daily rest.
 
 Jurisdiction: all. Affects: breaks.
 
@@ -181,3 +181,11 @@ The 1996 Act allows a young worker 40 hours "in any week" and defines a week as 
 Seven other days can hold more than 40 hours and pass. A 17-year-old who works 8 hours a day from Wednesday to Sunday, and again from Monday to Friday, has 40 hours in each Monday week and 56 in the seven days from Wednesday.
 
 Jurisdiction: IE. Affects: young_hours.
+
+## A26. Two short breaks in Ireland
+
+Section 12 of the 1997 Act asks for a break of 15 minutes after 4 hours 30 minutes, and for one of 30 after 6 hours, which "may include" the first. That can mean that a second break of 15 minutes completes the 30, or that one break of 30 serves for both. The Workplace Relations Commission repeats the words without settling it. An adult whose breaks are long enough only when added together is marked NEEDS_REVIEW, where the same day in Great Britain is a VIOLATION (A13).
+
+Section 6(1)(e) of the 1996 Act asks for 30 consecutive minutes for a young worker. It leaves out the "if possible" of the Directive and of Great Britain's Regulations, so two breaks of 15 minutes are a VIOLATION.
+
+Jurisdiction: IE. Affects: breaks.

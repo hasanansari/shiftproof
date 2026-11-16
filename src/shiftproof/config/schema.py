@@ -50,6 +50,9 @@ class BreakParams(FrozenModel):
     # Every threshold that is exceeded applies. Irish law, for one, sets two.
     adult: tuple[BreakTier, ...] = Field(min_length=1)
     young: tuple[BreakTier, ...] = Field(min_length=1)
+    # Whether breaks that are long enough only when added up are a doubt or a shortfall.
+    adult_parts_may_count: bool = False
+    young_parts_may_count: bool = True
 
 
 class RestOption(FrozenModel):

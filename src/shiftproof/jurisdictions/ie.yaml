@@ -60,6 +60,10 @@ breaks:
         - {working_time_over_minutes: 360, break_minutes: 30}
       young:
         - {working_time_over_minutes: 270, break_minutes: 30}
+      # An adult's 30 minutes "may include" the 15, and a young worker's 30 have to be
+      # consecutive.
+      adult_parts_may_count: true
+      young_parts_may_count: false
 weekly_rest:
   - effective_from: 1998-03-01
     status: IN_FORCE

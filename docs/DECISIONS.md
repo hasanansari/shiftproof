@@ -64,6 +64,8 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **168.** An entry can name one source for adults and another for young workers. Ireland has the rest and breaks of the two groups in two Acts. With one source per entry, a 17-year-old's finding cited the Act for adults, or both. A second entry would not have helped, because `resolve` picks one per group. The change is in the schema and in `rules/support.py`, which now asks an entry for the source that fits the worker's age. An entry with a single source answers with that one for both ages, so `gb.yaml` stays as it is.
 
+**169.** Whether breaks in parts may add up is a parameter for each age group, `adult_parts_may_count` and `young_parts_may_count`. The rule used to say yes for young workers and no for adults, which is regulation 12 written into code (43). Irish law reads the other way round for both (A26). The defaults are the old behaviour. A flag on each threshold would be more exact. It would show that three breaks of 10 minutes do not even make the 15, which a flag for the whole group leaves as a NEEDS_REVIEW. But then `gb.yaml` would have had to change to keep its results.
+
 ## Rules
 
 **3.** Domain models are immutable and reject unknown fields. A validated rota stays valid, and a misspelt key fails instead of silently taking a default.
@@ -96,7 +98,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **42.** Time off between two shifts on the same business date counts as a break. Without this, a split shift with an hour off in the middle would be reported as having none. The harness is an answer key, so a false violation costs more than a missed one.
 
-**43.** A young worker whose breaks are long enough only when added together gets NEEDS_REVIEW, although every entry behind the finding is IN_FORCE. Regulation 12(4) asks for a consecutive break "if possible". `build_finding` takes `in_doubt` for this, because severity otherwise follows only the status of the entries. That a young worker's break may be split is written in the rule, so a country that forbids it would need a new configuration field.
+**43.** A young worker whose breaks are long enough only when added together gets NEEDS_REVIEW, although every entry behind the finding is IN_FORCE. Regulation 12(4) asks for a consecutive break "if possible". `build_finding` takes `in_doubt` for this, because severity otherwise follows only the status of the entries. That a young worker's break may be split is written in the rule, so a country that forbids it would need a new configuration field. Superseded by 169 for the last sentence.
 
 **53.** Weekly rest is judged per employee and Monday week, for each week in which they start a shift. Daily rest looks at the 24 hours from every shift start (30), because regulation 10 does not say when its period begins. Regulation 11(6) does say, so I did not use a rolling window here.
 

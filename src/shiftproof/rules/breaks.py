@@ -1,4 +1,4 @@
-"""The reading of the law behind this rule is in ASSUMPTIONS.md, A9 to A14."""
+"""The reading of the law behind this rule is in ASSUMPTIONS.md, A9 to A14 and A26."""
 
 from collections.abc import Iterator, Sequence
 from datetime import date, timedelta
@@ -25,7 +25,7 @@ RULE_ID = "breaks"
 
 class _BreakTerms(NamedTuple):
     tiers: tuple[BreakTier, ...]
-    may_be_split: bool
+    parts_may_count: bool
 
     def required_after(self, working_time: timedelta) -> timedelta:
         exceeded = (
@@ -56,19 +56,17 @@ class _WorkingDay(NamedTuple):
     def falls_short(self) -> bool:
         return max(self.breaks()) < self.required_break()
 
-    def may_be_lawfully_split(self) -> bool:
+    def parts_may_be_enough(self) -> bool:
         total = sum(self.breaks(), timedelta())
-        return self.requirement.value.may_be_split and total >= self.required_break()
+        return self.requirement.value.parts_may_count and total >= self.required_break()
 
 
 def _terms_by_age(config: ResolvedConfig) -> EntryByAge[_BreakTerms]:
-    breaks = config.breaks
-    # A young worker's break has to be consecutive only if that is possible, and a rota
-    # does not show whether it was.
+    breaks = config.breaks.parameters
     return EntryByAge(
-        breaks,
-        young=_BreakTerms(breaks.parameters.young, may_be_split=True),
-        adult=_BreakTerms(breaks.parameters.adult, may_be_split=False),
+        config.breaks,
+        young=_BreakTerms(breaks.young, breaks.young_parts_may_count),
+        adult=_BreakTerms(breaks.adult, breaks.adult_parts_may_count),
     )
 
 
@@ -98,7 +96,7 @@ def _to_finding(employee: Employee, day: _WorkingDay) -> Finding:
         Occurrence(employee.id, day.business_date, span),
         _describe(day),
         *day.requirement.entries,
-        in_doubt=day.may_be_lawfully_split(),
+        in_doubt=day.parts_may_be_enough(),
     )
 
 
