@@ -1,0 +1,16 @@
+{
+  "rota_id": "ireland_no_break",
+  "as_of": "2026-11-02",
+  "findings": [
+    {
+      "rule_id": "breaks",
+      "severity": "VIOLATION",
+      "employee_id": "e1",
+      "business_date": "2026-11-02",
+      "span_start": "2026-11-02T09:00:00Z",
+      "span_end": "2026-11-02T14:30:00Z",
+      "message": "5h30m of working time, longest break 0m, 15m required",
+      "citation": "Organisation of Working Time Act 1997, s. 12"
+    }
+  ]
+}

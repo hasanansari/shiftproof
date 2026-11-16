@@ -1,0 +1,3 @@
+VIOLATION dublin 2026-11-02 breaks: 5h30m of working time, longest break 0m, 15m required [Organisation of Working Time Act 1997, s. 12]
+VIOLATION dublin 2026-11-03 breaks: 6h40m of working time, longest break 20m, 30m required [Organisation of Working Time Act 1997, s. 12]
+2 violations, 0 need review

@@ -1,0 +1,16 @@
+{
+  "rota_id": "ireland_close_then_open",
+  "as_of": "2026-11-02",
+  "findings": [
+    {
+      "rule_id": "daily_rest",
+      "severity": "VIOLATION",
+      "employee_id": "e1",
+      "business_date": "2026-11-02",
+      "span_start": "2026-11-02T15:00:00Z",
+      "span_end": "2026-11-03T15:00:00Z",
+      "message": "longest rest in the 24 hours from a shift start is 8h00m, 11h required",
+      "citation": "Organisation of Working Time Act 1997, s. 11"
+    }
+  ]
+}

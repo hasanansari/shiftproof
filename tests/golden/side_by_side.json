@@ -1,0 +1,26 @@
+{
+  "rota_id": "side_by_side",
+  "as_of": "2026-11-02",
+  "findings": [
+    {
+      "rule_id": "breaks",
+      "severity": "VIOLATION",
+      "employee_id": "dublin",
+      "business_date": "2026-11-02",
+      "span_start": "2026-11-02T09:00:00Z",
+      "span_end": "2026-11-02T14:30:00Z",
+      "message": "5h30m of working time, longest break 0m, 15m required",
+      "citation": "Organisation of Working Time Act 1997, s. 12"
+    },
+    {
+      "rule_id": "breaks",
+      "severity": "VIOLATION",
+      "employee_id": "dublin",
+      "business_date": "2026-11-03",
+      "span_start": "2026-11-03T09:00:00Z",
+      "span_end": "2026-11-03T16:00:00Z",
+      "message": "6h40m of working time, longest break 20m, 30m required",
+      "citation": "Organisation of Working Time Act 1997, s. 12"
+    }
+  ]
+}

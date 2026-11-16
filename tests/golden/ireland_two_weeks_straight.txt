@@ -1,0 +1,2 @@
+VIOLATION e1 2026-11-02 weekly_rest: longest rest in the 7 days from 2026-11-02 is 16h00m, 24h required [Organisation of Working Time Act 1997, s. 13]
+1 violation, 0 need review

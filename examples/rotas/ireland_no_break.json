@@ -1,0 +1,15 @@
+{
+  "id": "ireland_no_break",
+  "timezone": "Europe/Dublin",
+  "employees": [
+    {"id": "e1", "date_of_birth": "1990-01-01", "jurisdiction": "IE"}
+  ],
+  "shifts": [
+    {
+      "employee_id": "e1",
+      "start": "2026-11-02T09:00:00Z",
+      "end": "2026-11-02T14:30:00Z",
+      "unpaid_break_minutes": 0
+    }
+  ]
+}

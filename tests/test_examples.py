@@ -14,9 +14,16 @@ EXPECTED = {
     "clean": (0, []),
     "close_then_open": (1, ["VIOLATION daily_rest"]),
     "fortnight_off": (0, []),
+    "ireland_clean": (0, []),
+    "ireland_close_then_open": (1, ["VIOLATION daily_rest"]),
+    "ireland_no_break": (1, ["VIOLATION breaks"]),
+    "ireland_seven_days_straight": (0, ["NEEDS_REVIEW weekly_rest"]),
+    "ireland_seventeen_long_day": (1, ["VIOLATION young_hours"]),
+    "ireland_two_weeks_straight": (1, ["VIOLATION weekly_rest"]),
     "no_break": (1, ["VIOLATION breaks"]),
     "seven_days_straight": (1, ["VIOLATION weekly_rest"]),
     "seventeen_long_day": (1, ["VIOLATION young_hours"]),
+    "side_by_side": (1, ["VIOLATION breaks", "VIOLATION breaks"]),
     "sixteen_year_old": (0, ["NEEDS_REVIEW daily_rest"]),
 }
 

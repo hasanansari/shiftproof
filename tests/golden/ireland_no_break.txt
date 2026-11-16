@@ -1,0 +1,2 @@
+VIOLATION e1 2026-11-02 breaks: 5h30m of working time, longest break 0m, 15m required [Organisation of Working Time Act 1997, s. 12]
+1 violation, 0 need review

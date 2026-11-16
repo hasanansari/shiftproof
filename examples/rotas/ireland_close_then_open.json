@@ -1,0 +1,21 @@
+{
+  "id": "ireland_close_then_open",
+  "timezone": "Europe/Dublin",
+  "employees": [
+    {"id": "e1", "date_of_birth": "1990-01-01", "jurisdiction": "IE"}
+  ],
+  "shifts": [
+    {
+      "employee_id": "e1",
+      "start": "2026-11-02T15:00:00Z",
+      "end": "2026-11-02T23:00:00Z",
+      "unpaid_break_minutes": 30
+    },
+    {
+      "employee_id": "e1",
+      "start": "2026-11-03T07:00:00Z",
+      "end": "2026-11-03T15:00:00Z",
+      "unpaid_break_minutes": 30
+    }
+  ]
+}

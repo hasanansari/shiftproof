@@ -1,0 +1,2 @@
+VIOLATION e1 2026-11-02 young_hours: 9h30m of working time in a day, 8h allowed [Protection of Young Persons (Employment) Act 1996, s. 6(1)(a)]
+1 violation, 0 need review

@@ -1,0 +1,16 @@
+{
+  "rota_id": "ireland_seven_days_straight",
+  "as_of": "2026-11-02",
+  "findings": [
+    {
+      "rule_id": "weekly_rest",
+      "severity": "NEEDS_REVIEW",
+      "employee_id": "e1",
+      "business_date": "2026-11-02",
+      "span_start": "2026-11-02T00:00:00Z",
+      "span_end": "2026-11-09T00:00:00Z",
+      "message": "longest rest in the 7 days from 2026-11-02 is 16h00m, 24h required",
+      "citation": "Organisation of Working Time Act 1997, s. 13"
+    }
+  ]
+}
