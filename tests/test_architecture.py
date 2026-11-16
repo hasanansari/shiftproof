@@ -1,6 +1,11 @@
 import ast
+import re
 from itertools import chain
 from pathlib import Path
+
+import pytest
+
+from shiftproof.model import Jurisdiction
 
 PACKAGE = Path(__file__).parents[1] / "src" / "shiftproof"
 MODEL_RUNNER = PACKAGE / "runner"
@@ -38,3 +43,20 @@ def test_the_model_runner_imports_nothing_private_from_inspect_ai() -> None:
     ]
     assert modules
     assert [parts for parts in modules if any(part[0] == "_" for part in parts)] == []
+
+
+RULE_CODE = [
+    *(PACKAGE / "rules").glob("*.py"),
+    *(
+        PACKAGE / f"{name}.py"
+        for name in ("selection", "workers", "checker", "rest_readings", "weeks")
+    ),
+]
+COUNTRIES = re.compile(
+    rf"\b({'|'.join(Jurisdiction)})\b|britain|british|ireland|irish", re.IGNORECASE
+)
+
+
+@pytest.mark.parametrize("path", RULE_CODE, ids=lambda path: path.stem)
+def test_code_that_judges_a_rota_names_no_jurisdiction(path: Path) -> None:
+    assert COUNTRIES.findall(path.read_text(encoding="utf-8")) == []
