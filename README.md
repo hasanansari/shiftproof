@@ -42,7 +42,7 @@ VIOLATION dublin 2026-11-03 breaks: 6h40m of working time, longest break 20m, 30
 
 Great Britain asks for a break of 20 minutes after 6 hours of work. Ireland asks for 15 minutes after 4 hours 30 minutes, and for 30 after 6 hours. The London colleague had enough on both days.
 
-The figures of each country are in a file of their own, and no rule names a country. I had hoped that Ireland would need only its file. It also took five new kinds of parameter, which [docs/DESIGN.md](docs/DESIGN.md) goes through.
+The figures of each country are in a file of their own, and no rule names a country. The plan was that Ireland would need only its file. It also took five new kinds of parameter, which [docs/DESIGN.md](docs/DESIGN.md) goes through.
 
 ## Generating a rota
 

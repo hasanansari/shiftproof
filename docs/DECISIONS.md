@@ -28,7 +28,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **11.** Jurisdiction configuration is a read-only mapping for now, and its schema will be designed with the first rules. Superseded by 26.
 
-**18.** Breaks are a list of thresholds. Section 12 of Ireland's Organisation of Working Time Act 1997, as enacted, sets two, and adding Ireland must not need code.
+**18.** Breaks are a list of thresholds. Section 12 of Ireland's Organisation of Working Time Act 1997, as enacted, sets two, and adding Ireland must not need code. It did need some, see 168 to 175.
 
 **19.** Weekly rest is a list of alternatives, each a number of rest periods within a window. Regulation 11 allows two 24 hour periods per fortnight as well as one of 48.
 
@@ -56,7 +56,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **66.** `young_worker_hours` is IN_FORCE, which replaces 23. Regulation 5A on legislation.gov.uk states both limits, and a note under it gives 6 April 2003 as the start. The site returns empty pages to automated requests, so I opened it in a browser and the entry was checked against screenshots. LEGAL_SOURCES.md says which pages were opened and which were not.
 
-**165.** `NI` is a jurisdiction that a rota can name and that has no file. Ireland used to be the example of a missing configuration in the tests, and it is about to get one. Northern Ireland has working time regulations of its own, and nobody here has read them (A3). Without the code, a rota that names it would be rejected as malformed.
+**165.** `NI` is a jurisdiction that a rota can name and that has no file. Ireland used to be the example of a missing configuration in the tests, and it is about to get one. Northern Ireland has working time regulations of its own, which I have not read (A3). Without the code, a rota that names it would be rejected as malformed.
 
 **166.** The Irish `minimum_working_age` has two entries. The one from 5 July 2002 is IN_FORCE, because the Act itself says 16. The one before it is UNVERIFIED, because the limit then depended on a school-leaving age that I did not look up. This makes Irish findings for 16-year-olds a VIOLATION, unlike the British ones in 38.
 
@@ -104,7 +104,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **39.** Breaks are judged per employee and business date. Two shifts of 3h30 on one day are 7 hours of daily working time, and judging each shift alone would miss that. A shift past midnight stays whole. Splitting it at midnight would follow the letter of regulation 2(1), but a 7 hour night shift with no break would then pass (A12).
 
-**40.** When a day exceeds several break thresholds, the longest break among them is required. Great Britain has one threshold for each age group, so only the fictional ZZ file exercises this today.
+**40.** When a day exceeds several break thresholds, the longest break among them is required. Great Britain has one threshold for each age group, and Ireland has two for adults.
 
 **41.** Only the longest single break is compared with the requirement. Two breaks of 10 minutes are not a break of 20, because regulation 12 asks for an uninterrupted period.
 
@@ -124,7 +124,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **58.** The two doubts in 56 and 57 are tested one at a time. A one-week rota from Monday to Saturday, 09:00 to 17:00, shows 31 hours of rest at its end. That is enough for 24 and short of 35, so testing both together would mark an ordinary week for review. Superseded by 61 for a week inside a declared period, where these 31 hours are marked for review.
 
-**59.** That an adult's weekly rest may come on top of daily rest is written in the rule, like the split break in 43. A country with another arrangement would need a new configuration field.
+**59.** That an adult's weekly rest may come on top of daily rest is written in the rule, like the split break in 43. A country with another arrangement would need a new configuration field. Ireland has the same one, in section 13(2) and (4) of its 1997 Act.
 
 **60.** The open time before a first shift or after a last one counts as one rest, however long it is. In Great Britain this changes nothing, because one long rest meets the 48 hour option. A country that offers only two rests of 24 hours could get a VIOLATION at the edge of a rota, so this has to be settled before one is added. Ireland does not raise the question, because two rests of 24 hours in a row are allowed there and its file lists the 48 hours as well.
 

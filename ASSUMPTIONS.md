@@ -34,7 +34,7 @@ Jurisdiction: all. Affects: every rule that depends on age.
 
 ## A6. Daily rest starts counting when a shift starts
 
-The rule judges the 24 hours from each shift start. Regulation 10 of the Working Time Regulations 1998, as made, asks for rest in each 24 hour period during which someone works, and does not say when a period starts.
+The rule judges the 24 hours from each shift start. Regulation 10 of the Working Time Regulations 1998, as made, asks for rest in each 24 hour period during which someone works, and does not say when a period starts. The Irish Acts have the same gap.
 
 Jurisdiction: all. Affects: daily_rest.
 
@@ -52,7 +52,7 @@ Jurisdiction: all. Affects: daily_rest, weekly_rest.
 
 ## A9. Work outside the rota is unknown
 
-The rota is the only record of work. Rest before an employee's first shift in it is therefore unknown and not judged, and time after their last shift counts as free. Regulations 5A(2) and 12(5) add up a young worker's hours across employers, and hours worked for anyone else are unknown here too. Weekly rest marks a week for review when it depends on time outside the rota (A20). A rota can settle part of this by declaring a period (A21).
+The rota is the only record of work. Rest before an employee's first shift in it is therefore unknown and not judged, and time after their last shift counts as free. Regulations 5A(2) and 12(5) add up a young worker's hours across employers, and hours worked for anyone else are unknown here too. Ireland has the same duty in section 33 of its 1997 Act and section 10 of its 1996 Act. Weekly rest marks a week for review when it depends on time outside the rota (A20). A rota can settle part of this by declaring a period (A21).
 
 Jurisdiction: all. Affects: daily_rest, breaks, weekly_rest, young_hours.
 
@@ -64,17 +64,19 @@ Weekly rest has more of these than daily rest and breaks. Regulation 11(8) lets 
 
 A young worker's hours have an exception in regulation 27A. The cap does not apply to work that is needed to keep a service or production going or to meet a surge in demand, if no adult is available and the work does not harm the young worker's education or training. Regulation 27, as made, relaxes their daily rest and breaks for urgent temporary work that follows an exceptional event and that no adult is available to do. Its current text was not opened, so whether it now covers hours as well is unverified.
 
-Jurisdiction: all. Affects: daily_rest, breaks, weekly_rest, young_hours.
+Ireland has exceptions of its own (A24).
+
+Jurisdiction: GB. Affects: daily_rest, breaks, weekly_rest, young_hours.
 
 ## A11. Working time is added up per business date
 
-Regulation 12 speaks of daily working time, so the breaks rule adds up every shift that starts on one business date. Each shift counts as its length minus its unpaid break, in real elapsed time. A shift from 22:00 on 28 March 2026 to 05:00 the next morning is 6 hours, because the clocks went forward, and an adult needs no break for it. A young worker's hours are added up in the same way (A22).
+Regulation 12 speaks of daily working time, so the breaks rule adds up every shift that starts on one business date. Each shift counts as its length minus its unpaid break, in real elapsed time. A shift from 22:00 on 28 March 2026 to 05:00 the next morning is 6 hours, because the clocks went forward, and an adult in Great Britain needs no break for it. A young worker's hours are added up in the same way (A22). In Ireland a stretch of work within the day can count as well (A27).
 
 Jurisdiction: all. Affects: breaks, young_hours.
 
 ## A12. A night shift belongs to one day
 
-A shift that runs past midnight counts wholly toward the day it starts. Regulation 2(1), as made, defines a day as 24 hours beginning at midnight, and read literally that would split the shift in two. An adult who works 22:00 to 05:00 without a break gets a VIOLATION here for 7 hours, while the literal reading gives 2 hours and then 5, and asks for no break. GOV.UK and Acas describe a break during the working day and do not mention midnight.
+A shift that runs past midnight counts wholly toward the day it starts. Regulation 2(1), as made, defines a day as 24 hours beginning at midnight, and read literally that would split the shift in two. The Irish Act for young workers defines a day in the same way. An adult who works 22:00 to 05:00 without a break gets a VIOLATION here for 7 hours, while the literal reading gives 2 hours and then 5, and asks for no break. GOV.UK and Acas describe a break during the working day and do not mention midnight.
 
 For a young worker's hours the same choice can hide a long day. A 17-year-old who works from Monday 22:00 to Tuesday 06:00, and again on Tuesday from 16:00 to midnight, has 8 hours on each date and passes. Counted from midnight to midnight, Tuesday has 14.
 
@@ -125,6 +127,8 @@ Jurisdiction: all. Affects: weekly_rest.
 ## A19. Weekly rest may come on top of daily rest
 
 Regulation 11(7) says that an adult's weekly rest does not include any part of their daily rest, except for objective, technical or organisational reasons. With 11 hours of daily rest added, 24 hours becomes 35. A rota does not show whether there is such a reason, so a week that passes only without the 11 hours is marked NEEDS_REVIEW. GOV.UK and Acas do not state this rule. GOV.UK does give 90 hours of rest a week on average, which is what 24 hours and six daily rests of 11 add up to. 11(7) does not mention young workers, so nothing is added to their 48 hours.
+
+Ireland has the same rule for adults in section 13(2) of its 1997 Act, with much the same exceptions in 13(4), and nothing like it for young workers.
 
 Jurisdiction: all. Affects: weekly_rest.
 
