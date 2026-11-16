@@ -7,6 +7,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from shiftproof.cases.generate import generate_rota
+from shiftproof.cases.spec import RotaSpec
 from shiftproof.checker import check_rota
 from shiftproof.model import (
     Employee,
@@ -17,6 +19,7 @@ from shiftproof.model import (
     Severity,
     Shift,
 )
+from shiftproof.weeks import MONDAY
 from tests.builders import ADULT, AGED_16, AGED_17, TWO_WEEKS, Span, worked, worker
 
 ACT_1996 = "Protection of Young Persons (Employment) Act 1996"
@@ -278,3 +281,62 @@ def test_weekly_hours_agree_with_adding_up_every_seven_days(hours: list[int]) ->
     heaviest = [max(total for _, total in run) for run in runs]
     findings = hours_findings(Jurisdiction.IE, hours)
     assert [each.message.split("h")[0] for each in findings] == list(map(str, heaviest))
+
+
+FOUR_WEEKS = [
+    RotaSpec(
+        seed=seed,
+        employees=8,
+        weeks=4,
+        young_workers=4,
+        first_monday=date(2026, 11, 2),
+    )
+    for seed in range(6)
+]
+
+
+def moved_to_ireland(rota: Rota) -> Rota:
+    document = rota.model_dump()
+    for employee in document["employees"]:
+        employee["jurisdiction"] = Jurisdiction.IE
+    return Rota.model_validate(document)
+
+
+IRISH_BREAKS = [(0, 0), (4 * 60 + 30, 15), (6 * 60, 30)]
+
+
+def days_with_too_short_a_break(rota: Rota) -> set[tuple[str, date]]:
+    adults = {each.id for each in rota.employees if each.date_of_birth == ADULT}
+    short = set()
+    for shift in rota.shifts:
+        unpaid = shift.unpaid_break_minutes
+        worked_minutes = (shift.end - shift.start).total_seconds() / 60 - unpaid
+        needed = max(minutes for over, minutes in IRISH_BREAKS if worked_minutes > over)
+        if shift.employee_id in adults and unpaid < needed:
+            short.add((shift.employee_id, rota.business_date(shift)))
+    return short
+
+
+def test_a_clean_british_rota_shows_only_what_the_two_laws_do_not_share() -> None:
+    kinds = set()
+    for british in map(generate_rota, FOUR_WEEKS):
+        assert check_rota(british).findings == ()
+        born = {each.id: each.date_of_birth for each in british.employees}
+        findings = check_rota(moved_to_ireland(british)).findings
+        for each in findings:
+            who = "adult" if born[each.employee_id] == ADULT else "young"
+            kinds.add((each.rule_id, each.severity.value, who))
+        breaks = [each for each in findings if each.rule_id == "breaks"]
+        assert {
+            (each.employee_id, each.business_date) for each in breaks
+        } == days_with_too_short_a_break(british)
+        # Every Monday week is fine, so what is left comes from the other six starts.
+        weeks = [each for each in findings if each.rule_id != "breaks"]
+        assert all(each.business_date.weekday() != MONDAY for each in weeks)
+    # Daily rest and the 8 hours a day are the same in both, so neither is here.
+    assert kinds == {
+        ("breaks", "VIOLATION", "adult"),
+        ("weekly_rest", "NEEDS_REVIEW", "adult"),
+        ("weekly_rest", "NEEDS_REVIEW", "young"),
+        ("young_hours", "VIOLATION", "young"),
+    }
