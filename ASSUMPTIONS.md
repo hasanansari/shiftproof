@@ -208,7 +208,7 @@ Jurisdiction: IE. Affects: breaks.
 
 ## A28. Two days off for a young worker in Ireland
 
-Section 6(1)(d) of the 1996 Act gives a young worker 2 days of rest in any 7, which "shall, as far as is practicable, be consecutive". A rota does not show what was practicable. A week with two separate rests of 24 hours is therefore marked NEEDS_REVIEW, and one with less is a VIOLATION. Both rests have to lie inside the week in full, unlike other rests (A17). Otherwise a worker with one fixed day off would have two each week, because the rest around it touches the next week too. Great Britain asks for 48 hours in one piece and has its exceptions elsewhere (A10).
+Section 6(1)(d) of the 1996 Act gives a young worker 2 days of rest in any 7, which "shall, as far as is practicable, be consecutive". A rota does not show what was practicable. A week with two separate rests of 24 hours is therefore marked NEEDS_REVIEW, and one with less falls short, which A29 turns into a finding. Both rests have to lie inside the week in full, unlike other rests (A17). Otherwise a worker with one fixed day off would have two each week, because the rest around it touches the next week too. Great Britain asks for 48 hours in one piece and has its exceptions elsewhere (A10).
 
 The rule counts 2 days as 48 hours. The Act defines a day as 24 hours from midnight, and read literally, someone who is off from Friday 17:00 to Sunday 17:00 has had only Saturday. Such a week passes, as it does for Great Britain.
 
@@ -216,7 +216,7 @@ Jurisdiction: IE. Affects: weekly_rest.
 
 ## A29. When seven days begin in Ireland
 
-Section 13(2) of the 1997 Act asks for a rest "in each period of 7 days", and section 6(1)(d) of the 1996 Act for two days "in any period of 7 days". Neither says on which day a period starts. The Directives behind them use the words "seven-day period", and in case C-306/16 the EU court held for adults that the rest may fall on any day within it. Someone can therefore work more than six days in a row lawfully if the periods happen to divide in the right place.
+Section 13(2) of the 1997 Act asks for a rest "in each period of 7 days", and section 6(1)(d) of the 1996 Act for two days "in any period of 7 days". Neither says on which day a period starts. The Directives behind them use the words "seven-day period", and according to the EU court's press release on case C-306/16, the rest of an adult may fall on any day within it. I could not open the judgment itself. Someone can therefore work more than six days in a row lawfully if the periods happen to divide in the right place.
 
 The rule tries all seven days. A run of weeks without enough rest is one finding. It is a VIOLATION if the run holds such a week for every possible first day, so that no way of counting makes the rota lawful, and otherwise a NEEDS_REVIEW. An adult who works 09:00 to 17:00 every day gets a NEEDS_REVIEW after nine days in a row and a VIOLATION after fifteen. A rest that touches a week counts for it (A17), which is why it takes nine days and not seven. In a rota that declares a period, seven days are enough for the one and fourteen for the other if they fill it.
 
