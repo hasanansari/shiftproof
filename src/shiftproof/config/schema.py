@@ -57,6 +57,12 @@ class BreakParams(FrozenModel):
     each_stretch_may_count: bool = False
 
 
+class WeekStart(StrEnum):
+    MONDAY = "MONDAY"
+    # The law speaks of seven days and does not say when they begin.
+    ANY_DAY = "ANY_DAY"
+
+
 class RestOption(FrozenModel):
     rest_periods: PositiveInt
     rest_hours: PositiveInt
@@ -64,12 +70,6 @@ class RestOption(FrozenModel):
     period_days: PositiveInt = Field(multiple_of=7)
     # Whether an option is open can depend on something that a rota does not show.
     in_doubt: bool = False
-
-
-class WeekStart(StrEnum):
-    MONDAY = "MONDAY"
-    # The law asks for rest in each seven days and does not say when they begin.
-    ANY_DAY = "ANY_DAY"
 
 
 class WeeklyRestParams(FrozenModel):
@@ -82,6 +82,7 @@ class WeeklyRestParams(FrozenModel):
 class YoungWorkerHoursParams(FrozenModel):
     max_hours_per_day: PositiveInt
     max_hours_per_week: PositiveInt
+    week_start: WeekStart = WeekStart.MONDAY
 
 
 class AgeLimit(FrozenModel):

@@ -1,13 +1,11 @@
 """The reading of the law is in ASSUMPTIONS.md, A8 to A10, A16 to A21, A28 to A30."""
 
-from collections.abc import Iterator, Mapping, Sequence
-from datetime import date
-from itertools import chain
-from operator import attrgetter, itemgetter
+from collections.abc import Iterator, Sequence
+from operator import attrgetter
 from typing import NamedTuple
 
 from shiftproof.config.resolve import ResolvedConfig
-from shiftproof.config.schema import RestOption, WeekStart
+from shiftproof.config.schema import RestOption
 from shiftproof.intervals import (
     Interval,
     clip,
@@ -15,7 +13,7 @@ from shiftproof.intervals import (
     free_stretches,
     merge_overlapping,
 )
-from shiftproof.model import Employee, Finding, Rota, Shift
+from shiftproof.model import Employee, Finding, Rota
 from shiftproof.rest_readings import (
     DAYS_PER_WEEK,
     FreeTime,
@@ -26,34 +24,25 @@ from shiftproof.rest_readings import (
 )
 from shiftproof.rules.registry import register_rule
 from shiftproof.rules.support import (
+    SHAPE_OF_WEEKS,
     EntryByAge,
     Occurrence,
     Requirement,
+    WeekShape,
     build_finding,
     in_hours_and_minutes,
     requirement_for,
 )
 from shiftproof.selection import (
     employees_in,
-    grouped_by_week,
     shifts_by_business_date,
     shifts_by_start,
+    weeks_with_work,
 )
 from shiftproof.weeks import MONDAY, monday_of, window_of_period, window_of_weeks
 
 RULE_ID = "weekly_rest"
 NOTHING_ADDED = Requirement(0, ())
-
-
-class _WeekShape(NamedTuple):
-    first_weekdays: Sequence[int]
-    called: str
-
-
-_SHAPES = {
-    WeekStart.MONDAY: _WeekShape((MONDAY,), "the week of"),
-    WeekStart.ANY_DAY: _WeekShape(range(DAYS_PER_WEEK), "the 7 days from"),
-}
 
 
 class _RestTerms(NamedTuple):
@@ -108,8 +97,8 @@ def _terms_by_age(employee: Employee, config: ResolvedConfig) -> EntryByAge[_Res
     )
 
 
-def _shape_of_weeks(config: ResolvedConfig) -> _WeekShape:
-    return _SHAPES[config.weekly_rest.parameters.week_start]
+def _shape_of_weeks(config: ResolvedConfig) -> WeekShape:
+    return SHAPE_OF_WEEKS[config.weekly_rest.parameters.week_start]
 
 
 def _weeks_with_shifts(rota: Rota) -> Interval:
@@ -125,13 +114,6 @@ def _free_time(rota: Rota, employee: Employee) -> FreeTime:
     stretches = free_stretches(shifts_by_start(rota, employee))
     shown = [clip(stretch, covered) for stretch in stretches]
     return FreeTime(stretches, shown, covered, declared)
-
-
-def _weeks_with_work(
-    days: Mapping[date, Sequence[Shift]], shape: _WeekShape
-) -> list[tuple[date, list[Shift]]]:
-    weeks = (grouped_by_week(days, first).items() for first in shape.first_weekdays)
-    return sorted(chain.from_iterable(weeks), key=itemgetter(0))
 
 
 def _is_judged(week: Week, free: FreeTime) -> bool:
@@ -150,7 +132,7 @@ def _judged_weeks(
     free = _free_time(rota, employee)
     terms = _terms_by_age(employee, config)
     shape = _shape_of_weeks(config)
-    for first_day, shifts in _weeks_with_work(days, shape):
+    for first_day, shifts in weeks_with_work(days, shape.first_weekdays):
         week, on_date = Week(first_day, rota.timezone), rota.business_date(shifts[0])
         requirement = requirement_for(employee, on_date, config, terms)
         if requirement is not None and _is_judged(week, free):
@@ -166,7 +148,7 @@ def _short_weeks(
             yield _ShortWeek(working, failed, working.week.window())
 
 
-def _describe(short: _ShortWeek, shape: _WeekShape) -> str:
+def _describe(short: _ShortWeek, shape: WeekShape) -> str:
     working, first_day = short.working, short.working.week.first_day
     hours = working.requirement.value.hours_per_week() + short.reading.added_hours
     longest = in_hours_and_minutes(working.week.longest_rest(working.free.shown))
@@ -174,7 +156,7 @@ def _describe(short: _ShortWeek, shape: _WeekShape) -> str:
 
 
 def _to_finding(
-    employee: Employee, run: Sequence[_ShortWeek], shape: _WeekShape
+    employee: Employee, run: Sequence[_ShortWeek], shape: WeekShape
 ) -> Finding:
     certain = [short for short in run if not short.reading.in_doubt]
     # The law is broken for certain only if no first day of the week avoids it.

@@ -76,6 +76,8 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **174.** Rest in lieu has to follow the week without rest, and the rule also accepts it before (A30). I left that as it is. It matters only for an employee with `fortnightly_rest`, and it can only hide a finding.
 
+**175.** A young worker's hours have a `week_start` of their own. I first wanted to record the difference and leave the rule alone, since adding up Monday weeks can only miss something. But the Irish Act defines a week as any seven days in a row, and a 17-year-old with 56 hours in seven days passed. One such week is enough for a VIOLATION, unlike the weekly rest in 172, because here the Act settles how to count.
+
 ## Rules
 
 **3.** Domain models are immutable and reject unknown fields. A validated rota stays valid, and a misspelt key fails instead of silently taking a default.

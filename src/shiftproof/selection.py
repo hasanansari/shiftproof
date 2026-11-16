@@ -1,8 +1,9 @@
 """Picks the employees and shifts a rule reads out of a rota."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
-from operator import attrgetter
+from itertools import chain
+from operator import attrgetter, itemgetter
 
 from shiftproof.model import Employee, Rota, Shift
 from shiftproof.weeks import MONDAY, first_day_of_week
@@ -34,6 +35,14 @@ def grouped_by_week(
     for on_date, shifts in days.items():
         weeks.setdefault(first_day_of_week(on_date, first_weekday), []).extend(shifts)
     return weeks
+
+
+def weeks_with_work(
+    days: Mapping[date, Sequence[Shift]], first_weekdays: Iterable[int]
+) -> list[tuple[date, list[Shift]]]:
+    """Every week that has a shift, for each weekday it can begin on, oldest first."""
+    weeks = (grouped_by_week(days, first).items() for first in first_weekdays)
+    return sorted(chain.from_iterable(weeks), key=itemgetter(0))
 
 
 def shifts_by_week(rota: Rota, employee: Employee) -> dict[date, list[Shift]]:

@@ -104,7 +104,7 @@ Jurisdiction: all. Affects: every rule.
 
 Regulation 11(6), as made, starts a week at midnight between Sunday and Monday, and 11(4) uses that week unless an agreement sets another start. A rota does not show such an agreement, so the rule always uses Monday weeks, in the time zone of the rota. Regulation 5A(3) starts the week at the same midnight for a young worker's hours, and mentions no agreement. A shift belongs to the week it starts in. For weekly rest, the worker's age is taken on the first shift of the week.
 
-The Irish Acts name no day on which a week starts. Weekly rest then looks at all seven (A29), and a young worker's hours are still added up from Monday (A25).
+The Irish Acts name no day on which a week starts. There the rules look at all seven, for a young worker's hours (A25) and for weekly rest (A29).
 
 Jurisdiction: all. Affects: weekly_rest, young_hours.
 
@@ -178,9 +178,9 @@ Jurisdiction: IE. Affects: daily_rest, breaks, weekly_rest, young_hours.
 
 ## A25. Forty hours in any week
 
-The 1996 Act allows a young worker 40 hours "in any week" and defines a week as seven days in a row, without a day on which it starts. The rule adds up Monday weeks only (A16). A Monday week with more than 40 hours is one of those weeks, so its finding is right.
+The 1996 Act allows a young worker 40 hours "in any week" and defines a week as "a period of 7 consecutive days". The rule takes the definition at its word and adds up every seven days in a row. More than 40 hours in one of them is a VIOLATION. A 17-year-old who works 8 hours a day from Wednesday to Sunday, and again from Monday to Friday, has 56 hours in the seven days from Wednesday. In Great Britain the same shifts pass, because each Monday week has 40 (A16).
 
-Seven other days can hold more than 40 hours and pass. A 17-year-old who works 8 hours a day from Wednesday to Sunday, and again from Monday to Friday, has 40 hours in each Monday week and 56 in the seven days from Wednesday.
+Seven days that overlap and are all over the limit are one finding, which names those with the most hours.
 
 Jurisdiction: IE. Affects: young_hours.
 
@@ -218,7 +218,7 @@ The rule tries all seven days. A run of weeks without enough rest is one finding
 
 Weeks that start on a Monday are judged as in Great Britain, even if the rota shows only part of them (A21). The other six starts count only for weeks that the rota covers in full. Otherwise the first and last days of every rota would need review.
 
-"Any period" in the 1996 Act can also be read as every seven days in a row, and then one such week would already break the law. That reading gives a NEEDS_REVIEW here.
+"Any period" in the 1996 Act can also be read as every seven days in a row, and then one such week would already break the law. That reading gives a NEEDS_REVIEW here. For hours of work the Act leaves less room, because it defines the week itself (A25).
 
 Jurisdiction: IE. Affects: weekly_rest.
 

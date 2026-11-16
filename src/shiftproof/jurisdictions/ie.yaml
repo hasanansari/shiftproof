@@ -99,3 +99,5 @@ young_worker_hours:
     parameters:
       max_hours_per_day: 8
       max_hours_per_week: 40
+      # The Act defines a week as "a period of 7 consecutive days".
+      week_start: ANY_DAY

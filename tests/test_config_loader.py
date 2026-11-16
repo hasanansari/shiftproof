@@ -29,7 +29,11 @@ GB = {
         ],
         "week_start": "MONDAY",
     },
-    "young_worker_hours": {"max_hours_per_day": 8, "max_hours_per_week": 40},
+    "young_worker_hours": {
+        "max_hours_per_day": 8,
+        "max_hours_per_week": 40,
+        "week_start": "MONDAY",
+    },
 }
 
 # Typed from the Acts: sections 11 to 13 of the Organisation of Working Time Act 1997,
@@ -60,7 +64,11 @@ IRELAND = {
         ],
         "week_start": "ANY_DAY",
     },
-    "young_worker_hours": {"max_hours_per_day": 8, "max_hours_per_week": 40},
+    "young_worker_hours": {
+        "max_hours_per_day": 8,
+        "max_hours_per_week": 40,
+        "week_start": "ANY_DAY",
+    },
 }
 
 

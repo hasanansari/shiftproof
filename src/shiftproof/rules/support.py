@@ -1,10 +1,17 @@
+from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Generic, NamedTuple, TypeVar
 
 from shiftproof.config.resolve import ResolvedConfig
-from shiftproof.config.schema import CitedEntry, ParameterStatus, VersionedEntry
+from shiftproof.config.schema import (
+    CitedEntry,
+    ParameterStatus,
+    VersionedEntry,
+    WeekStart,
+)
 from shiftproof.intervals import Interval
 from shiftproof.model import Employee, Finding, Severity
+from shiftproof.weeks import MONDAY
 from shiftproof.workers import WorkerClass, worker_class, young_worker_limits
 
 ValueT = TypeVar("ValueT")
@@ -19,6 +26,17 @@ class EntryByAge(NamedTuple, Generic[ValueT]):
 class Requirement(NamedTuple, Generic[ValueT]):
     value: ValueT
     entries: tuple[CitedEntry, ...]
+
+
+class WeekShape(NamedTuple):
+    first_weekdays: Sequence[int]
+    called: str
+
+
+SHAPE_OF_WEEKS = {
+    WeekStart.MONDAY: WeekShape((MONDAY,), "the week of"),
+    WeekStart.ANY_DAY: WeekShape(range(7), "the 7 days from"),
+}
 
 
 class Occurrence(NamedTuple):

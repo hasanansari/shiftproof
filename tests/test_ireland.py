@@ -238,3 +238,43 @@ def test_one_day_off_a_week_is_not_two() -> None:
     shifts = worked(*map(day_in_november, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14]))
     irish = judge(worker(AGED_17, Jurisdiction.IE), shifts, TWO_WEEKS)
     assert {each.severity for each in irish} == {Severity.VIOLATION}
+
+
+def hours_findings(jurisdiction: Jurisdiction, hours: list[int]) -> list[Finding]:
+    shifts = worked(
+        *(
+            (f"2026-11-{2 + day:02}T08:00", f"2026-11-{2 + day:02}T{8 + length:02}:00")
+            for day, length in enumerate(hours)
+            if length
+        )
+    )
+    findings = judge(worker(AGED_17, jurisdiction), shifts, NOVEMBER)
+    return [each for each in findings if each.rule_id == "young_hours"]
+
+
+def test_forty_hours_apply_to_any_seven_days() -> None:
+    # Wednesday to Sunday and then Monday to Friday, so 40 hours in each Monday week.
+    hours = [0, 0, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8]
+    assert hours_findings(Jurisdiction.GB, hours) == []
+    (finding,) = hours_findings(Jurisdiction.IE, hours)
+    assert finding.severity is Severity.VIOLATION
+    assert finding.citation == f"{ACT_1996}, s. 6(1)(a)"
+    assert finding.message == (
+        "56h00m of working time in the 7 days from 2026-11-04, 40h allowed"
+    )
+
+
+@given(hours=st.lists(st.integers(0, 8), min_size=28, max_size=28))
+def test_weekly_hours_agree_with_adding_up_every_seven_days(hours: list[int]) -> None:
+    padded = [0] * 6 + hours + [0] * 6
+    totals = [sum(padded[start : start + 7]) for start in range(34)]
+    over = [(start, total) for start, total in enumerate(totals) if total > 40]
+    runs: list[list[tuple[int, int]]] = []
+    for start, total in over:
+        if runs and start - runs[-1][-1][0] < 7:
+            runs[-1].append((start, total))
+        else:
+            runs.append([(start, total)])
+    heaviest = [max(total for _, total in run) for run in runs]
+    findings = hours_findings(Jurisdiction.IE, hours)
+    assert [each.message.split("h")[0] for each in findings] == list(map(str, heaviest))
