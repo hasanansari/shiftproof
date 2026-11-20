@@ -30,7 +30,7 @@ Regulation 5A is not in that copy, because it was added later. Automated request
 
 ## How the Irish entries were checked
 
-Ireland has one Act for everybody at work and another for workers under 18. I read both on 2026-11-16 in the revised versions of the Law Reform Commission, which work later amendments into the text. The [1997 Act][act-1997] is shown there as updated to 20 January 2025. The [1996 Act][act-1996] is shown as updated to 27 July 2022, with a note that later changes are still missing. The eISB, the state's own statute site, [lists them][changes-1996]. I opened the one made after July 2022. [Section 228 of the Gambling Regulation Act 2024][gambling] has nothing on hours.
+Ireland has one Act for everybody at work and another for workers under 18. I read both on 2026-11-16 in the revised versions of the Law Reform Commission, which work later amendments into the text. The [1997 Act][act-1997] is shown there as updated to 20 January 2025. The [1996 Act][act-1996] is shown as updated to 27 July 2022, with a note that later changes are still missing. The eISB, the state's own statute site, [lists them][changes-1996]. I opened the two that were made after July 2022. [Section 228 of the Gambling Regulation Act 2024][gambling] has nothing on hours. [S.I. 579/2026][si-579-2026] lets employers in the food and beverage services sector depart from the limits on hours and daily rest under conditions that a rota does not show.
 
 The dates come from the commencement orders. [S.I. 392/1997][si-392-1997] started sections 11 to 14 of the 1997 Act on 1 March 1998, and [S.I. 371/1996][si-371-1996] started the 1996 Act on 2 January 1997. Three entries hold figures from both Acts and start on the later of the two dates.
 
@@ -53,6 +53,7 @@ I could not read everything. EUR-Lex returned an empty page for the judgment in 
 [act-1996-enacted]: https://www.irishstatutebook.ie/eli/1996/act/16/enacted/en/print.html
 [changes-1996]: https://www.irishstatutebook.ie/eli/isbc/1996_16.html
 [gambling]: https://www.irishstatutebook.ie/eli/2024/act/35/section/228/enacted/en/html
+[si-579-2026]: https://www.irishstatutebook.ie/eli/2026/si/579/made/en/print
 [si-392-1997]: https://www.irishstatutebook.ie/eli/1997/si/392/made/en/print
 [si-371-1996]: https://www.irishstatutebook.ie/eli/1996/si/371/made/en/print
 [wrc-hours]: https://www.workplacerelations.ie/en/what_you_should_know/hours-and-wages/working_hours/

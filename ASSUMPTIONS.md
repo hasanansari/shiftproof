@@ -174,7 +174,7 @@ Jurisdiction: IE. Affects: every rule that depends on age.
 
 As in Great Britain (A10), a finding can describe a lawful rota. Section 4 of the Organisation of Working Time Act 1997 sets daily and weekly rest aside when a shift worker changes shift and cannot take the rest, and for work spread out over the day. It also lets regulations and approved collective agreements replace rest and breaks. Section 5 does the same for emergencies. An employee then has to get equivalent rest at another time.
 
-The 1996 Act also allows licences and regulations with exceptions for workers of 16 and 17. A rota does not show them, so they do not change a finding.
+For workers of 16 and 17, S.I. 579/2026 lets employers in the food and beverage services sector depart from the limits on hours and daily rest, if the work ends by 23:00 and a list of conditions is met. The Workplace Relations Commission describes it more narrowly. On its page the new rule is about working until 23:00, and the existing protection of hours and rest stays. A rota does not name a sector, so a finding for a young worker stays a VIOLATION. The 1996 Act allows licences and other regulations with exceptions too.
 
 Some Irish duties are not checked at all. Weekly rest has to include a Sunday unless the contract says otherwise. A break at the end of the day does not count. Shop workers whose hours include 11:30 to 14:30 get an hour under S.I. 57/1998. Young workers may not work between 22:00 and 06:00 in general, and this night limit is missing here as it is for Great Britain (A22).
 
