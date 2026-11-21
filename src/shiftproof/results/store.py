@@ -73,3 +73,19 @@ def add(manifest_file: Path, answers_file: Path, place: Path) -> None:
     if not stored.exists():
         stored.write_bytes(manifest_file.read_bytes())
     place.write_bytes(answers_file.read_bytes())
+
+
+def _directories_in(directory: Path) -> list[Path]:
+    return sorted(path for path in directory.iterdir() if path.is_dir())
+
+
+def sets_in(results: Path) -> list[Path]:
+    """Every directory of a set, with or without a manifest."""
+    if not results.exists():
+        return []
+    suites = _directories_in(results)
+    return [each for suite in suites for each in _directories_in(suite)]
+
+
+def answers_in(set_directory: Path) -> list[Path]:
+    return sorted(set_directory.glob(f"*{ANSWERS}"))

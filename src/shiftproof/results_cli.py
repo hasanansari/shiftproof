@@ -1,6 +1,6 @@
 """The commands for the answers of real runs that are kept in the repository."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Annotated
 
@@ -8,15 +8,18 @@ import typer
 
 from shiftproof.case_set import MANIFEST, Manifest, Suite
 from shiftproof.command_io import (
+    ExitCode,
     read_input,
     refuse,
     refuse_unknown_set,
     require_same_set,
 )
 from shiftproof.cover.answers import read_decisions
+from shiftproof.results.check import Checked, StoredSet, check_results
 from shiftproof.results.store import ResultError, add, place_for
 from shiftproof.scoring.answers import Meta, read_predictions
 from shiftproof.scoring.sides import HasMeta
+from shiftproof.wording import counted
 
 results_app = typer.Typer(help="Keep the answers of real runs and score them again.")
 
@@ -61,3 +64,33 @@ def add_result(
     except OSError as error:
         refuse(f"cannot write {error.filename}: {error.strerror}")
     typer.echo(place)
+
+
+def _what_holds(sets: Sequence[StoredSet]) -> str:
+    if not sets:
+        return "no results to verify"
+    results = sum(len(each.results) for each in sets)
+    return (
+        f"{counted(results, 'result', 'results')} in "
+        f"{counted(len(sets), 'set', 'sets')} verified"
+    )
+
+
+def _check(results: Path) -> Checked:
+    try:
+        return check_results(results)
+    except OSError as error:
+        refuse(f"cannot read {error.filename}: {error.strerror}")
+
+
+@results_app.command("verify")
+def verify(results: ResultsDirectory = _DEFAULT_DIRECTORY) -> None:
+    """Build every set again from its manifest and score every result again.
+
+    Exits 1 if anything does not fit, with a line for each problem, and 2 if the
+    directory cannot be read. This does not show that a model was really run.
+    """
+    checked = _check(results)
+    typer.echo("\n".join(checked.problems) or _what_holds(checked.sets))
+    if checked.problems:
+        raise typer.Exit(ExitCode.NOT_VERIFIED)
