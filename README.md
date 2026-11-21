@@ -219,6 +219,24 @@ A gate on 33 cases catches only large drops. In a simulation it noticed a fall f
 
 `cover compare` does the same for Suite B. It looks at the final attempts, or at the first ones with `--first-attempt`. Both commands refuse files that were made on different sets or do not name their set.
 
+## Results
+
+The table is what `uv run shiftproof results table` prints for the answers files in [results/](results), and a test fails if the two differ. `uv run shiftproof results verify` builds the sets again and proves that each file is a set of answers to these exact cases, though it cannot tell whether a model was really run.
+
+<!-- results:start -->
+No results have been added yet.
+<!-- results:end -->
+
+A run is added like this. For Suite B the first two commands are `cover build` and `cover run`.
+
+```sh
+uv run shiftproof cases --seed SEED --copies COPIES --out SET_DIR
+uv run shiftproof run SET_DIR --model PROVIDER/MODEL --out RUN_DIR
+uv run shiftproof results add SET_DIR RUN_DIR/answers.json
+uv run shiftproof results table --write-readme
+uv run shiftproof results verify
+```
+
 ## Limits
 
 There are four rules. The checker has two jurisdictions, Great Britain and Ireland. Everything else is Great Britain only, which means the generated rotas, both suites, the baselines and the prompts for models. Northern Ireland has regulations of its own and no file here, so a rota that names it is refused. US law is out of scope. Both countries limit night work for young workers, and no rule checks that.

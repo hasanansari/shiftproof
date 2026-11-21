@@ -8,6 +8,7 @@ from typer.testing import Result
 
 from tests.built_sets import BuiltSets, command
 
+ROOT = Path(__file__).parents[1]
 GOLDEN = Path(__file__).parent / "golden"
 ONLY_SUITE_A = pytest.mark.parametrize("sets_built_once", ["suite a"], indirect=True)
 ONLY_SUITE_B = pytest.mark.parametrize("sets_built_once", ["suite b"], indirect=True)
@@ -216,3 +217,13 @@ def test_a_missing_readme_is_refused(results: Path, readme: Path) -> None:
     result = write_readme(results)
     assert result.exit_code == 2
     assert result.stderr == "cannot read README.md: No such file or directory\n"
+
+
+def test_the_readme_has_the_tables_of_the_stored_results() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    _, _, rest = readme.partition("<!-- results:start -->\n")
+    block, _, _ = rest.partition("<!-- results:end -->")
+    assert block == printed(ROOT / "results"), (
+        "README.md does not show what is in results/. To write it again: "
+        "uv run shiftproof results table --write-readme"
+    )
