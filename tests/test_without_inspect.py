@@ -80,3 +80,23 @@ def test_the_other_commands_of_suite_b_work_without_it(tmp_path: Path) -> None:
     assert "\npassed: 25% (5-70), 1 of 4\n" in scored.stdout
 
     assert command("cover", "baselines", directory).exit_code == 0
+
+
+def test_the_commands_for_results_work_without_it(
+    cases_directory: Path, tmp_path: Path
+) -> None:
+    manifest = json.loads((cases_directory / "manifest.json").read_text())
+    meta = {
+        "model": "maker/name",
+        "prompt_version": "v1",
+        "rules": "given",
+        "epochs": 1,
+        "cases": 11,
+        "set": manifest["fingerprint"],
+    }
+    answers = tmp_path / "answers.json"
+    answers.write_text(json.dumps({"meta": meta, "runs": [{"cases": {}}]}))
+    where = ("--results-dir", tmp_path / "results")
+    assert command("results", "add", cases_directory, answers, *where).exit_code == 0
+    assert command("results", "verify", *where).exit_code == 0
+    assert command("results", "table", *where).exit_code == 0
