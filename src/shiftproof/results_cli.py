@@ -17,6 +17,7 @@ from shiftproof.command_io import (
 from shiftproof.cover.answers import read_decisions
 from shiftproof.results.check import Checked, StoredSet, check_results
 from shiftproof.results.store import ResultError, add, place_for
+from shiftproof.results.table import render_results
 from shiftproof.scoring.answers import Meta, read_predictions
 from shiftproof.scoring.sides import HasMeta
 from shiftproof.wording import counted
@@ -94,3 +95,16 @@ def verify(results: ResultsDirectory = _DEFAULT_DIRECTORY) -> None:
     typer.echo("\n".join(checked.problems) or _what_holds(checked.sets))
     if checked.problems:
         raise typer.Exit(ExitCode.NOT_VERIFIED)
+
+
+@results_app.command("table")
+def show_table(results: ResultsDirectory = _DEFAULT_DIRECTORY) -> None:
+    """Print a Markdown table for every set, with the baselines below the results.
+
+    Exits 2 with the problems that verify finds, because a result that does not fit its
+    set has no score.
+    """
+    checked = _check(results)
+    if checked.problems:
+        refuse("\n".join(checked.problems))
+    typer.echo(render_results(checked.sets), nl=False)

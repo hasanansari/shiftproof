@@ -7,12 +7,7 @@ from typing import NamedTuple, TypeVar
 
 from shiftproof.case_set import MANIFEST, Manifest, shortened
 from shiftproof.results.store import ResultError, answers_in, read_stored, sets_in
-from shiftproof.results.suites import (
-    RebuiltSet,
-    Report,
-    build_again,
-    fingerprint_of,
-)
+from shiftproof.results.suites import RebuiltSet, build_again, fingerprint_of
 from shiftproof.scoring.answers import Meta
 from shiftproof.wording import counted
 
@@ -22,7 +17,7 @@ CheckedT = TypeVar("CheckedT")
 class StoredResult(NamedTuple):
     path: Path
     meta: Meta
-    report: Report
+    cells: tuple[str, ...]
 
 
 class StoredSet(NamedTuple):
@@ -49,24 +44,24 @@ def _check_each(
     return checked, problems
 
 
-def _origin_of(path: Path, report: Report, fingerprint: str) -> Meta:
-    if report.meta is None or report.meta.set is None:
+def _origin_of(path: Path, meta: Meta | None, fingerprint: str) -> Meta:
+    if meta is None or meta.set is None:
         raise ResultError(f"{path} does not say which set it was made on")
-    if report.meta.set != fingerprint:
+    if meta.set != fingerprint:
         raise ResultError(
-            f"{path} was made on the set {shortened(report.meta.set)}, and the set "
-            f"built from its manifest is {shortened(fingerprint)}"
+            f"{path} was made on the set {shortened(meta.set)}, and the set built "
+            f"from its manifest is {shortened(fingerprint)}"
         )
-    return report.meta
+    return meta
 
 
 def _check_answers(rebuilt: RebuiltSet, fingerprint: str, path: Path) -> StoredResult:
-    report = read_stored(path, rebuilt.score)
-    origin = _origin_of(path, report, fingerprint)
-    if unknown := len(report.not_in_the_key):
-        answers = counted(unknown, "answer", "answers")
+    scored = read_stored(path, rebuilt.score)
+    origin = _origin_of(path, scored.meta, fingerprint)
+    if scored.not_in_the_set:
+        answers = counted(len(scored.not_in_the_set), "answer", "answers")
         raise ResultError(f"{path} has {answers} to cases that are not in its set")
-    return StoredResult(path, origin, report)
+    return StoredResult(path, origin, scored.cells)
 
 
 def _stale(manifest_file: Path, manifest: Manifest, fingerprint: str) -> list[str]:

@@ -39,6 +39,10 @@ def right_covers(key: bytes) -> dict[str, object]:
     return {entry.id: {"cover": _right_cover(entry)} for entry in read_cover_key(key)}
 
 
+def _as_text(entry: object) -> str:
+    return entry if isinstance(entry, str) else json.dumps(entry)
+
+
 class Suite(NamedTuple):
     build: Sequence[str]
     group: Sequence[str]
@@ -96,6 +100,17 @@ class BuiltSets(NamedTuple):
             "runs": [{"cases": self.run(each)} for each in marks],
         }
         path = self.first.parent / f"{name}.json"
+        path.write_text(json.dumps(document), encoding="utf-8")
+        return path
+
+    def tried_twice(self, name: str, first: str, final: str) -> Path:
+        path = self.answers(name, final, changes={"attempts": 2})
+        document = json.loads(path.read_text(encoding="utf-8"))
+        (run,) = document["runs"]
+        run["attempts"] = {
+            case_id: [_as_text(entry), _as_text(run["cases"][case_id])]
+            for case_id, entry in self.run(first).items()
+        }
         path.write_text(json.dumps(document), encoding="utf-8")
         return path
 

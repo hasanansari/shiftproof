@@ -172,26 +172,10 @@ def test_a_right_verdict_with_the_wrong_date_does_not_pass(sets: BuiltSets) -> N
     assert f"by A only {len(claims)}, by B only 0, by both {clean}, " in stdout
 
 
-def as_text(entry: object) -> str:
-    return entry if isinstance(entry, str) else json.dumps(entry)
-
-
-def tried_twice(sets: BuiltSets, name: str, first: str, final: str) -> Path:
-    path = sets.answers(name, final, changes={"attempts": 2})
-    document = json.loads(path.read_text(encoding="utf-8"))
-    (run,) = document["runs"]
-    run["attempts"] = {
-        case_id: [as_text(entry), as_text(run["cases"][case_id])]
-        for case_id, entry in sets.run(first).items()
-    }
-    path.write_text(json.dumps(document), encoding="utf-8")
-    return path
-
-
 @ONLY_SUITE_B
 def test_the_first_attempts_are_compared_only_on_request(sets: BuiltSets) -> None:
-    right_at_once = tried_twice(sets, "right-at-once", first="++++", final="++++")
-    repaired = tried_twice(sets, "repaired", first="----", final="++++")
+    right_at_once = sets.tried_twice("right-at-once", first="++++", final="++++")
+    repaired = sets.tried_twice("repaired", first="----", final="++++")
     final = compare(sets, right_at_once, repaired, "--fail-if-worse")
     assert final.exit_code == 0
     assert "\n4 cases compared on the final attempt, " in final.stdout
@@ -206,7 +190,7 @@ def test_the_first_attempts_are_compared_only_on_request(sets: BuiltSets) -> Non
 
 @ONLY_SUITE_B
 def test_first_attempts_have_to_be_in_both_files(sets: BuiltSets) -> None:
-    recorded = tried_twice(sets, "recorded", first="----", final="++++")
+    recorded = sets.tried_twice("recorded", first="----", final="++++")
     only_final = sets.answers("only-final", "++++")
     result = compare(sets, recorded, only_final, "--first-attempt")
     line = f"{only_final} does not say what the first attempts were\n"
