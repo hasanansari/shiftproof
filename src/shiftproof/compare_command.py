@@ -5,7 +5,12 @@ from pathlib import Path
 import typer
 
 from shiftproof.case_set import MANIFEST, shortened
-from shiftproof.command_io import ExitCode, refuse, require_same_set
+from shiftproof.command_io import (
+    ExitCode,
+    refuse,
+    refuse_unknown_set,
+    require_same_set,
+)
 from shiftproof.paired_report import render_paired
 from shiftproof.scoring.answers import Meta
 from shiftproof.scoring.paired import Verdict, compare_paired
@@ -14,10 +19,7 @@ from shiftproof.scoring.sides import Side
 
 def _set_of(file: Path, meta: Meta | None) -> str:
     if meta is None or meta.set is None:
-        refuse(
-            f"{file} does not say which set it was made on. Use a file from this "
-            "version, or run export again if the log is from this version"
-        )
+        refuse_unknown_set(file)
     return meta.set
 
 

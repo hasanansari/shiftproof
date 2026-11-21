@@ -89,6 +89,13 @@ def _say_not_verified(reason: str) -> None:
     typer.echo(f"set not verified: {reason}", err=True)
 
 
+def refuse_unknown_set(answers_file: Path) -> NoReturn:
+    refuse(
+        f"{answers_file} does not say which set it was made on. Use a file from this "
+        "version, or run export again if the log is from this version"
+    )
+
+
 def require_same_set(meta: Meta | None, key_file: Path) -> None:
     """Refuses answers to another set, and says so if that cannot be known."""
     if meta is None or meta.set is None:

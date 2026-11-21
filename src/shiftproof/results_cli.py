@@ -1,0 +1,63 @@
+"""The commands for the answers of real runs that are kept in the repository."""
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from shiftproof.case_set import MANIFEST, Manifest, Suite
+from shiftproof.command_io import (
+    read_input,
+    refuse,
+    refuse_unknown_set,
+    require_same_set,
+)
+from shiftproof.cover.answers import read_decisions
+from shiftproof.results.store import ResultError, add, place_for
+from shiftproof.scoring.answers import Meta, read_predictions
+from shiftproof.scoring.sides import HasMeta
+
+results_app = typer.Typer(help="Keep the answers of real runs and score them again.")
+
+_READERS: dict[Suite, Callable[[bytes], HasMeta]] = {
+    Suite.A: read_predictions,
+    Suite.B: read_decisions,
+}
+
+ResultsDirectory = Annotated[
+    Path, typer.Option("--results-dir", help="Where the results are kept.")
+]
+_DEFAULT_DIRECTORY = Path("results")
+
+
+def _origin_of(answers_file: Path, suite: Suite) -> Meta:
+    meta = read_input(answers_file, _READERS[suite]).meta
+    if meta is None or meta.set is None:
+        refuse_unknown_set(answers_file)
+    return meta
+
+
+@results_app.command("add")
+def add_result(
+    set_directory: Annotated[Path, typer.Argument(metavar="SET_DIR")],
+    answers_file: Annotated[Path, typer.Argument(metavar="ANSWERS")],
+    results: ResultsDirectory = _DEFAULT_DIRECTORY,
+) -> None:
+    """Keep the answers of a run, with the manifest of the set they were made on.
+
+    Takes a set of either suite. Exits 2 if the answers were made on another set, or if
+    there is a result of the same name.
+    """
+    manifest_file = set_directory / MANIFEST
+    manifest = read_input(manifest_file, Manifest.model_validate_json)
+    origin = _origin_of(answers_file, manifest.suite)
+    require_same_set(origin, set_directory / "key.json")
+    try:
+        place = place_for(results, manifest, origin)
+        add(manifest_file, answers_file, place)
+    except ResultError as error:
+        refuse(str(error))
+    except OSError as error:
+        refuse(f"cannot write {error.filename}: {error.strerror}")
+    typer.echo(place)

@@ -39,6 +39,7 @@ from shiftproof.report import (
     summarise_cases,
 )
 from shiftproof.report_lines import render_as_json
+from shiftproof.results_cli import results_app
 from shiftproof.rules.registry import registered_rules
 from shiftproof.score_report import render_comparison, render_scores
 from shiftproof.scoring.answers import RulesMode, read_predictions
@@ -52,6 +53,7 @@ from shiftproof.wording import describe_invalid
 
 app = typer.Typer(add_completion=False)
 app.add_typer(cover_app, name="cover")
+app.add_typer(results_app, name="results")
 
 
 # The Monday that the example rotas start on.
