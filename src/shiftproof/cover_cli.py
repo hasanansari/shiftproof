@@ -21,7 +21,7 @@ from shiftproof.command_io import (
 )
 from shiftproof.compare_command import print_comparison, require_one_set
 from shiftproof.cover.answers import CoverPredictions, first_answers, read_decisions
-from shiftproof.cover.build import CoverCase, build_covers
+from shiftproof.cover.build import build_covers
 from shiftproof.cover.compare import compare_cover_methods
 from shiftproof.cover.key import CoverKeyEntry, read_cover_key
 from shiftproof.cover.score import CoverScore
@@ -29,14 +29,13 @@ from shiftproof.cover.situation import Situation
 from shiftproof.cover.summary import score_covers, scored_covers
 from shiftproof.cover_report import (
     render_cover_comparison,
-    render_cover_key,
     render_cover_scores,
-    render_situation,
     summarise_covers,
 )
 from shiftproof.report_lines import render_as_json
 from shiftproof.scoring.answers import RulesMode
 from shiftproof.scoring.sides import sides_of
+from shiftproof.set_files import write_cover_files
 
 cover_app = typer.Typer(help="Find lawful cover for the shift of a sick employee.")
 
@@ -48,14 +47,6 @@ _COMPARISON_RENDERERS = {
     OutputFormat.TEXT: render_cover_comparison,
     OutputFormat.JSON: render_as_json,
 }
-
-
-def _write_covers(cases: Sequence[CoverCase], directory: Path) -> None:
-    shown = directory / "cases"
-    shown.mkdir(parents=True)
-    for case in cases:
-        write(render_situation(case.situation), shown / f"{case.key.id}.json")
-    write(render_cover_key(cases), directory / "key.json")
 
 
 @cover_app.command("build")
@@ -76,8 +67,8 @@ def build(
     try:
         require_unused(out)
         cases = build_covers(seed, copies)
-        _write_covers(cases, out)
-        write_manifest(out / "cases", Suite.B, seed, copies)
+        shown = write_cover_files(cases, out)
+        write_manifest(shown, Suite.B, seed, copies)
     except OSError as error:
         refuse(f"cannot write {out}: {error.strerror}")
     typer.echo(summarise_covers(cases), nl=False)

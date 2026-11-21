@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from shiftproof import __version__
 from shiftproof.case_set import Suite, case_files
-from shiftproof.cases.build import Case, build_cases
+from shiftproof.cases.build import build_cases
 from shiftproof.cases.generate import generate_rota
 from shiftproof.cases.key import KeyEntry
 from shiftproof.cases.spec import RotaSpec
@@ -34,7 +34,6 @@ from shiftproof.cover_cli import cover_app
 from shiftproof.model import Jurisdiction, Rota, Severity
 from shiftproof.report import (
     render_json,
-    render_key,
     render_rota,
     render_text,
     summarise_cases,
@@ -48,6 +47,7 @@ from shiftproof.scoring.key import read_key
 from shiftproof.scoring.score import CaseScore
 from shiftproof.scoring.sides import sides_of
 from shiftproof.scoring.summary import score_runs, scored_runs
+from shiftproof.set_files import write_case_files
 from shiftproof.wording import describe_invalid
 
 app = typer.Typer(add_completion=False)
@@ -193,14 +193,6 @@ def generate(  # noqa: PLR0913
     write(render_rota(rota), out)
 
 
-def _write_cases(cases: Sequence[Case], directory: Path) -> None:
-    rotas = directory / "rotas"
-    rotas.mkdir(parents=True)
-    for case in cases:
-        write(render_rota(case.rota), rotas / f"{case.id}.json")
-    write(render_key(cases), directory / "key.json")
-
-
 @app.command("cases")
 def write_cases(
     *,
@@ -219,8 +211,8 @@ def write_cases(
     try:
         require_unused(out)
         cases = build_cases(seed, copies)
-        _write_cases(cases, out)
-        write_manifest(out / "rotas", Suite.A, seed, copies)
+        rotas = write_case_files(cases, out)
+        write_manifest(rotas, Suite.A, seed, copies)
     except OSError as error:
         refuse(f"cannot write {out}: {error.strerror}")
     typer.echo(summarise_cases(cases), nl=False)
