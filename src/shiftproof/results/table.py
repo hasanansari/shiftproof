@@ -6,11 +6,12 @@ from html import escape
 from shiftproof.case_set import shortened
 from shiftproof.results.check import StoredResult, StoredSet
 from shiftproof.results.rows import Row
-from shiftproof.results.store import slug
+from shiftproof.results.store import ResultError, slug
 from shiftproof.scoring.answers import Meta
 from shiftproof.wording import counted, on_one_line
 
 NO_RESULTS = "No results have been added yet.\n"
+START, END = "<!-- results:start -->\n", "<!-- results:end -->"
 
 
 def _limits(meta: Meta, cases: int) -> list[str]:
@@ -75,3 +76,12 @@ def _render_set(stored: StoredSet) -> str:
 def render_results(sets: Sequence[StoredSet]) -> str:
     with_results = [stored for stored in sets if stored.results]
     return "\n".join(map(_render_set, with_results)) or NO_RESULTS
+
+
+def put_into(document: str, tables: str) -> str:
+    """Replaces what is between the two markers of a document."""
+    before, start, rest = document.partition(START)
+    _, end, after = rest.partition(END)
+    if not start or not end:
+        raise ResultError("the markers for the table of results are missing")
+    return "".join((before, start, tables, end, after))

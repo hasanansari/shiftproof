@@ -99,6 +99,8 @@ def test_the_order_does_not_depend_on_when_a_result_was_added(
     ]
 
 
+# Only Suite B has a method of every kind.
+@ONLY_SUITE_B
 def test_every_method_without_a_model_is_marked(sets: BuiltSets, results: Path) -> None:
     add(sets, results, sets.answers("name", sets.everywhere("+")))
     model, *methods = names(printed(results))
@@ -146,3 +148,71 @@ def test_without_results_one_line_says_so(results: Path) -> None:
     assert printed(results) == NO_RESULTS
     results.mkdir()
     assert printed(results) == NO_RESULTS
+
+
+README = """# Title
+
+<!-- results:start -->
+Something typed by hand.
+<!-- results:end -->
+
+The rest, with no newline at the end."""
+
+
+@pytest.fixture
+def readme(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "README.md"
+    path.write_text(README, encoding="utf-8")
+    return path
+
+
+def write_readme(results: Path) -> Result:
+    return command("results", "table", "--results-dir", results, "--write-readme")
+
+
+@ONLY_SUITE_A
+def test_only_the_block_in_the_readme_is_replaced(
+    sets: BuiltSets, results: Path, readme: Path
+) -> None:
+    add(sets, results, sets.answers("name", sets.everywhere("+")))
+    result = write_readme(results)
+    assert (result.exit_code, result.stderr) == (0, "")
+    assert result.stdout == "wrote the tables to README.md\n"
+    expected = README.replace("Something typed by hand.\n", printed(results))
+    assert readme.read_text(encoding="utf-8") == expected
+
+    assert write_readme(results).exit_code == 0
+    assert readme.read_text(encoding="utf-8") == expected
+
+
+def test_without_the_flag_the_readme_stays(results: Path, readme: Path) -> None:
+    assert printed(results) == NO_RESULTS
+    assert readme.read_text(encoding="utf-8") == README
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(README.replace("<!-- results:start -->", ""), id="no start"),
+        pytest.param(README.replace("<!-- results:end -->", ""), id="no end"),
+        pytest.param("<!-- results:end -->\n<!-- results:start -->\n", id="swapped"),
+    ],
+)
+def test_a_readme_without_both_markers_is_refused(
+    text: str, results: Path, readme: Path
+) -> None:
+    readme.write_text(text, encoding="utf-8")
+    result = write_readme(results)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == (
+        "cannot write README.md: the markers for the table of results are missing\n"
+    )
+    assert readme.read_text(encoding="utf-8") == text
+
+
+def test_a_missing_readme_is_refused(results: Path, readme: Path) -> None:
+    readme.unlink()
+    result = write_readme(results)
+    assert result.exit_code == 2
+    assert result.stderr == "cannot read README.md: No such file or directory\n"

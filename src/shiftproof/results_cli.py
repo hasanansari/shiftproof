@@ -13,11 +13,12 @@ from shiftproof.command_io import (
     refuse,
     refuse_unknown_set,
     require_same_set,
+    write,
 )
 from shiftproof.cover.answers import read_decisions
 from shiftproof.results.check import Checked, StoredSet, check_results
 from shiftproof.results.store import ResultError, add, place_for
-from shiftproof.results.table import render_results
+from shiftproof.results.table import put_into, render_results
 from shiftproof.scoring.answers import Meta, read_predictions
 from shiftproof.scoring.sides import HasMeta
 from shiftproof.wording import counted
@@ -33,6 +34,7 @@ ResultsDirectory = Annotated[
     Path, typer.Option("--results-dir", help="Where the results are kept.")
 ]
 _DEFAULT_DIRECTORY = Path("results")
+README = Path("README.md")
 
 
 def _origin_of(answers_file: Path, suite: Suite) -> Meta:
@@ -97,8 +99,23 @@ def verify(results: ResultsDirectory = _DEFAULT_DIRECTORY) -> None:
         raise typer.Exit(ExitCode.NOT_VERIFIED)
 
 
+def _write_into_readme(tables: str) -> None:
+    readme = read_input(README, bytes.decode)
+    try:
+        write(put_into(readme, tables), README)
+    except ResultError as error:
+        refuse(f"cannot write {README}: {error}")
+    typer.echo(f"wrote the tables to {README}")
+
+
 @results_app.command("table")
-def show_table(results: ResultsDirectory = _DEFAULT_DIRECTORY) -> None:
+def show_table(
+    results: ResultsDirectory = _DEFAULT_DIRECTORY,
+    write_readme: Annotated[
+        bool,
+        typer.Option("--write-readme", help="Put the tables into ./README.md instead."),
+    ] = False,
+) -> None:
     """Print a Markdown table for every set, with the baselines below the results.
 
     Exits 2 with the problems that verify finds, because a result that does not fit its
@@ -107,4 +124,8 @@ def show_table(results: ResultsDirectory = _DEFAULT_DIRECTORY) -> None:
     checked = _check(results)
     if checked.problems:
         refuse("\n".join(checked.problems))
-    typer.echo(render_results(checked.sets), nl=False)
+    tables = render_results(checked.sets)
+    if write_readme:
+        _write_into_readme(tables)
+        return
+    typer.echo(tables, nl=False)
