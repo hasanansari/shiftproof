@@ -1,6 +1,6 @@
 # Design
 
-A language model gets three jobs in shiftproof, to write a rota, to say what is wrong with one, and to find cover when somebody calls in sick. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain and Ireland with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, cases with a known answer made from those rotas, a scorer for claims about them, sick calls with a scorer of their own, and a runner that asks a model for claims or for cover. The runner has been tried on a few cases with a model on a local Ollama server, to see that the parts work together. Nothing asks a model to write a rota yet. Only the checker knows Ireland. The generator and everything after it in that list are Great Britain only.
+A language model gets three jobs in shiftproof, to write a rota, to say what is wrong with one, and to find cover when somebody calls in sick. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain and Ireland with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, cases with a known answer made from those rotas, a scorer for claims about them, sick calls with a scorer of their own, a runner that asks a model for claims or for cover, and a directory for the answers of real runs. The runner has been tried on a few cases with a model on a local Ollama server, to see that the parts work together. Nothing asks a model to write a rota yet. Only the checker knows Ireland. The generator and everything after it in that list are Great Britain only.
 
 ## The model proposes and code decides
 
@@ -289,3 +289,21 @@ How small a drop can be noticed depends on the number of cases. I simulated a mo
 The two models failed independently of each other here. If they mostly fail on the same hard cases, a drop is easier to see, and the fall from 70 to 50 percent on 33 cases was noticed 62 percent of the time. When both passed equally often, one of them was still called better in 2 to 7 percent of the comparisons. The simulation is not part of the repository.
 
 `--fail-if-worse` makes the command exit 1 if the verdict is `A is better`, so A has to be the saved run and B the new one. On 33 cases a real fall from 70 to 50 percent can easily pass this gate, so a set for a gate should have ten copies or more ([decision 164](DECISIONS.md)).
+
+## Keeping results
+
+A number in the README should come from a file that anyone can score again. Those files go into `results/`, and `shiftproof results table` makes the table in the README from them. A test compares the two, so a number that somebody typed there fails it. No model has been run for it yet, and the table is one line that says so.
+
+A result is one answers file, as `run` writes it. It lies in a directory for its set, such as `results/a/seed-1-copies-10/`, next to the `manifest.json` of that set. The cases and the key are left out. The same seed gives the same set, so the manifest is enough to build both again ([decisions 176 and 177](DECISIONS.md)). `shiftproof results add` checks the fingerprint as `score` does and names the copy after the model, the rules, the attempts and the prompt version. If that name is taken, the older file has to be removed by hand first.
+
+`shiftproof results verify` builds every set in a temporary directory and compares its fingerprint with the manifest. Then it scores each answers file with the new key. It needs no network and no key for a provider.
+
+A change to the generator moves the fingerprint, and the stored results are then stale. They answer rotas that this version no longer makes. `verify` fails until the same models have been run on the new set, and CI fails with it. I want that, because a table that kept the old rows would hold a new model against an old one on other cases ([decision 181](DECISIONS.md)). A change to a rule can do the same, because the rules help to choose the cases. If the rotas stay as they were and only the key moves, `verify` still passes. The scores can change then, and the test of the README asks for a new table.
+
+A file that passes `verify` is a set of answers to these exact cases, and the numbers in the table are what the scorer says about it. That is all it proves. The answers could be copied from the key, the name of the model is text that anyone can write, and nothing here signs a file.
+
+The table shows the baselines and the probes on the same cases below the results. A pass rate of 60 percent in Suite B could pass for a good one without the row of `least_loaded`, which knows no rule and passes about two cases in three ([decision 183](DECISIONS.md)). The first column has the prompt version, the limit on attempts and, if a run was limited, how many of the cases it was asked about. Without them two runs of one model could look alike.
+
+The seeds, the cases and the keys are public, since anyone can build them with this package. A model that was trained after a seed was published here could have seen the rotas and their answers, and its score would say less. The way around that is a set from a seed that nobody has published. `compare` only takes runs on one set, so the numbers of such a run cannot be compared with the stored ones. Every model in that comparison has to be run on the new seed.
+
+Building the sets takes time. On my machine the table for ten copies takes under a second in Suite A and about four seconds in Suite B, and the test of the README pays that for each stored set.

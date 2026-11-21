@@ -336,6 +336,30 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **164.** The gate exits 1 only if A is clearly better. An open verdict passes. If it failed, a new run that is as good as the old one would fail on most small sets. The price is that the gate misses small drops. Files that cannot be compared exit 2, with the option or without it.
 
+## Stored results
+
+**176.** `results/` holds answers files and nothing else of a run. An Inspect log is large and has the whole conversation in it, and the scorer reads none of that. The replies that decide a score are in the answers file, for Suite B with every attempt (149).
+
+**177.** A result comes with the manifest of its set and without the cases or the key. The generator gives the same set for the same seed and number of copies on every supported Python (76, 92), so both can be built again. A stored key would be a second copy of what the rules say, and it could be out of date without anyone noticing. The price is that old results stop working when the generator changes (181).
+
+**178.** No name and no file in `results/` has a date. The fingerprint says which cases were asked, and the file name says which model, rules and prompt. A date would add nothing that I could check, and it would invite claims about which model was ahead at some time.
+
+**179.** `results add` is one command for both suites and takes the suite from the manifest. In 131 the suites got commands of their own because they need different ones. Here both need the same three, and a `--suite` option could only repeat what the manifest says or contradict it.
+
+**180.** The name of a result is made from the model, the rules, the attempts and the prompt version, with a hyphen for every character that is not a plain letter, a digit, a dot, an underscore or a hyphen. `a/b` and `a-b` therefore share a name. A second result with a name that is taken is refused, and there is no option to replace the first. A result is a claim in public, so taking one away should be a step of its own.
+
+**181.** `verify` fails if the generator has changed since a result was stored, and there is no way to mark a result as old and keep it. Its numbers would stand next to those of newer runs on other cases, which `compare` refuses for the same reason (159). `add` refuses to put a result next to a manifest with another fingerprint. `verify` goes through everything, prints one line for each problem and exits 1. It exits 2 only if it cannot read the directory, and an empty one is no problem.
+
+**182.** The table in the README is written by `results table --write-readme`, and a test compares it with the files. `table` refuses with exit code 2 if `verify` would find a problem. It could also leave out the results in question, but then a result that broke would vanish from the README without a word.
+
+**183.** Every table has the baselines and the probes of Suite A, or the baselines, the probe and the solver of Suite B, worked out on the same set at that moment. Each name says what it is, as in `null (baseline)`. The marks `*` and `+` of the `baselines` commands need a legend, which is easy to miss below a long table. In Suite B a method answers once and gets no feedback, so its first attempt and its repairs are `n/a`. A set whose results have all been removed gets no table, since nothing but baselines would be left in it.
+
+**184.** The first column of the table also has the prompt version, the most attempts that were allowed, and the number of cases asked if it is not all of them. Two files that differ only in one of these would otherwise give two rows that look the same. A limited run is easy to take for a whole one, so its row says for example `3 of 110 cases`.
+
+**185.** The table has token counts and no prices, for the reason in 127. Whoever wants a cost can give their prices to `score`, with a set built from the seed in the heading. The count is the mean of the runs.
+
+**186.** The code is in the package `shiftproof.results`, which does not know the command line, and its commands are in `results_cli.py`. It raises `ResultError` with one line of text, and the command decides whether that line is a refusal or one of many. The code that writes the files of a set moved from the commands to `set_files.py`, because a set is now also built where no command asks for it.
+
 ## Tooling and layout
 
 **129.** CI has two jobs. One installs no extra, skips the tests of the runner and has to pass, which proves that the core stands alone. The other installs the extra and runs mypy and all tests. mypy is told that `inspect_ai` may be missing, so both jobs check the runner, the second one against Inspect's own types. One class, `PrerequisiteError`, comes from a private module, because Inspect raises it for a missing key or package and does not export it. Superseded by 144 for the last sentence.
