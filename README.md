@@ -266,7 +266,7 @@ uv run ruff format --check
 uv run mypy
 ```
 
-It runs everything without the `eval` extra and mypy and the tests again with it.
+It runs everything without the `eval` extra, and mypy and the tests again with it. Another job installs the built package on its own and tries a few commands.
 
 `uv run pre-commit install` sets up a hook that lints, formats and type checks on each commit.
 

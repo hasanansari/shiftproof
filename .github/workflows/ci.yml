@@ -43,3 +43,29 @@ jobs:
       - run: uv run python -c "import inspect_ai"
       - run: uv run mypy
       - run: uv run pytest
+
+  # What someone gets who installs the package and has no copy of the repository.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.11"
+      - run: uv build
+      - name: Install the wheel alone
+        run: |
+          uv venv "$RUNNER_TEMP/installed"
+          uv pip install --python "$RUNNER_TEMP/installed" dist/*.whl
+          cp examples/rotas/clean.json examples/answers/null.json "$RUNNER_TEMP"
+      - name: Use it outside the repository
+        working-directory: ${{ runner.temp }}
+        run: |
+          PATH="$RUNNER_TEMP/installed/bin:$PATH"
+          shiftproof info
+          shiftproof check clean.json
+          shiftproof config GB --as-of 2026-11-02
+          shiftproof config IE --as-of 2026-11-02
+          shiftproof cases --seed 1 --copies 3 --out suite
+          # These answers name their set, so score fails if the package builds another.
+          shiftproof score suite/key.json null.json

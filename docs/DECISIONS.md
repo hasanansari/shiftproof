@@ -190,6 +190,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 185. The table has token counts and no prices, for the reason in 127 ([Stored results](#stored-results))
 186. The code is in the package `shiftproof.results`, which does not know the command line, and its commands are in `results_cli.py` ([Stored results](#stored-results))
 187. The index at the top is made from this file, and a test fails if a decision is missing from it ([Tooling and layout](#tooling-and-layout))
+188. A third CI job builds the wheel, installs it in an environment outside the repository and uses it there ([Tooling and layout](#tooling-and-layout))
 <!-- index:end -->
 
 ## Time and ages
@@ -552,7 +553,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 ## Tooling and layout
 
-**129.** CI has two jobs. One installs no extra, skips the tests of the runner and has to pass, which proves that the core stands alone. The other installs the extra and runs mypy and all tests. mypy is told that `inspect_ai` may be missing, so both jobs check the runner, the second one against Inspect's own types. One class, `PrerequisiteError`, comes from a private module, because Inspect raises it for a missing key or package and does not export it. Superseded by 144 for the last sentence.
+**129.** CI has two jobs. One installs no extra, skips the tests of the runner and has to pass, which proves that the core stands alone. The other installs the extra and runs mypy and all tests. mypy is told that `inspect_ai` may be missing, so both jobs check the runner, the second one against Inspect's own types. One class, `PrerequisiteError`, comes from a private module, because Inspect raises it for a missing key or package and does not export it. Superseded by 144 for the last sentence and by 188 for the number of jobs.
 
 **130.** The `run` command has six options as well, so it carries the second `noqa` for the limit in 15. This replaces the last sentence of 81.
 
@@ -589,3 +590,5 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 **29.** The model runner will be `shiftproof.runner`, the only package that may import `inspect_ai`. It exists now, see 117.
 
 **187.** The index at the top is made from this file, and a test fails if a decision is missing from it. The code and the documents cite decisions by number, and with the sections in order of subject there was no way to look one up. A line of the index is the first sentence of its decision, so that sentence has to say what was decided. `uv run python -m tests.decision_index` writes the index again.
+
+**188.** A third CI job builds the wheel, installs it in an environment outside the repository and uses it there. The other two test a checkout, where a data file that is missing from the package would still be found. The job builds a set with the installed package and scores `examples/answers/null.json` against it. Those answers name the fingerprint of their set, so `score` exits 2 if the package makes other rotas than the checkout. The job takes the newest dependencies that the package allows, as anyone who installs it would, and leaves the lock file to the other two. One Python version is enough, because all of them get the same wheel.
