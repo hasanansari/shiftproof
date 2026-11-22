@@ -98,7 +98,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **35.** `rules/__init__.py` imports every rule module. Rules register on import, and one left out would never run.
 
-**36.** The helpers that build a finding take a `SourcedEntry` protocol and an `Occurrence` value. While they took `Any` and `**details`, mypy could not check a single call.
+**36.** The helpers that build a finding take a `SourcedEntry` protocol and an `Occurrence` value. While they took `Any` and `**details`, mypy could not check a single call. Since 168 the first of the two is a `CitedEntry`, and the protocol is gone.
 
 **38.** A daily rest finding for a 17-year-old is a VIOLATION, and one for a 16-year-old is NEEDS_REVIEW. This replaces 34. Everyone in Great Britain has passed school-leaving age by 17, but a 16-year-old may not have. An adult's finding depends on neither age limit, because adults need the least rest. Merged findings still follow 33, so one that starts while the worker is 16 stays NEEDS_REVIEW even if they turn 17 inside it.
 
@@ -242,7 +242,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 ## Asking a model
 
-**117.** Inspect AI calls the model, repeats failed requests, runs several samples at once and keeps the log. It judges nothing. Only `shiftproof.runner` imports it, and the command line imports the runner inside the two commands that need it, so everything else works without the extra. The Inspect scorer passes each reply to the function that `score` uses and copies the verdict into the log. A test compares the two on every sample of a mock run.
+**117.** Inspect AI calls the model, repeats failed requests, runs several samples at once and keeps the log. It judges nothing. Only `shiftproof.runner` imports it, and the command line imports the runner inside the commands that need it, so everything else works without the extra. The Inspect scorer passes each reply to the function that `score` uses and copies the verdict into the log. A test compares the two on every sample of a mock run.
 
 **118.** The key never enters the dataset. The task is built from rotas and is not told which directory they come from, because the key lies in the same one. The key is read after the last reply, and scoring is a step of its own. The scorer is made without arguments, because Inspect writes the arguments of a scorer into the log. After scoring, the log holds a failure kind for each case, and `missed` gives away that there was something to find. A scored log should not be shown to a model.
 
@@ -268,7 +268,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 ## Covering a sick call
 
-**131.** The commands of Suite B are a sub-app, `shiftproof cover`. They need a `build`, a `score` and a `baselines` of their own, and new names next to the old ones would have been hard to tell apart. No command has more than three options, so the limit in 81 holds without a `noqa`. The sub-app is in `cover_cli.py`, and what all commands share is in `command_io.py`.
+**131.** The commands of Suite B are a sub-app, `shiftproof cover`. They need a `build`, a `score` and a `baselines` of their own, and new names next to the old ones would have been hard to tell apart. No command has more than three options, so the limit in 81 holds without a `noqa`. The sub-app is in `cover_cli.py`, and what all commands share is in `command_io.py`. Superseded by 153 for the number of options.
 
 **132.** The replacement works exactly the hours of the shift that fell out, and no other shift changes. The answer is then one name and one break, and every possible answer can be tried. Moving a shift, splitting the vacancy between two people or covering part of it would often be the better plan in practice. Those answers are rotas and no longer choices, and they are left out for now.
 
