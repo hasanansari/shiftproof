@@ -1,26 +1,34 @@
 # shiftproof
 
-An eval harness for LLM agents that write shift rotas, where deterministic Python does all of the checking and no model judges compliance.
+An eval harness for language models that work on shift rotas. It asks a model to find the breaches of working time law in a rota, or to choose who covers a shift when somebody calls in sick. Plain Python scores the answers, and no model judges another.
 
-Someone closes at 23:00 and opens at 07:00 the next day. That leaves 8 hours of rest, and daily rest for an adult has to be 11. A language model can write a rota that reads well and still has that gap in it, and asking another model to judge the rota gives a verdict that is hard to reproduce or audit.
+Someone closes at 23:00 and opens at 07:00 the next day. That leaves 8 hours of rest, and daily rest for an adult has to be 11. A model that reads the rota may or may not notice. Whether it was right should not depend on the opinion of a second model, which would be hard to reproduce or audit. Here the same rules judge every rota in the same way, and each finding names the regulation it comes from.
 
-Here the agent only proposes. It answers with a rota as JSON, the JSON is validated before anything reads it, and plain code does all of the checking and arithmetic. `uv run shiftproof check examples/rotas/close_then_open.json` judges the rota above and prints:
+You need [uv](https://docs.astral.sh/uv/) and no API key to check that rota:
+
+```sh
+git clone https://github.com/hasanansari/shiftproof.git
+cd shiftproof
+uv sync
+uv run shiftproof check examples/rotas/close_then_open.json
+```
+
+The command exits 1, because it finds a violation, and prints:
 
 ```text
 VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift start is 8h00m, 11h required [Working Time Regulations 1998, reg. 10]
 1 violation, 0 need review
 ```
 
-## Where it stands
+There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, for Great Britain and Ireland. No model is asked to write a rota. This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful. [Limits](#limits) says what else it leaves out.
 
-It is early. There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, and `shiftproof check` runs them on a rota in a JSON file. Fourteen small rotas to try it on are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. A model can be asked to find the violations in a rota, or to cover a shift when somebody calls in sick. No agent writes rotas yet.
+## Checking a rota
 
-`check` exits 1 if it finds a violation and 2 if it cannot judge the file. `config` prints the parameters of a jurisdiction for a date, with the source and status of each. You need uv.
+Fourteen small rotas to try are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. `check` exits 1 if it finds a violation and 2 if it cannot judge the file.
+
+`config` prints the parameters of a jurisdiction for a date, with the source and status of each:
 
 ```sh
-uv sync
-uv run pytest
-uv run shiftproof check examples/rotas/close_then_open.json
 uv run shiftproof config GB --as-of 2026-06-01
 ```
 
@@ -212,8 +220,10 @@ B passed three more cases and lost none. Three of 33 could still be the luck of 
 With `--fail-if-worse` the command exits 1 when A is better. A pipeline can use that to hold a changed prompt or model against a saved run:
 
 ```sh
-uv run shiftproof compare suite/key.json baseline.json new.json --fail-if-worse
+uv run shiftproof compare SET_DIR/key.json OLD_RUN/answers.json NEW_RUN/answers.json --fail-if-worse
 ```
+
+The names in capitals stand for directories of your own.
 
 A gate on 33 cases catches only large drops. In a simulation it noticed a fall from 70 to 50 percent about one time in three, and with 110 cases about four times in five ([docs/DESIGN.md](docs/DESIGN.md)).
 
@@ -227,7 +237,7 @@ The table is what `uv run shiftproof results table` prints for the answers files
 No results have been added yet.
 <!-- results:end -->
 
-A run is added like this. For Suite B the first two commands are `cover build` and `cover run`.
+A run is added like this, with your own values for the names in capitals. For Suite B the first two commands are `cover build` and `cover run`.
 
 ```sh
 uv run shiftproof cases --seed SEED --copies COPIES --out SET_DIR
@@ -245,13 +255,12 @@ A VIOLATION can describe a lawful rota. Both countries relax every rule in cases
 
 A NEEDS_REVIEW leaves the decision to a person. In Great Britain the finding can rely on the minimum working age, which is still UNVERIFIED there. Other findings depend on something that the law or the rota leaves open, such as the days around the rota (A20) or the day on which an Irish week begins (A29).
 
-This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful.
-
 ## Development
 
 The package supports Python 3.11 and later. I develop on 3.15, which uv downloads if it is missing. CI runs the tests and these checks:
 
 ```sh
+uv run pytest
 uv run ruff check
 uv run ruff format --check
 uv run mypy

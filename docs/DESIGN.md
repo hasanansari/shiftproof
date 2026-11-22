@@ -1,12 +1,14 @@
 # Design
 
-A language model gets three jobs in shiftproof, to write a rota, to say what is wrong with one, and to find cover when somebody calls in sick. Everything after that is code. So far there are types for rotas and findings, dated parameters for Great Britain and Ireland with their sources, four rules (daily rest, breaks, weekly rest and young worker hours), a command that runs them on a rota, a generator for rotas that pass all of them, cases with a known answer made from those rotas, a scorer for claims about them, sick calls with a scorer of their own, a runner that asks a model for claims or for cover, and a directory for the answers of real runs. The runner has been tried on a few cases with a model on a local Ollama server, to see that the parts work together. Nothing asks a model to write a rota yet. Only the checker knows Ireland. The generator and everything after it in that list are Great Britain only.
+A language model gets one of two jobs in shiftproof, to say what is wrong with a rota or to find cover when somebody calls in sick. Everything after that is code. Nothing asks a model to write a whole rota yet, although the checker could judge one.
+
+The checker runs four rules on a rota, under dated legal parameters with their sources. A generator writes rotas that pass all of the rules, and changing one in a known way gives a case with a known answer. Taking a shift out of one gives a sick call. A runner puts these cases to a model, a scorer compares the answers with the key, and the answers of real runs can be kept and scored again. The runner has been tried on a few cases with a model on a local Ollama server, to see that the parts work together. Only the checker knows Ireland. The rest is Great Britain only.
 
 ## The model proposes and code decides
 
 I kept models out of the judging because a model's verdict is hard to reproduce or audit. Every check and all arithmetic are plain deterministic code and no model scores compliance, so a result can be reproduced and traced to the rule that produced it.
 
-A model is asked for a rota or for claims about one, and it never decides whether an answer is right. Its answer is validated as JSON against typed Pydantic models. A rota that does not validate never reaches a rule, and claims that do not validate fail their case. Validation already catches some bad rotas. It rejects overlapping shifts for one person, for example, and a shift for someone the rota does not list as an employee.
+A model is asked for claims about a rota or for one colleague and a break, and it never decides whether an answer is right. Its answer is validated as JSON against typed Pydantic models, and one that does not validate cannot pass. A rota is validated in the same way before a rule sees it, and that already catches some bad ones. Validation rejects overlapping shifts for one person, for example, and a shift for someone the rota does not list as an employee.
 
 The same rota and configuration must give the same findings. A rota cannot change after validation, so no rule can alter what the next one reads. Findings have a total sort order, so once sorted they come out the same whatever order the rules ran in.
 
@@ -60,7 +62,7 @@ A rota can say which dates it covers, and for each employee whether the employer
 
 ## Running the rules
 
-`checker.py` runs every registered rule on a rota, once for each jurisdiction its employees name, and sorts the findings. That part is a pure function which is handed the parameters. A thin function around it picks the date and loads the configuration. I did not call the module `runner`, because `shiftproof.runner` is reserved for the model layer described below.
+`checker.py` runs every registered rule on a rota, once for each jurisdiction its employees name, and sorts the findings. That part is a pure function which is handed the parameters. A thin function around it picks the date and loads the configuration. I did not call the module `runner`, because `shiftproof.runner` is the model layer described below.
 
 The parameters are those in force on the first business date in the rota, and that one date covers all of its days ([decision 47](DECISIONS.md)). It never comes from the system clock. A rota checked today and again next year gets the same result, unless the code or the configuration has changed in between. `--as-of` replaces the date, for example to judge an old rota under newer figures.
 
