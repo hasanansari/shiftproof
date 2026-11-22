@@ -15,3 +15,10 @@ coverage.xml
 htmlcov/
 logs/
 .DS_Store
+
+# What the commands in the README write.
+/rota.json
+/suite/
+/sick-calls/
+/mock-run/
+/mock-cover/
