@@ -101,3 +101,12 @@ def test_impossible_situation_is_rejected(
 ) -> None:
     with pytest.raises(ValidationError, match=message):
         Situation.model_validate(SITUATION | change)
+
+
+def test_a_vacancy_a_minute_longer_than_the_longest_break_is_possible() -> None:
+    vacancy = {
+        "start": "2026-11-04T08:00:00+00:00",
+        "end": "2026-11-04T09:01:00+00:00",
+    }
+    situation = Situation.model_validate(SITUATION | {"vacancy": vacancy})
+    assert situation.minutes() == 61

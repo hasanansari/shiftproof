@@ -1,6 +1,7 @@
 """What the two Irish Acts ask for and Great Britain's Regulations do not."""
 
 import re
+from collections.abc import Iterable
 from datetime import date
 
 import pytest
@@ -76,6 +77,27 @@ CLOSE_THEN_OPEN = (
 def test_a_finding_cites_the_act_for_the_age(born: date, citation: str) -> None:
     findings = outcomes(born, *CLOSE_THEN_OPEN, unpaid=30)
     assert findings == [f"VIOLATION daily_rest {citation}"]
+
+
+# Until 5 July 2002 a child was someone under 16 or under the school-leaving age,
+# whichever was higher. So 15 was too young for certain, and 16 has to be reviewed.
+@pytest.mark.parametrize(
+    ("born", "found"),
+    [
+        pytest.param(date(1985, 12, 1), [], id="15"),
+        pytest.param(
+            date(1985, 6, 1),
+            [f"NEEDS_REVIEW daily_rest {ACT_1996}, s. 6(1)(c)"],
+            id="16",
+        ),
+    ],
+)
+def test_who_was_a_child_before_the_act_gave_one_age(
+    born: date, found: list[str]
+) -> None:
+    close = ("2001-11-05T15:00", "2001-11-05T22:00")
+    then_open = ("2001-11-06T07:00", "2001-11-06T14:00")
+    assert outcomes(born, close, then_open, unpaid=30) == found
 
 
 @pytest.mark.parametrize(
@@ -177,6 +199,27 @@ def test_two_separate_days_off_need_review_for_a_young_worker(
     days = [day_in_november(day) for day in range(2, 16) if day not in off]
     irish = judge(worker(AGED_17, Jurisdiction.IE), worked(*days, unpaid=30), TWO_WEEKS)
     assert cited(irish) == found
+
+
+def on_days(days: Iterable[int], start: str, end: str) -> list[Span]:
+    return [(f"2026-11-{day:02}T{start}", f"2026-11-{day:02}T{end}") for day in days]
+
+
+@pytest.mark.parametrize(
+    ("late_start", "found"),
+    [
+        pytest.param("13:00", f"NEEDS_REVIEW {DAYS_OFF}", id="24h"),
+        pytest.param("12:59", f"VIOLATION {DAYS_OFF}", id="23h59"),
+    ],
+)
+def test_a_separate_day_off_of_a_young_worker_is_24_hours(
+    late_start: str, found: str
+) -> None:
+    """Early and late shifts in turn leave one long rest in every two days (A28)."""
+    early = on_days(range(2, 16, 2), "07:00", "13:00")
+    late = on_days(range(3, 16, 2), late_start, "19:00")
+    shifts = worked(*early, *late, unpaid=30)
+    assert cited(judge(worker(AGED_17, Jurisdiction.IE), shifts, TWO_WEEKS)) == [found]
 
 
 def in_a_row(first: int, last: int) -> tuple[Shift, ...]:
