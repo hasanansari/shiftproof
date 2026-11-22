@@ -184,7 +184,7 @@ The numbers follow the order in which the decisions were made, so they jump arou
 
 **84.** `cases/limits.py` writes the Great Britain limits down a second time. If the cases read them from `gb.yaml`, a wrong figure there would move the case and the check of it together, and they would still agree (79). A test compares the two copies, so a change to either one fails until someone has looked at both.
 
-**85.** Three kinds of case sit exactly on a limit and have a clean answer. Without them every shift at an odd time such as 08:59 would be part of a breach, and an agent could score well by flagging whatever looks unusual. The one for breaks exists only for adults. A generated break is 30 minutes, which is already the exact minimum at 17, so there is nothing to change. These controls hold back a crude shortcut and not a careful one (103). Superseded by 110 for the break at 17.
+**85.** Three kinds of case sit exactly on a limit and have a clean answer. Without them every shift at an odd time such as 08:59 would be part of a breach, and an agent could score well by flagging whatever looks unusual. The one for breaks exists only for adults. A generated break is 30 minutes, which is already the exact minimum at 17, so there is nothing to change. They stop a crude shortcut, and a careful one still gets through (103). Superseded by 110 for the break at 17.
 
 **86.** Changes are made only to adults and 17-year-olds. Every finding for a 16-year-old is NEEDS_REVIEW while the minimum working age is UNVERIFIED (38), and an answer that leaves the decision to a person is another kind of case. The 16-year-old stays in every rota with clean shifts.
 

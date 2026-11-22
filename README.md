@@ -36,7 +36,7 @@ Once the dependencies are installed, the tests and every command except `run` an
 
 ## Great Britain and Ireland
 
-The checker knows the law of Great Britain and of Ireland. Each employee in a rota names one of them. In `side_by_side.json` two colleagues work the same two shifts, one in Dublin and one in London:
+The four rules have figures for Great Britain and for Ireland, and each employee in a rota names one of them. In `side_by_side.json` two colleagues work the same two shifts, one in Dublin and one in London:
 
 ```sh
 uv run shiftproof check examples/rotas/side_by_side.json
@@ -249,7 +249,7 @@ uv run shiftproof results verify
 
 ## Limits
 
-There are four rules. The checker has two jurisdictions, Great Britain and Ireland. Everything else is Great Britain only, which means the generated rotas, both suites, the baselines and the prompts for models. Northern Ireland has regulations of its own and no file here, so a rota that names it is refused. US law is out of scope. Both countries limit night work for young workers, and no rule checks that.
+Only the checker covers Ireland. Everything else is Great Britain only, which means the generated rotas, both suites, the baselines and the prompts for models. Northern Ireland has regulations of its own and no file here, so a rota that names it is refused. US law is out of scope. Both countries limit night work for young workers, and no rule checks that.
 
 A VIOLATION can describe a lawful rota. Both countries relax every rule in cases that a rota does not show (A10 and A24 in [ASSUMPTIONS.md](ASSUMPTIONS.md)), a paid break looks like no break (A14), and a night shift counts wholly toward the day it starts (A12). A clean result can hide a short night, because one long rest anywhere in the 24 hours from a shift start is enough (A7).
 

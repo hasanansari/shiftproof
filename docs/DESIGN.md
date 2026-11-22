@@ -263,7 +263,7 @@ So `cases` and `cover build` write a `manifest.json` next to the key. It has the
 
 A run works out the fingerprint of the files it reads and records it as `set` in the answers file, and `export` copies it from the log. `score` compares it with the manifest next to the key. If the two differ, it exits 2 with both fingerprints and no score. Answers without a `set` and keys without a manifest are older than the check or were written by hand. They are scored as before, with a note on stderr that the set was not verified ([decision 157](DECISIONS.md)).
 
-A set that is edited after it was written no longer fits its manifest, and that is the point. The key was worked out from the files as they were, and one shift that starts an hour earlier can make its answer wrong. `run` notices this before it asks the model anything ([decision 158](DECISIONS.md)).
+A set that is edited after it was written no longer fits its manifest. The key was worked out from the files as they were, and one shift that starts an hour earlier can make its answer wrong. `run` notices this before it asks the model anything ([decision 158](DECISIONS.md)).
 
 A match means that the answers were made on these case files. It does not mean that a model was run honestly, or run at all. The fingerprint can be typed into any file, and answers copied from the key would pass. `score` also believes the manifest and does not read the case files again. The manifest holds the seed, from which anyone with this package can build the key, so a model must not see it.
 
