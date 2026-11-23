@@ -12,6 +12,8 @@ from shiftproof.cover.build import build_covers
 from shiftproof.cover.situation import Situation
 from shiftproof.intervals import working_interval
 from shiftproof.model import Employee, Finding, Jurisdiction, Period, Rota, Shift
+from shiftproof.roster.brief import Brief, Slot
+from shiftproof.roster.build import build_rosters
 from shiftproof.rules.registry import Rule
 
 LONDON = ZoneInfo("Europe/London")
@@ -117,6 +119,7 @@ TWO_WEEKS = Period(start=date(2026, 11, 2), end=date(2026, 11, 15))
 SICK = worker(employee_id="sick")
 # Several tests read the same sets, and building one takes a while. Cases are immutable.
 covers = cache(build_covers)
+rosters = cache(build_rosters)
 WEDNESDAY_NOON = ("2026-11-04T12:00", "2026-11-04T18:00")
 
 
@@ -132,5 +135,22 @@ def sick_call(
             period=TWO_WEEKS,
             employees=(SICK, *employees),
             shifts=tuple(shifts),
+        ),
+    )
+
+
+ONE_WEEK = Period(start=date(2026, 11, 2), end=date(2026, 11, 8))
+
+
+def open_week(*spans: Span, employees: Sequence[Employee]) -> Brief:
+    """The slots get the ids s01 and up, in the order they are given in."""
+    return Brief(
+        id="roster-001",
+        timezone="Europe/London",
+        period=ONE_WEEK,
+        employees=tuple(employees),
+        slots=tuple(
+            Slot(id=f"s{number:02}", start=local(start), end=local(end))
+            for number, (start, end) in enumerate(spans, start=1)
         ),
     )
