@@ -16,15 +16,9 @@ from shiftproof.cover.key import (
     bucket_of,
 )
 from shiftproof.cover.situation import LONGEST_BREAK, Situation, with_shift
-from shiftproof.model import Rota
+from shiftproof.selection import part_of
 
 BREAKS = range(LONGEST_BREAK + 1)
-
-
-def _part_of(rota: Rota, employee_id: str) -> Rota:
-    own = tuple(shift for shift in rota.shifts if shift.employee_id == employee_id)
-    themselves = tuple(each for each in rota.employees if each.id == employee_id)
-    return rota.model_copy(update={"employees": themselves, "shifts": own})
 
 
 def what_is_found(
@@ -33,7 +27,7 @@ def what_is_found(
     """What the checker finds with each of the breaks, one after another."""
     # Every rule judges one employee at a time, so the others are left out to save time.
     # The date of the parameters still comes from the whole rota.
-    own = _part_of(situation.rota, employee_id)
+    own = part_of(situation.rota, employee_id)
     as_of = first_business_date(situation.covered_by(employee_id, 0))
     for unpaid in breaks:
         covered = with_shift(own, situation.replacement(employee_id, unpaid))

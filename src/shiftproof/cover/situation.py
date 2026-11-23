@@ -5,8 +5,9 @@ from typing import Self
 
 from pydantic import model_validator
 
-from shiftproof.intervals import Interval, overlap, working_interval
+from shiftproof.intervals import Interval
 from shiftproof.model import FrozenModel, Rota, Shift
+from shiftproof.selection import is_free
 
 # The longest break that an answer can give, in minutes (decision 133).
 LONGEST_BREAK = 60
@@ -44,19 +45,13 @@ class Situation(FrozenModel):
     def minutes(self) -> int:
         return self.vacancy.length() // timedelta(minutes=1)
 
-    def _is_free(self, employee_id: str) -> bool:
-        return not any(
-            overlap(working_interval(shift), self.vacancy)
-            for shift in self.rota.shifts
-            if shift.employee_id == employee_id
-        )
-
     def colleagues(self) -> list[str]:
         ids = (employee.id for employee in self.rota.employees)
         return [each for each in ids if each != self.sick_employee_id]
 
     def free_colleagues(self) -> list[str]:
-        return [each for each in self.colleagues() if self._is_free(each)]
+        colleagues = self.colleagues()
+        return [each for each in colleagues if is_free(self.rota, each, self.vacancy)]
 
     def replacement(self, employee_id: str, unpaid_break_minutes: int) -> Shift:
         return Shift(

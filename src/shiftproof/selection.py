@@ -5,6 +5,7 @@ from datetime import date
 from itertools import chain
 from operator import attrgetter, itemgetter
 
+from shiftproof.intervals import Interval, overlap, working_interval
 from shiftproof.model import Employee, Rota, Shift
 from shiftproof.weeks import MONDAY, first_day_of_week
 
@@ -13,6 +14,20 @@ def employees_in(rota: Rota, jurisdiction: str) -> list[Employee]:
     return [
         employee for employee in rota.employees if employee.jurisdiction == jurisdiction
     ]
+
+
+def part_of(rota: Rota, employee_id: str) -> Rota:
+    own = tuple(shift for shift in rota.shifts if shift.employee_id == employee_id)
+    themselves = tuple(each for each in rota.employees if each.id == employee_id)
+    return rota.model_copy(update={"employees": themselves, "shifts": own})
+
+
+def is_free(rota: Rota, employee_id: str, span: Interval) -> bool:
+    return not any(
+        overlap(working_interval(shift), span)
+        for shift in rota.shifts
+        if shift.employee_id == employee_id
+    )
 
 
 def shifts_by_start(rota: Rota, employee: Employee) -> list[Shift]:
