@@ -68,7 +68,7 @@ def test_every_slot_filled_lawfully_is_a_pass() -> None:
 
 
 def test_a_finding_that_only_needs_review_fails_a_roster() -> None:
-    # From Wednesday to Thursday are 28 hours, more than 24 and less than 35 (A13).
+    # From Wednesday to Thursday are 28 hours, more than 24 and less than 35 (A19).
     mornings = [(f"2026-11-0{day}T10:00", f"2026-11-0{day}T14:00") for day in (2, 3, 4)]
     evenings = [
         (f"2026-11-0{day}T18:00", f"2026-11-0{day}T22:00") for day in range(5, 9)
