@@ -51,6 +51,8 @@ def _clamp(moment: datetime, window: Interval) -> datetime:
 
 def clip(interval: Interval, window: Interval) -> Interval:
     """An interval that misses the window comes back empty, at the nearer edge."""
+    if contains(window, interval):
+        return interval
     return Interval(
         start=_clamp(interval.start, window), end=_clamp(interval.end, window)
     )

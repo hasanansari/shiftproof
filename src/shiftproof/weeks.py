@@ -1,6 +1,7 @@
 """Weeks and periods run from local midnight to local midnight, in real time."""
 
 from datetime import date, datetime, time, timedelta
+from functools import cache
 from zoneinfo import ZoneInfo
 
 from shiftproof.intervals import Interval
@@ -22,11 +23,14 @@ def _midnight(day: date, timezone: str) -> datetime:
     return datetime.combine(day, time(), tzinfo=ZoneInfo(timezone))
 
 
+# The rules ask for the same few weeks again for every employee and every rota.
+@cache
 def window_of_weeks(first_day: date, timezone: str, weeks: int = 1) -> Interval:
     end = first_day + timedelta(weeks=weeks)
     return Interval(start=_midnight(first_day, timezone), end=_midnight(end, timezone))
 
 
+@cache
 def window_of_period(period: Period, timezone: str) -> Interval:
     after = period.end + timedelta(days=1)
     return Interval(

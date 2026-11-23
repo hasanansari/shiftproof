@@ -28,6 +28,8 @@ def _packaged(jurisdiction: Jurisdiction) -> JurisdictionConfig:
     return _parse(text)
 
 
+# The checker asks again for every rota, and nearly always for the same date.
+@cache
 def load_jurisdiction(jurisdiction: Jurisdiction, as_of: date) -> ResolvedConfig:
     return resolve(_packaged(jurisdiction), as_of)
 
