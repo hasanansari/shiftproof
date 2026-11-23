@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from tests.built_sets import BuiltSets
+from tests.built_sets import SUITES, BuiltSets
+
+pytestmark = pytest.mark.parametrize("sets_built_once", list(SUITES), indirect=True)
 
 UNKNOWN = "set not verified: "
 NOT_SAID = f"{UNKNOWN}the answers do not say which set they were made on\n"

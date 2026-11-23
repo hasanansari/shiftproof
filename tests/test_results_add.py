@@ -10,6 +10,7 @@ from tests.built_sets import BuiltSets, command
 
 ONLY_SUITE_A = pytest.mark.parametrize("sets_built_once", ["suite a"], indirect=True)
 ONLY_SUITE_B = pytest.mark.parametrize("sets_built_once", ["suite b"], indirect=True)
+ONLY_SUITE_C = pytest.mark.parametrize("sets_built_once", ["suite c"], indirect=True)
 
 
 def add(sets: BuiltSets, answers: Path, results: Path) -> Result:
@@ -164,3 +165,13 @@ def test_a_results_directory_that_is_a_file_is_refused(
     results.touch()
     answers = sets.answers("name", sets.everywhere("+"))
     assert refusal(add(sets, answers, results)).startswith(f"cannot write {results}")
+
+
+@ONLY_SUITE_C
+def test_a_result_of_suite_c_is_refused_for_now(
+    sets: BuiltSets, tmp_path: Path
+) -> None:
+    results = tmp_path / "results"
+    message = refusal(add(sets, sets.answers("name", "+++"), results))
+    assert message == "Suite C results are not supported yet\n"
+    assert not results.exists()

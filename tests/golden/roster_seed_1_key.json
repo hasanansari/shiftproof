@@ -1,0 +1,461 @@
+[
+  {
+    "id": "roster-001",
+    "band": "loose",
+    "employees": 6,
+    "slots": 28,
+    "reference": [
+      {
+        "slot": "s01",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 42
+      },
+      {
+        "slot": "s02",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 6
+      },
+      {
+        "slot": "s03",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 20
+      },
+      {
+        "slot": "s04",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 42
+      },
+      {
+        "slot": "s05",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 45
+      },
+      {
+        "slot": "s06",
+        "employee_id": "e05",
+        "unpaid_break_minutes": 40
+      },
+      {
+        "slot": "s07",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 16
+      },
+      {
+        "slot": "s08",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 36
+      },
+      {
+        "slot": "s09",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 43
+      },
+      {
+        "slot": "s10",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 13
+      },
+      {
+        "slot": "s11",
+        "employee_id": "e05",
+        "unpaid_break_minutes": 28
+      },
+      {
+        "slot": "s12",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 41
+      },
+      {
+        "slot": "s13",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 41
+      },
+      {
+        "slot": "s14",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 20
+      },
+      {
+        "slot": "s15",
+        "employee_id": "e05",
+        "unpaid_break_minutes": 33
+      },
+      {
+        "slot": "s16",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 26
+      },
+      {
+        "slot": "s17",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 20
+      },
+      {
+        "slot": "s18",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 0
+      },
+      {
+        "slot": "s19",
+        "employee_id": "e05",
+        "unpaid_break_minutes": 45
+      },
+      {
+        "slot": "s20",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 21
+      },
+      {
+        "slot": "s21",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 32
+      },
+      {
+        "slot": "s22",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 41
+      },
+      {
+        "slot": "s23",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 24
+      },
+      {
+        "slot": "s24",
+        "employee_id": "e05",
+        "unpaid_break_minutes": 12
+      },
+      {
+        "slot": "s25",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 20
+      },
+      {
+        "slot": "s26",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 32
+      },
+      {
+        "slot": "s27",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 43
+      },
+      {
+        "slot": "s28",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 31
+      }
+    ]
+  },
+  {
+    "id": "roster-002",
+    "band": "tight",
+    "employees": 4,
+    "slots": 21,
+    "reference": [
+      {
+        "slot": "s01",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 21
+      },
+      {
+        "slot": "s02",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 45
+      },
+      {
+        "slot": "s03",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 39
+      },
+      {
+        "slot": "s04",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 8
+      },
+      {
+        "slot": "s05",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 20
+      },
+      {
+        "slot": "s06",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 32
+      },
+      {
+        "slot": "s07",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 0
+      },
+      {
+        "slot": "s08",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 39
+      },
+      {
+        "slot": "s09",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 31
+      },
+      {
+        "slot": "s10",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 3
+      },
+      {
+        "slot": "s11",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 25
+      },
+      {
+        "slot": "s12",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 42
+      },
+      {
+        "slot": "s13",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 36
+      },
+      {
+        "slot": "s14",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 15
+      },
+      {
+        "slot": "s15",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 0
+      },
+      {
+        "slot": "s16",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 39
+      },
+      {
+        "slot": "s17",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 41
+      },
+      {
+        "slot": "s18",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 39
+      },
+      {
+        "slot": "s19",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 43
+      },
+      {
+        "slot": "s20",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 42
+      },
+      {
+        "slot": "s21",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 43
+      }
+    ]
+  },
+  {
+    "id": "roster-003",
+    "band": "normal",
+    "employees": 8,
+    "slots": 38,
+    "reference": [
+      {
+        "slot": "s01",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 29
+      },
+      {
+        "slot": "s02",
+        "employee_id": "e05",
+        "unpaid_break_minutes": 22
+      },
+      {
+        "slot": "s03",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 25
+      },
+      {
+        "slot": "s04",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 42
+      },
+      {
+        "slot": "s05",
+        "employee_id": "e07",
+        "unpaid_break_minutes": 31
+      },
+      {
+        "slot": "s06",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 43
+      },
+      {
+        "slot": "s07",
+        "employee_id": "e08",
+        "unpaid_break_minutes": 12
+      },
+      {
+        "slot": "s08",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 31
+      },
+      {
+        "slot": "s09",
+        "employee_id": "e08",
+        "unpaid_break_minutes": 28
+      },
+      {
+        "slot": "s10",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 22
+      },
+      {
+        "slot": "s11",
+        "employee_id": "e05",
+        "unpaid_break_minutes": 45
+      },
+      {
+        "slot": "s12",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 0
+      },
+      {
+        "slot": "s13",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 39
+      },
+      {
+        "slot": "s14",
+        "employee_id": "e08",
+        "unpaid_break_minutes": 30
+      },
+      {
+        "slot": "s15",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 20
+      },
+      {
+        "slot": "s16",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 33
+      },
+      {
+        "slot": "s17",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 32
+      },
+      {
+        "slot": "s18",
+        "employee_id": "e05",
+        "unpaid_break_minutes": 36
+      },
+      {
+        "slot": "s19",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 45
+      },
+      {
+        "slot": "s20",
+        "employee_id": "e08",
+        "unpaid_break_minutes": 3
+      },
+      {
+        "slot": "s21",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 35
+      },
+      {
+        "slot": "s22",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 21
+      },
+      {
+        "slot": "s23",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 40
+      },
+      {
+        "slot": "s24",
+        "employee_id": "e07",
+        "unpaid_break_minutes": 33
+      },
+      {
+        "slot": "s25",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 44
+      },
+      {
+        "slot": "s26",
+        "employee_id": "e05",
+        "unpaid_break_minutes": 33
+      },
+      {
+        "slot": "s27",
+        "employee_id": "e07",
+        "unpaid_break_minutes": 40
+      },
+      {
+        "slot": "s28",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 40
+      },
+      {
+        "slot": "s29",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 18
+      },
+      {
+        "slot": "s30",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 34
+      },
+      {
+        "slot": "s31",
+        "employee_id": "e01",
+        "unpaid_break_minutes": 20
+      },
+      {
+        "slot": "s32",
+        "employee_id": "e04",
+        "unpaid_break_minutes": 24
+      },
+      {
+        "slot": "s33",
+        "employee_id": "e06",
+        "unpaid_break_minutes": 18
+      },
+      {
+        "slot": "s34",
+        "employee_id": "e08",
+        "unpaid_break_minutes": 42
+      },
+      {
+        "slot": "s35",
+        "employee_id": "e07",
+        "unpaid_break_minutes": 38
+      },
+      {
+        "slot": "s36",
+        "employee_id": "e05",
+        "unpaid_break_minutes": 32
+      },
+      {
+        "slot": "s37",
+        "employee_id": "e03",
+        "unpaid_break_minutes": 23
+      },
+      {
+        "slot": "s38",
+        "employee_id": "e02",
+        "unpaid_break_minutes": 32
+      }
+    ]
+  }
+]

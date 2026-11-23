@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from shiftproof.config.schema import JurisdictionConfig
-from tests.built_sets import SUITES, BuiltSets, build_sets
+from tests.built_sets import SUITES, WITH_RESULTS, BuiltSets, build_sets
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def counted_without_the_network(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(counter, count, raising=False)
 
 
-@pytest.fixture(scope="session", params=list(SUITES))
+@pytest.fixture(scope="session", params=WITH_RESULTS)
 def sets_built_once(
     request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
 ) -> BuiltSets:

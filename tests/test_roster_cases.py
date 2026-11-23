@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from datetime import timedelta
 from itertools import chain, groupby
 from operator import attrgetter
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -16,6 +17,7 @@ from shiftproof.model import Employee, Rota
 from shiftproof.roster.brief import Brief
 from shiftproof.roster.build import NoWeekError, UnlawfulReferenceError, build_rosters
 from shiftproof.roster.key import Band, RosterCase, band_of, read_roster_key
+from shiftproof.set_files import write_roster_files
 from shiftproof.workers import age_on
 from tests.builders import ONE_WEEK, local, open_week, rosters, worker
 
@@ -115,6 +117,23 @@ def test_slots_that_start_together_are_in_no_order(cases: list[RosterCase]) -> N
                 young_first.append(is_young[0])
     assert len(young_first) > 60
     assert 0.35 < sum(young_first) / len(young_first) < 0.65
+
+
+def files_of(cases: Sequence[RosterCase], directory: Path) -> dict[str, bytes]:
+    write_roster_files(cases, directory)
+    return {
+        path.relative_to(directory).as_posix(): path.read_bytes()
+        for path in directory.rglob("*.json")
+    }
+
+
+def test_the_seed_decides_the_files(tmp_path: Path) -> None:
+    first = files_of(build_rosters(3, 1), tmp_path / "first")
+    again = files_of(build_rosters(3, 1), tmp_path / "again")
+    other = files_of(build_rosters(4, 1), tmp_path / "other")
+    assert first == again
+    assert first.keys() == other.keys()
+    assert all(first[name] != other[name] for name in first)
 
 
 def without_breaks(spec: RotaSpec) -> Rota:

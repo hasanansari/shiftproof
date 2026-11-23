@@ -5,6 +5,7 @@ from typing import Annotated
 
 import typer
 from pydantic import ValidationError
+
 from shiftproof import __version__
 from shiftproof.case_set import Suite, case_files
 from shiftproof.cases.build import build_cases
@@ -39,6 +40,7 @@ from shiftproof.report import (
 )
 from shiftproof.report_lines import render_as_json
 from shiftproof.results_cli import results_app
+from shiftproof.roster_cli import roster_app
 from shiftproof.rules.registry import registered_rules
 from shiftproof.score_report import render_comparison, render_scores
 from shiftproof.scoring.answers import RulesMode, read_predictions
@@ -52,6 +54,7 @@ from shiftproof.wording import describe_invalid
 
 app = typer.Typer(add_completion=False)
 app.add_typer(cover_app, name="cover")
+app.add_typer(roster_app, name="roster")
 app.add_typer(results_app, name="results")
 
 

@@ -11,7 +11,7 @@ from shiftproof.model import Finding, Rota, Severity
 from shiftproof.wording import counted, on_one_line
 
 
-def _finding_line(finding: Finding) -> str:
+def finding_line(finding: Finding) -> str:
     return on_one_line(
         f"{finding.severity} {finding.employee_id} {finding.business_date} "
         f"{finding.rule_id}: {finding.message} [{finding.citation}]"
@@ -28,7 +28,7 @@ def _summary(findings: Sequence[Finding]) -> str:
 
 
 def render_text(result: CheckResult) -> str:
-    lines = [*map(_finding_line, result.findings), _summary(result.findings)]
+    lines = [*map(finding_line, result.findings), _summary(result.findings)]
     return "\n".join(lines) + "\n"
 
 

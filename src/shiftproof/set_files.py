@@ -7,6 +7,8 @@ from shiftproof.cases.build import Case
 from shiftproof.cover.build import CoverCase
 from shiftproof.cover_report import render_cover_key, render_situation
 from shiftproof.report import render_key, render_rota
+from shiftproof.roster.key import RosterCase
+from shiftproof.roster_report import render_brief, render_roster_key
 
 
 def _write(path: Path, text: str) -> None:
@@ -29,3 +31,8 @@ def write_case_files(cases: Sequence[Case], directory: Path) -> Path:
 def write_cover_files(cases: Sequence[CoverCase], directory: Path) -> Path:
     situations = {case.key.id: render_situation(case.situation) for case in cases}
     return _write_set(directory / "cases", situations, render_cover_key(cases))
+
+
+def write_roster_files(cases: Sequence[RosterCase], directory: Path) -> Path:
+    briefs = {case.id: render_brief(case.brief) for case in cases}
+    return _write_set(directory / "cases", briefs, render_roster_key(cases))

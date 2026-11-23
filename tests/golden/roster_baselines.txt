@@ -1,0 +1,14 @@
+9 cases, 3 loose, 3 normal, 3 tight, with 95% intervals
+
+method          passed           lawful           coverage  loose     normal    tight
+empty           0% (0-30)        100% (70-100)    0.0%      0%        0%        0%
+random_assign   0% (0-30)        0% (0-30)        59.3%     0%        0%        0%
+first_free      0% (0-30)        0% (0-30)        100.0%    0%        0%        0%
+greedy_checked  33% (12-65)      100% (70-100)    96.5%     100%      0%        0%
+round_robin*    0% (0-30)        0% (0-30)        100.0%    0%        0%        0%
+by_weekday*     0% (0-30)        0% (0-30)        5.4%      0%        0%        0%
+reference+      100% (70-100)    100% (70-100)    100.0%    100%      100%      100%
+
+loose, normal, tight: the share of the cases in that band that passed
+* a probe that looks for traces of how the cases were built
++ the shifts that the slots were made from, which have to pass every case

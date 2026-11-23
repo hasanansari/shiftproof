@@ -1,0 +1,43 @@
+model: maker/name
+prompt v1, rules given, 1 epoch of 9 cases
+9 cases, 1 run, with 95% intervals
+passed: 11% (2-43), 1 of 9
+lawful: 22% (6-55), 2 of 9
+coverage: 74.3%
+failures: 2 no answer, 1 unknown slot, 1 slot assigned twice, 1 unknown employee, 1 overlap, 1 incomplete, 1 unlawful
+loose, 3 cases
+  passed: 0% (0-56), 0 of 3
+  lawful: 33% (6-79), 1 of 3
+  coverage: 94.2%
+  failures: 1 unknown slot, 1 slot assigned twice, 1 incomplete
+normal, 3 cases
+  passed: 33% (6-79), 1 of 3
+  lawful: 33% (6-79), 1 of 3
+  coverage: 66.7%
+  failures: 1 no answer, 1 unlawful
+tight, 3 cases
+  passed: 0% (0-56), 0 of 3
+  lawful: 0% (0-56), 0 of 3
+  coverage: 62.0%
+  failures: 1 no answer, 1 unknown employee, 1 overlap
+tokens in run 1: 27,000 in, 9,000 out
+tokens per passing case: 27,000 in, 9,000 out
+
+5 of 8 failed cases
+roster-001, run 1, tight: no answer
+  no answer: assignments.2.unpaid_break_minutes: Input should be a valid integer
+roster-002, run 1, loose: unknown slot
+  filled 17 of 18 slots
+  unknown slot: s77 failures: none
+  incomplete: s05
+roster-003, run 1, loose: slot assigned twice
+  filled 27 of 28 slots
+  slot assigned twice: s01
+roster-004, run 1, tight: overlap
+  filled 19 of 21 slots
+  overlap: s01, s02
+roster-005, run 1, normal: unlawful
+  filled 35 of 35 slots
+  VIOLATION e06 2026-11-02 breaks: 7h52m of working time, longest break 0m, 20m required [Working Time Regulations 1998, reg. 12]
+
+not scored: 1 answer to a case that is not in the key

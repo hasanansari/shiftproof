@@ -10,6 +10,7 @@ from typer.testing import CliRunner, Result
 from shiftproof.case_set import set_fingerprint
 from shiftproof.cli import app
 from shiftproof.cover.key import CoverKeyEntry, read_cover_key
+from shiftproof.roster.key import read_roster_key
 from shiftproof.scoring.key import read_key
 
 UNREADABLE = "I do not know."
@@ -39,6 +40,13 @@ def right_covers(key: bytes) -> dict[str, object]:
     return {entry.id: {"cover": _right_cover(entry)} for entry in read_cover_key(key)}
 
 
+def right_rosters(key: bytes) -> dict[str, object]:
+    return {
+        entry.id: {"assignments": entry.model_dump(mode="json")["reference"]}
+        for entry in read_roster_key(key)
+    }
+
+
 def _as_text(entry: object) -> str:
     return entry if isinstance(entry, str) else json.dumps(entry)
 
@@ -53,7 +61,10 @@ class Suite(NamedTuple):
 SUITES = {
     "suite a": Suite(["cases"], [], "rotas", right_claims),
     "suite b": Suite(["cover", "build"], ["cover"], "cases", right_covers),
+    "suite c": Suite(["roster", "build"], ["roster"], "cases", right_rosters),
 }
+# Two runs of Suite C cannot be compared yet, and its results cannot be kept.
+WITH_RESULTS = ["suite a", "suite b"]
 
 
 def command(*arguments: object) -> Result:
