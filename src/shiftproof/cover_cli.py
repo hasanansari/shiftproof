@@ -9,13 +9,13 @@ import typer
 from shiftproof.case_set import Suite, case_files
 from shiftproof.command_io import (
     OutputFormat,
-    fingerprint_to_ask_about,
     needing_inspect,
     prices_from,
     read_input,
     refuse,
     require_same_set,
     require_unused,
+    verified_fingerprint,
     write,
     write_manifest,
 )
@@ -209,7 +209,7 @@ def run_model(  # noqa: PLR0913
 
         require_unused(out)
         situations = _read_situations_to_ask(directory)
-        fingerprint = fingerprint_to_ask_about(directory / "cases")
+        fingerprint = verified_fingerprint(directory / "cases")
         task = suite_b(situations, rules, attempts, fingerprint, limit)
         log = write_answers(task, model, epochs, out, export_cover_log)
         # Read only now, after the model has answered.

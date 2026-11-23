@@ -5,7 +5,6 @@ from typing import Annotated
 
 import typer
 from pydantic import ValidationError
-
 from shiftproof import __version__
 from shiftproof.case_set import Suite, case_files
 from shiftproof.cases.build import build_cases
@@ -16,13 +15,13 @@ from shiftproof.checker import CheckResult, check_rota
 from shiftproof.command_io import (
     ExitCode,
     OutputFormat,
-    fingerprint_to_ask_about,
     needing_inspect,
     prices_from,
     read_input,
     refuse,
     require_same_set,
     require_unused,
+    verified_fingerprint,
     write,
     write_manifest,
 )
@@ -335,7 +334,7 @@ def run_model(  # noqa: PLR0913
 
         require_unused(out)
         rotas = _read_rotas_to_ask(cases_directory)
-        fingerprint = fingerprint_to_ask_about(cases_directory / "rotas")
+        fingerprint = verified_fingerprint(cases_directory / "rotas")
         task = suite_a(rotas, rules, fingerprint, limit)
         log = write_answers(task, model, epochs, out, export_log)
         # Read only now, after the model has answered.

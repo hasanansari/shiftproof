@@ -105,8 +105,8 @@ def require_same_set(meta: Meta | None, key_file: Path) -> None:
     _require_set(meta.set, key_file, "the answers were made on another set")
 
 
-def fingerprint_to_ask_about(case_directory: Path) -> str:
-    """Refuses a set that has changed, before a model is paid for useless answers."""
+def verified_fingerprint(case_directory: Path) -> str:
+    """Refuses case files that have changed since their manifest was written."""
     fingerprint = set_fingerprint(case_directory)
     complaint = f"the files in {case_directory} have changed since they were written"
     _require_set(fingerprint, case_directory.with_name(MANIFEST), complaint)
