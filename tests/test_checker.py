@@ -5,7 +5,7 @@ import pytest
 from hypothesis import given
 
 from shiftproof.checker import CheckResult, check_employee, check_rota, run_rules
-from shiftproof.config.resolve import NotConfiguredError
+from shiftproof.config.resolve import NotConfiguredError, ResolvedConfig
 from shiftproof.model import Employee, Jurisdiction, Period, Rota, Shift
 from tests.builders import (
     GB,
@@ -54,6 +54,23 @@ def test_one_employee_is_judged_as_in_the_whole_rota(shifts: list[Shift]) -> Non
 def test_one_employee_is_not_judged_in_a_rota_without_a_period() -> None:
     with pytest.raises(ValueError, match="has to declare its period"):
         check_employee(rota_of([worker()], worked(CLOSE)), "e1")
+
+
+def test_one_employee_is_judged_by_the_parameters_of_the_whole_rota(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dates = []
+
+    def load(_: Jurisdiction, as_of: date) -> ResolvedConfig:
+        dates.append(as_of)
+        return GB
+
+    monkeypatch.setattr("shiftproof.checker.load_jurisdiction", load)
+    employees = [worker(), worker(employee_id="e2")]
+    rota = rota_of(employees, worked(CLOSE) + worked(OPEN, employee_id="e2"))
+    week = Period(start=date(2026, 11, 2), end=date(2026, 11, 8))
+    check_employee(rota.model_copy(update={"period": week}), "e2")
+    assert dates == [date(2026, 11, 2)]
 
 
 def test_rules_run_once_for_each_configuration() -> None:

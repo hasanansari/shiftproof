@@ -3,6 +3,7 @@ from collections.abc import Mapping
 
 import pytest
 
+from shiftproof.model import Severity
 from shiftproof.roster.answers import Roster, read_rosters
 from shiftproof.roster.brief import Assignment, Brief
 from shiftproof.roster.key import RosterCase, RosterKeyEntry, band_of
@@ -64,6 +65,21 @@ def test_every_slot_filled_lawfully_is_a_pass() -> None:
     assert scored.passes()
     assert (scored.failure, scored.problems, scored.findings) == (None, {}, ())
     assert (scored.filled, scored.coverage(), scored.lawful) == (4, 1.0, True)
+
+
+def test_a_finding_that_only_needs_review_fails_a_roster() -> None:
+    # From Wednesday to Thursday are 28 hours, more than 24 and less than 35 (A13).
+    mornings = [(f"2026-11-0{day}T10:00", f"2026-11-0{day}T14:00") for day in (2, 3, 4)]
+    evenings = [
+        (f"2026-11-0{day}T18:00", f"2026-11-0{day}T22:00") for day in range(5, 9)
+    ]
+    alone = [worker(employee_id="e01")]
+    case = case_of(open_week(*mornings, *evenings, employees=alone))
+    slots = [slot.id for slot in case.brief.slots]
+    entries = assigned(*((slot, "e01", 0) for slot in slots))
+    scored = score_roster(1, case, Roster.model_validate(entries))
+    assert [each.severity for each in scored.findings] == [Severity.NEEDS_REVIEW]
+    assert (scored.failure, scored.lawful) == (RosterFailure.UNLAWFUL, False)
 
 
 def test_the_order_of_the_assignments_does_not_matter() -> None:
