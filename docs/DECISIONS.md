@@ -191,6 +191,21 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 186. The code is in the package `shiftproof.results`, which does not know the command line, and its commands are in `results_cli.py` ([Stored results](#stored-results))
 187. The index at the top is made from this file, and a test fails if a decision is missing from it ([Tooling and layout](#tooling-and-layout))
 188. A third CI job builds the wheel, installs it in an environment outside the repository and uses it there ([Tooling and layout](#tooling-and-layout))
+189. Suite C gives out a week of slots and asks who works each of them ([Filling a week](#filling-a-week))
+190. A case passes if every slot is filled once, no employee has two slots that overlap, and `check_rota` finds nothing ([Filling a week](#filling-a-week))
+191. One malformed assignment makes the whole answer `no answer`, and the reason names the entry, as in `assignments.2.employee_id: Field required` ([Filling a week](#filling-a-week))
+192. A failed case has one kind, the first that applies of `no answer`, `unknown slot`, `slot assigned twice`, `unknown employee`, `overlap`, `incomplete` and `unlawful` ([Filling a week](#filling-a-week))
+193. A team has four to eight employees, two of them 17 and the rest adults ([Filling a week](#filling-a-week))
+194. The bands are `loose` below 4.75 slots for each employee, `normal` from there, and `tight` from 5.25 ([Filling a week](#filling-a-week))
+195. A case has at most 40 slots, and every slot is longer than the longest break ([Filling a week](#filling-a-week))
+196. The reference is the shifts that the slots were made from, with their employees and breaks ([Filling a week](#filling-a-week))
+197. The ids of the employees and the order of slots that start at the same minute come from a shuffle ([Filling a week](#filling-a-week))
+198. `check_employee` checks one employee of a rota and leaves the others out ([Filling a week](#filling-a-week))
+199. There are four baselines and two probes ([Filling a week](#filling-a-week))
+200. `roster score` reads the cases next to the key ([Filling a week](#filling-a-week))
+201. `results add`, `results verify` and `results table` refuse Suite C for now, with one line and exit code 2 ([Filling a week](#filling-a-week))
+202. An answer can pass with an adult who works more than 48 hours in the week ([Filling a week](#filling-a-week))
+203. `shiftproof roster` has `build`, `score` and `baselines`, with the options that they have in `shiftproof cover` ([Filling a week](#filling-a-week))
 <!-- index:end -->
 
 ## Time and ages
@@ -504,6 +519,38 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 **152.** The rules in the text are word for word those of Suite A, and two readings follow that only Suite B needs. An employee can work twice in a day (143), and an adult's weekly rest comes on top of daily rest, which makes it 35 hours. A cover that leaves 24 to 35 hours gets a NEEDS_REVIEW and fails (134). I followed the text without these readings with a separate script. In 48 of 480 cases it refused wrongly or found only colleagues who fail. With them it agreed with the key on every colleague and break it tried in 1,200 cases. The script is not part of the repository. The `unspecified` text has both readings without the numbers.
 
 **154.** `export` and `cover export` each refuse a log of the other suite. Both prompts are called `v1`, so an answers file made from the wrong log would look right until every case in it failed.
+
+## Filling a week
+
+**189.** Suite C gives out a week of slots and asks who works each of them. A brief has a time zone, a period of one week, the employees with the fields they have in a rota, and the slots, each with an id, a start and an end. The answer has one entry for each slot, with the slot, an employee and an unpaid break. Because the slots are fixed, the answer makes a rota, and the checker can judge a rota. An agent that also chose the shifts would need a second judge to say whether they are any use, and I have none that is not a matter of opinion. Availability, preferences and demand are left out for the same reason.
+
+**190.** A case passes if every slot is filled once, no employee has two slots that overlap, and `check_rota` finds nothing. A NEEDS_REVIEW fails it too, as in Suite B (134). Coverage is the share of slots with an assignment that can be used, which means that the slot exists and is assigned once, the employee exists, and the slot overlaps no other slot of theirs. Of two slots that overlap neither counts, so the order of the entries makes no difference. The lawful rate is the share of answers that make a rota without a finding, whether or not the rota is complete. An answer with an unknown slot or an overlap makes no rota and is never lawful. Otherwise two overlapping slots would both drop out, and what is left could look lawful.
+
+**191.** One malformed assignment makes the whole answer `no answer`, and the reason names the entry, as in `assignments.2.employee_id: Field required`. I could have dropped the bad entry and scored the rest. Whether the rest is lawful can depend on the shift that was dropped, so its score would be about a roster that nobody proposed. As in the other suites, the other cases of the run are not affected.
+
+**192.** A failed case has one kind, the first that applies of `no answer`, `unknown slot`, `slot assigned twice`, `unknown employee`, `overlap`, `incomplete` and `unlawful`. The kinds then add up to the number of failed cases. The part of the answer that can be put into a rota is checked in any case, and the report lists every finding, so an incomplete roster that also breaks a rule shows both.
+
+**193.** A team has four to eight employees, two of them 17 and the rest adults. Nobody is 16, because every finding about a 16-year-old needs review in Great Britain (38), and an answer could then fail over a parameter that I could not verify. The generator alternates between 16 and 17 for its young workers and has no option to ask for 17 only. The builder asks it for four young workers and takes out the two who are 16, with their shifts.
+
+**194.** The bands are `loose` below 4.75 slots for each employee, `normal` from there, and `tight` from 5.25. I took the cuts from what the generator makes. An adult gets 4 to 6 shifts a week and a 17-year-old 4 or 5, and in 40,000 weeks the mean was 4.8. Of those weeks 35.7 percent are loose, 51.8 normal and 7.6 tight, and the other 4.9 percent have too many slots (195). I compared six pairs of cuts by how much of the week `greedy_checked` covers in each band, and with this pair the smaller of the two steps is the largest. Over 20 seeds with three copies the coverage is 98.0, 96.8 and 94.8 percent, and it fell in this order in all of 20 such groups. With one copy it did so in 41 groups of 50, so the test uses three.
+
+**195.** A case has at most 40 slots, and every slot is longer than the longest break. The limit keeps the text for a model short. A brief with 40 slots for eight people takes about 2,400 tokens if each slot is on a line of its own, counted with the `o200k_base` encoding of tiktoken. The length means that every break an answer can give fits, as for a vacancy (133). In the reference nobody has two slots on a day, because the generator gives everyone at most one shift a day. An answer may do that if it is lawful, and `greedy_checked` does it in 304 of 360 cases. This is why two slots of one employee have to be checked for an overlap.
+
+**196.** The reference is the shifts that the slots were made from, with their employees and breaks. It is kept only in the key, which also has the band, the number of slots and the number of employees. The builder runs the checker on it and stops at a finding, since either the generator or a rule would then be wrong. With a lawful reference in every case there is no week that cannot be filled, and the answer format needs no way to say so. An answer is never compared with the reference. In the table of methods it is marked `+` and has to pass every case, like the solver of Suite B (140).
+
+**197.** The ids of the employees and the order of slots that start at the same minute come from a shuffle. The generator puts its young workers first. Without the shuffle the first of two such slots would always have belonged to the 17-year-old, if one of the two employees was. In the 540 cases that the tests build, a 17-year-old and an adult start together 93 times, and the 17-year-old has the first slot in 43 of them. A test fails if that share leaves the range from 35 to 65 percent.
+
+**198.** `check_employee` checks one employee of a rota and leaves the others out. Every rule reads the shifts of one employee at a time, so the findings are those that the whole check has about them. The date of the parameters is taken from the whole rota. A rota that declares no period is refused, because weekly rest then counts the weeks in which anybody works. Tests compare the two on 200 random rosters and on rotas made by Hypothesis. For one of eight employees it takes 0.09 ms and the whole check 0.82 ms, which `greedy_checked` needs about 200 times for one case. The scorer runs the whole check. It needs everybody, and going through them one by one was slower.
+
+**199.** There are four baselines and two probes. `empty` assigns nothing. `random_assign` draws an employee and a break for each slot. `first_free` gives each slot to the first employee who is free then, and `greedy_checked` to the first whose own shifts stay lawful with it. A longer break never adds a finding, so `greedy_checked` tries an hour first and then finds the shortest break that works by halving. On 3,584 pairs of an employee and a slot that gave the same break as trying all 61. The probe `round_robin` lets the employees take turns through the slots, and `by_weekday` gives all slots of a weekday to one of them. Over 40 seeds with three copies `greedy_checked` passes 41.7 percent of the cases, `round_robin` 2.5 percent and `by_weekday` none. `round_robin` names the employee of the reference for 17.7 percent of the slots, and a guess would for 17.3. A test fails if a probe passes more than 5 points above `empty`, which passes nothing. That is stricter than the same margin above `greedy_checked`.
+
+**200.** `roster score` reads the cases next to the key. The key has no times and no birth dates, so the checker cannot run on the key alone. I could have put each brief into the key as well, and a set would then hold it twice. The score now depends on the case files, so the command exits 2 if they no longer fit the manifest. An edited slot could otherwise turn a failure into a pass.
+
+**201.** `results add`, `results verify` and `results table` refuse Suite C for now, with one line and exit code 2. No command runs a model on it yet, so there is nothing to keep. `verify` stops at such a set and reports nothing about the others. A line that says that the rest was verified would be easy to take for all of it.
+
+**202.** An answer can pass with an adult who works more than 48 hours in the week. No rule checks that limit, and the reference stays within it (111). In Suite B this is rare (143). Here `greedy_checked` does it in 119 of 360 cases and in 65 of the 150 that it passes, up to 57.9 hours. I left it in for the reason in 143. The limit is an average, normally over 17 weeks, and one week cannot show whether it is kept.
+
+**203.** `shiftproof roster` has `build`, `score` and `baselines`, with the options that they have in `shiftproof cover`. Prices, a comparison of two runs and repeated attempts are left out until there is a command that asks a model.
 
 ## Sets and comparisons
 
