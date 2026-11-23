@@ -20,7 +20,7 @@ VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift st
 1 violation, 0 need review
 ```
 
-There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, for Great Britain and Ireland. No model is asked to write a rota. This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful. [Limits](#limits) says what else it leaves out.
+There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, for Great Britain and Ireland. No model is asked to write a rota yet. The nearest thing is a week of open slots to fill, which can be built and scored so far. This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful. [Limits](#limits) says what else it leaves out.
 
 ## Checking a rota
 
@@ -188,6 +188,44 @@ mean number of attempts: 3.0
 
 The first attempt shows what a model makes of the rules, and the final one also whether it can use a checker. For a real run, build the set with `--copies 10` or more, because half of 12 cases passed gives an interval from 25 to 75 percent, and half of 40 gives 35 to 65.
 
+## Filling a week
+
+Suite C hands over a whole week. The agent gets four to eight employees and a list of slots with a start and an end, and says who works each slot and with what unpaid break, as in `{"assignments": [{"slot": "s01", "employee_id": "e03", "unpaid_break_minutes": 30}]}`. No command asks a model for this yet.
+
+```sh
+uv run shiftproof roster build --seed 1 --copies 3 --out open-weeks
+uv run shiftproof roster baselines open-weeks
+```
+
+`build` sorts the weeks into three bands by the number of slots for each employee, and prints:
+
+```text
+9 cases: 3 loose, 3 normal, 3 tight
+```
+
+`baselines` prints:
+
+```text
+9 cases, 3 loose, 3 normal, 3 tight, with 95% intervals
+
+method          passed           lawful           coverage  loose     normal    tight
+empty           0% (0-30)        100% (70-100)    0.0%      0%        0%        0%
+random_assign   0% (0-30)        0% (0-30)        59.3%     0%        0%        0%
+first_free      0% (0-30)        0% (0-30)        100.0%    0%        0%        0%
+greedy_checked  33% (12-65)      100% (70-100)    96.5%     100%      0%        0%
+round_robin*    0% (0-30)        0% (0-30)        100.0%    0%        0%        0%
+by_weekday*     0% (0-30)        0% (0-30)        5.4%      0%        0%        0%
+reference+      100% (70-100)    100% (70-100)    100.0%    100%      100%      100%
+
+loose, normal, tight: the share of the cases in that band that passed
+* a probe that looks for traces of how the cases were built
++ the shifts that the slots were made from, which have to pass every case
+```
+
+A case passes if every slot is filled once, nobody is in two places and the checker finds nothing. Coverage is the share of slots with an assignment that can be used. `first_free` fills every slot and breaks a rule in every week. `greedy_checked` gives each slot to the first employee who stays within the rules, and by the weekend it often has nobody left.
+
+The slots are fixed, so this is not free scheduling. An agent cannot move or split a slot, and it is told nothing about availability, preferences or demand. Each week comes from a generated rota that keeps the rules, so all of its slots can be filled. `shiftproof roster score` judges a file of answers with the checker. It needs the `cases` directory next to the key, because the key has no times in it.
+
 ## Comparing two runs
 
 `compare` goes through two answers files case by case and says whether one run did better. No model wrote the two files below. I filled them in with `null` and `seven_days`, two of the methods in the table further up, so that you can try the command on `suite`.
@@ -237,7 +275,7 @@ The table is what `uv run shiftproof results table` prints for the answers files
 No results have been added yet.
 <!-- results:end -->
 
-A run is added like this, with your own values for the names in capitals. For Suite B the first two commands are `cover build` and `cover run`.
+A run is added like this, with your own values for the names in capitals. For Suite B the first two commands are `cover build` and `cover run`. Results of Suite C cannot be added yet.
 
 ```sh
 uv run shiftproof cases --seed SEED --copies COPIES --out SET_DIR
@@ -249,9 +287,11 @@ uv run shiftproof results verify
 
 ## Limits
 
-Only the checker covers Ireland. Everything else is Great Britain only, which means the generated rotas, both suites, the baselines and the prompts for models. Northern Ireland has regulations of its own and no file here, so a rota that names it is refused. US law is out of scope. Both countries limit night work for young workers, and no rule checks that.
+Only the checker covers Ireland. Everything else is Great Britain only, which means the generated rotas, all three suites, the baselines and the prompts for models. Northern Ireland has regulations of its own and no file here, so a rota that names it is refused. US law is out of scope. Both countries limit night work for young workers, and no rule checks that.
 
-A VIOLATION can describe a lawful rota. Both countries relax every rule in cases that a rota does not show (A10 and A24 in [ASSUMPTIONS.md](ASSUMPTIONS.md)), a paid break looks like no break (A14), and a night shift counts wholly toward the day it starts (A12). A clean result can hide a short night, because one long rest anywhere in the 24 hours from a shift start is enough (A7).
+A VIOLATION can describe a lawful rota. Both countries relax every rule in cases that a rota does not show (A10 and A24 in [ASSUMPTIONS.md](ASSUMPTIONS.md)), a paid break looks like no break (A14), and a night shift counts wholly toward the day it starts (A12). A clean result can hide a short night, because one long rest anywhere in the 24 hours from a shift start is enough (A7). No rule adds up an adult's week, so a week filled in Suite C can pass with more than 48 hours for somebody.
+
+Suite C assigns a fixed list of slots. It has no availability, no preferences and no forecast of demand.
 
 A NEEDS_REVIEW leaves the decision to a person. In Great Britain the finding can rely on the minimum working age, which is still UNVERIFIED there. Other findings depend on something that the law or the rota leaves open, such as the days around the rota (A20) or the day on which an Irish week begins (A29).
 

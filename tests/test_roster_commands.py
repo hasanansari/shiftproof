@@ -234,6 +234,14 @@ def test_baselines_prints_the_golden_table(table: str) -> None:
     assert table == (GOLDEN / "roster_baselines.txt").read_text(encoding="utf-8")
 
 
+def test_readme_shows_the_real_output(table: str, tmp_path: Path) -> None:
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    counts = build("--seed 1 --copies 3", tmp_path).stdout
+    assert "roster build --seed 1 --copies 3 --out open-weeks\n" in readme
+    assert f"and prints:\n\n```text\n{counts}```\n" in readme
+    assert f"`baselines` prints:\n\n```text\n{table}```\n" in readme
+
+
 def test_baselines_as_json_has_the_measured_numbers(built: Path) -> None:
     result = run_command("baselines", built, "--format", "json")
     assert result.exit_code == 0
