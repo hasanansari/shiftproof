@@ -4,9 +4,9 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from hypothesis import given
 
-from shiftproof.checker import CheckResult, check_rota, run_rules
+from shiftproof.checker import CheckResult, check_employee, check_rota, run_rules
 from shiftproof.config.resolve import NotConfiguredError
-from shiftproof.model import Employee, Jurisdiction, Rota, Shift
+from shiftproof.model import Employee, Jurisdiction, Period, Rota, Shift
 from tests.builders import (
     GB,
     WORKERS,
@@ -36,6 +36,24 @@ def test_reversing_employees_and_shifts_changes_nothing(shifts: list[Shift]) -> 
     forwards = check_rota(rota_of(WORKERS, shifts))
     backwards = check_rota(rota_of(WORKERS[::-1], shifts[::-1]))
     assert forwards == backwards
+
+
+# Holds every shift that the strategy draws.
+AROUND_SPRING_FORWARD = Period(start=date(2026, 3, 23), end=date(2026, 4, 5))
+
+
+@given(shifts=shifts_of_everyone())
+def test_one_employee_is_judged_as_in_the_whole_rota(shifts: list[Shift]) -> None:
+    rota = rota_of(WORKERS, shifts).model_copy(update={"period": AROUND_SPRING_FORWARD})
+    findings = check_rota(rota).findings
+    for employee in WORKERS:
+        own = tuple(each for each in findings if each.employee_id == employee.id)
+        assert check_employee(rota, employee.id) == own
+
+
+def test_one_employee_is_not_judged_in_a_rota_without_a_period() -> None:
+    with pytest.raises(ValueError, match="has to declare its period"):
+        check_employee(rota_of([worker()], worked(CLOSE)), "e1")
 
 
 def test_rules_run_once_for_each_configuration() -> None:

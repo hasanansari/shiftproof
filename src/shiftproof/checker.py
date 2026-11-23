@@ -7,6 +7,7 @@ from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.resolve import ResolvedConfig
 from shiftproof.model import Finding, FrozenModel, Jurisdiction, Rota
 from shiftproof.rules.registry import registered_rules
+from shiftproof.selection import part_of
 
 
 class CheckResult(FrozenModel):
@@ -40,3 +41,13 @@ def check_rota(rota: Rota, as_of: date | None = None) -> CheckResult:
     configs = {name: load_jurisdiction(name, config_date) for name in named}
     findings = run_rules(rota, configs)
     return CheckResult(rota_id=rota.id, as_of=config_date, findings=findings)
+
+
+def check_employee(rota: Rota, employee_id: str) -> tuple[Finding, ...]:
+    """What the whole check finds about one employee, without judging the others."""
+    if rota.period is None:
+        # Weekly rest would then count the weeks in which any of the others work.
+        raise ValueError("the rota has to declare its period")
+    own = part_of(rota, employee_id)
+    # The parameters are those of the first date in the whole rota.
+    return check_rota(own, first_business_date(rota)).findings if own.shifts else ()
