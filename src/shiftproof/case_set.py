@@ -23,6 +23,7 @@ Fingerprint = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 class Suite(StrEnum):
     A = "a"
     B = "b"
+    C = "c"
 
 
 class Manifest(FrozenModel):

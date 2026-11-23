@@ -87,9 +87,9 @@ def edit_the_seed(stored: Stored) -> list[str]:
 
 
 def break_the_manifest(stored: Stored) -> list[str]:
-    stored.edit_manifest(suite="c", copies=0)
+    stored.edit_manifest(suite="d", copies=0)
     return [
-        f"{stored.manifest()} is not valid: suite: Input should be 'a' or 'b' "
+        f"{stored.manifest()} is not valid: suite: Input should be 'a', 'b' or 'c' "
         "copies: Input should be greater than 0"
     ]
 
@@ -193,3 +193,12 @@ def test_a_results_directory_that_cannot_be_read_is_refused(tmp_path: Path) -> N
     in_the_way.touch()
     refusal = f"cannot read {in_the_way}: Not a directory\n"
     assert verify(in_the_way) == (2, "", refusal)
+
+
+@pytest.mark.parametrize("name", ["verify", "table"])
+def test_a_set_of_suite_c_is_refused_for_now(name: str, stored: Stored) -> None:
+    """The results of the other suites are not reported either, so none looks fine."""
+    stored.edit_manifest(suite="c")
+    result = command("results", name, "--results-dir", stored.results)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == "Suite C results are not supported yet\n"

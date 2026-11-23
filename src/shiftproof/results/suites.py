@@ -98,13 +98,25 @@ class RebuiltCovers(NamedTuple):
         ]
 
 
+class UnsupportedSuiteError(Exception):
+    """Results of the suite cannot be kept yet. The message is one line."""
+
+
 _BUILDERS: dict[Suite, Callable[[int, int], RebuiltSet]] = {
     Suite.A: lambda seed, copies: RebuiltCases(build_cases(seed, copies)),
     Suite.B: lambda seed, copies: RebuiltCovers(build_covers(seed, copies)),
 }
 
 
+def require_supported(suite: Suite) -> None:
+    if suite not in _BUILDERS:
+        raise UnsupportedSuiteError(
+            f"Suite {suite.upper()} results are not supported yet"
+        )
+
+
 def build_again(manifest: Manifest) -> RebuiltSet:
+    require_supported(manifest.suite)
     return _BUILDERS[manifest.suite](manifest.seed, manifest.copies)
 
 

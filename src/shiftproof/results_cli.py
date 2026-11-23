@@ -18,6 +18,7 @@ from shiftproof.command_io import (
 from shiftproof.cover.answers import read_decisions
 from shiftproof.results.check import Checked, StoredSet, check_results
 from shiftproof.results.store import ResultError, add, place_for
+from shiftproof.results.suites import UnsupportedSuiteError, require_supported
 from shiftproof.results.table import put_into, render_results
 from shiftproof.scoring.answers import Meta, read_predictions
 from shiftproof.scoring.sides import HasMeta
@@ -52,17 +53,18 @@ def add_result(
 ) -> None:
     """Keep the answers of a run, with the manifest of the set they were made on.
 
-    Takes a set of either suite. Exits 2 if the answers were made on another set, or if
+    Takes a set of Suite A or B. Exits 2 if the answers were made on another set, or if
     there is a result of the same name.
     """
     manifest_file = set_directory / MANIFEST
     manifest = read_input(manifest_file, Manifest.model_validate_json)
-    origin = _origin_of(answers_file, manifest.suite)
-    require_same_set(origin, set_directory / "key.json")
     try:
+        require_supported(manifest.suite)
+        origin = _origin_of(answers_file, manifest.suite)
+        require_same_set(origin, set_directory / "key.json")
         place = place_for(results, manifest, origin)
         add(manifest_file, answers_file, place)
-    except ResultError as error:
+    except (ResultError, UnsupportedSuiteError) as error:
         refuse(str(error))
     except OSError as error:
         refuse(f"cannot write {error.filename}: {error.strerror}")
@@ -82,6 +84,8 @@ def _what_holds(sets: Sequence[StoredSet]) -> str:
 def _check(results: Path) -> Checked:
     try:
         return check_results(results)
+    except UnsupportedSuiteError as error:
+        refuse(str(error))
     except OSError as error:
         refuse(f"cannot read {error.filename}: {error.strerror}")
 
