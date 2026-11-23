@@ -1,8 +1,8 @@
 # Design
 
-A language model gets one of two jobs in shiftproof, to say what is wrong with a rota or to find cover when somebody calls in sick. Everything after that is code. Nothing asks a model to write a whole rota yet, although the checker could judge one.
+A language model gets one of two jobs in shiftproof, to say what is wrong with a rota or to find cover when somebody calls in sick. Everything after that is code. A third job is half built. In it the model fills a whole week of open slots, and the cases, the scorer and the baselines are there, but no command asks a model yet.
 
-The checker runs four rules on a rota, under dated legal parameters with their sources. A generator writes rotas that pass all of the rules, and changing one in a known way gives a case with a known answer. Taking a shift out of one gives a sick call. A runner puts these cases to a model, a scorer compares the answers with the key, and the answers of real runs can be kept and scored again. The runner has been tried on a few cases with a model on a local Ollama server, to see that the parts work together. Only the checker knows Ireland. The rest is Great Britain only.
+The checker runs four rules on a rota, under dated legal parameters with their sources. A generator writes rotas that pass all of the rules, and changing one in a known way gives a case with a known answer. Taking a shift out of one gives a sick call, and taking all of them out gives a week to fill. A runner puts these cases to a model, a scorer compares the answers with the key, and the answers of real runs can be kept and scored again. The runner has been tried on a few cases with a model on a local Ollama server, to see that the parts work together. Only the checker knows Ireland. The rest is Great Britain only.
 
 ## The model proposes and code decides
 
@@ -255,17 +255,67 @@ So the report gives both rates and the number of cases that were repaired in bet
 
 Every attempt sends the whole conversation again, with the rota in it, so three attempts cost more than three times the input of one. The token counts include all of them, and the tokens per passing case show what the repairs cost ([decision 150](DECISIONS.md)).
 
+## Filling a week
+
+In Suite C an agent fills a whole week. It gets four to eight employees who have no shifts yet and a list of slots, each with an id, a start and an end. It answers with an employee and an unpaid break for every slot:
+
+```json
+{"assignments": [{"slot": "s01", "employee_id": "e03", "unpaid_break_minutes": 30}], "explanation": "e01 needs the rest"}
+```
+
+The answer makes a rota with one shift for each slot, at exactly the times of the slot. This is much less than scheduling. No slot can be moved, split or added, and the brief says nothing about who is available, what anyone prefers or how many people a day needs ([decision 189](DECISIONS.md)).
+
+Every week can be filled. A case starts as a clean generated rota, and the builder takes its shifts away and keeps them in the key as the reference. It runs the checker on the reference and stops if there is a finding. The reference is one lawful answer of many, and no score compares an answer with it ([decision 196](DECISIONS.md)).
+
+A case passes if every slot is filled once, no employee has two slots that overlap, and `check_rota` finds nothing. A failed case has the first of these kinds that applies:
+
+| Kind | What the agent did |
+| --- | --- |
+| `no answer` | gave nothing, or something that could not be read |
+| `unknown slot` | named a slot that is not in the brief |
+| `slot assigned twice` | gave a slot to two employees, or twice to one |
+| `unknown employee` | chose an id that is not in the brief |
+| `overlap` | gave one employee two slots at the same time |
+| `incomplete` | left a slot out |
+| `unlawful` | filled everything, and the checker finds something |
+
+One malformed assignment makes the whole answer `no answer`. The rest of a roster cannot be judged without it, since the shift it stands for could break a rule for somebody ([decision 191](DECISIONS.md)). In every other case the part of the answer that can be put into a rota is checked, and the report lists all findings.
+
+Next to the pass rate the report has the share of lawful answers and the mean coverage, which is the share of slots with an assignment that can be used. Either number is easy to get without the other. Leaving the whole week empty is lawful, and giving every slot to the first person who is free covers all of it. An agent that leaves one slot empty and one that breaks a rule both fail the case, and only these two numbers show which of the two it does ([decision 190](DECISIONS.md)).
+
+`greedy_checked` is the strongest method without a model. It goes through the slots in order and gives each to the first employee whose own shifts stay lawful with it, with the shortest break that works. It does not look ahead. In `roster-004` of the set in the README it fills 20 of 21 slots, and `s19` on Sunday from 11:58 to 20:08 stays empty. When the method gets there, `e04` is at work. With `s19` the longest rest of `e01` would be 24h17m, and an adult with less than 35 hours needs review. The other two are 17, need 48 hours and would have 44h36m and 47h18m. In the reference `e01` works `s19`, because other people had some of the earlier slots. Of the 341 slots that the method left empty in 360 cases, 334 are on a Saturday or a Sunday.
+
+A week is `loose`, `normal` or `tight` by its number of slots for each employee, with cuts at 4.75 and 5.25. The bands should mean that a fuller week is harder to fill, and I used `greedy_checked` to see whether they do. Over 20 seeds with three copies its mean coverage is 98.0 percent for loose weeks, 96.8 for normal and 94.8 for tight ones. I repeated that with 19 other groups of 20 seeds, and the order was the same in all of them ([decision 194](DECISIONS.md)).
+
+Over 40 seeds with three copies each, which is 360 cases, the methods did this:
+
+| Method | Passed | Loose | Normal | Tight | Coverage |
+| --- | --- | --- | --- | --- | --- |
+| `empty` | 0% | 0% | 0% | 0% | 0% |
+| `random_assign` | 0% | 0% | 0% | 0% | 60.0% |
+| `first_free` | 0% | 0% | 0% | 0% | 100% |
+| `greedy_checked` | 41.7% | 59.2% | 39.2% | 26.7% | 96.5% |
+| `round_robin` | 2.5% | 6.7% | 0.8% | 0% | 100% |
+| `by_weekday` | 0% | 0% | 0% | 0% | 4.1% |
+| `reference` | 100% | 100% | 100% | 100% | 100% |
+
+`round_robin` and `by_weekday` are probes. They follow the order of the slots and the days and look at nothing else, so they would pass if that order gave the reference away. `round_robin` passes 9 of the 360 cases. Taking turns spreads the work evenly, which is sometimes enough in a loose week. The builder shuffles the employees and the slots that start together, because the generator puts its 17-year-olds first ([decisions 197 and 199](DECISIONS.md)).
+
+`greedy_checked` asks the checker about 200 times for one case. Every rule reads the shifts of one employee at a time, so whether `e03` can take one more slot does not depend on what the others do, and only the shifts of `e03` are checked. That takes 0.09 ms, and the whole rota takes 0.82 ms. Two things do come from the whole rota. The first is the date that decides which parameters apply, and it is passed on. The second is the time that the rota covers if it declares no period, which is why `check_employee` refuses such a rota. A test compares it with the whole check on 200 random rosters. The scorer needs the findings of everybody and runs the whole check ([decision 198](DECISIONS.md)).
+
+A pass says that the week is full and that the checker found nothing. No rule counts an adult's hours in a week. The reference stays within 48, and an answer need not. `greedy_checked` gives an adult more than 48 hours in 119 of the 360 cases, up to 57.9, and 65 of its 150 passes are among them ([decision 202](DECISIONS.md)). Results of Suite C cannot be kept in `results/` yet, and there is no command that compares two runs.
+
 ## Which set the answers belong to
 
 Every set has the same case ids. `case-001` of seed 1 and `case-001` of seed 2 are different rotas, and a score alone would not show that the answers to one were compared with the key of the other. I tried it with a file that has every answer of seed 1 right. Against the key of seed 2 it gets 5 of 33 exact, which looks like a weak model.
 
-So `cases` and `cover build` write a `manifest.json` next to the key. It has the suite, the seed, the number of copies and cases, the version of shiftproof and a fingerprint of the case files. The fingerprint is one sha256 over all files in `rotas/` or `cases/`, in the order of their names. Each file adds its name, a zero byte, its size in decimal digits, a zero byte and its content. With the size in front of the content, a byte that moves from the end of one file to the start of the next changes the fingerprint too. The key and the manifest are no part of it ([decisions 155 and 156](DECISIONS.md)).
+So `cases`, `cover build` and `roster build` write a `manifest.json` next to the key. It has the suite, the seed, the number of copies and cases, the version of shiftproof and a fingerprint of the case files. The fingerprint is one sha256 over all files in `rotas/` or `cases/`, in the order of their names. Each file adds its name, a zero byte, its size in decimal digits, a zero byte and its content. With the size in front of the content, a byte that moves from the end of one file to the start of the next changes the fingerprint too. The key and the manifest are no part of it ([decisions 155 and 156](DECISIONS.md)).
 
 A run works out the fingerprint of the files it reads and records it as `set` in the answers file, and `export` copies it from the log. `score` compares it with the manifest next to the key. If the two differ, it exits 2 with both fingerprints and no score. Answers without a `set` and keys without a manifest are older than the check or were written by hand. They are scored as before, with a note on stderr that the set was not verified ([decision 157](DECISIONS.md)).
 
 A set that is edited after it was written no longer fits its manifest. The key was worked out from the files as they were, and one shift that starts an hour earlier can make its answer wrong. `run` notices this before it asks the model anything ([decision 158](DECISIONS.md)).
 
-A match means that the answers were made on these case files. It does not mean that a model was run honestly, or run at all. The fingerprint can be typed into any file, and answers copied from the key would pass. `score` also believes the manifest and does not read the case files again. The manifest holds the seed, from which anyone with this package can build the key, so a model must not see it.
+A match means that the answers were made on these case files. It does not mean that a model was run honestly, or run at all. The fingerprint can be typed into any file, and answers copied from the key would pass. In Suites A and B `score` also believes the manifest and does not read the case files again. In Suite C it has to read them, and it refuses files that no longer fit the manifest ([decision 200](DECISIONS.md)). The manifest holds the seed, from which anyone with this package can build the key, so a model must not see it.
 
 ## Comparing two runs
 
