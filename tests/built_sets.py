@@ -63,7 +63,7 @@ SUITES = {
     "suite b": Suite(["cover", "build"], ["cover"], "cases", right_covers),
     "suite c": Suite(["roster", "build"], ["roster"], "cases", right_rosters),
 }
-# Two runs of Suite C cannot be compared yet, and its results cannot be kept.
+# The results of Suite C cannot be kept yet.
 WITH_RESULTS = ["suite a", "suite b"]
 
 

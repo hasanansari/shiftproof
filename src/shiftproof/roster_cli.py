@@ -22,30 +22,41 @@ from shiftproof.command_io import (
 )
 from shiftproof.command_options import (
     AnswersFile,
+    EarlierAnswers,
+    FailIfWorse,
+    FirstAttempt,
     Format,
     KeyFile,
     LogFile,
     ModelName,
     MostAttempts,
+    NewAnswers,
     NewDirectory,
     NewFile,
     PriceIn,
     PriceOut,
     Rules,
 )
+from shiftproof.compare_command import (
+    level_of,
+    print_comparison,
+    read_attempts_to_compare,
+)
 from shiftproof.report_lines import render_as_json
-from shiftproof.roster.answers import read_rosters
+from shiftproof.roster.answers import read_roster, read_rosters
 from shiftproof.roster.brief import Brief
 from shiftproof.roster.build import build_rosters
 from shiftproof.roster.compare import compare_roster_methods
 from shiftproof.roster.key import RosterCase, RosterKeyEntry, read_roster_key
-from shiftproof.roster.summary import score_rosters
+from shiftproof.roster.score import RosterScore
+from shiftproof.roster.summary import score_rosters, scored_rosters
 from shiftproof.roster_report import (
     render_roster_comparison,
     render_roster_scores,
     summarise_rosters,
 )
 from shiftproof.scoring.answers import RulesMode
+from shiftproof.scoring.sides import sides_of
 from shiftproof.set_files import write_roster_files
 
 roster_app = typer.Typer(help="Fill the open slots of a week lawfully.")
@@ -137,6 +148,29 @@ def score(
     _require_unchanged_cases(key_file)
     report = score_rosters(cases, predictions, prices)
     typer.echo(_SCORE_RENDERERS[output_format](report), nl=False)
+
+
+@roster_app.command("compare")
+def compare_runs(
+    key_file: KeyFile,
+    a_file: EarlierAnswers,
+    b_file: NewAnswers,
+    first_attempt: FirstAttempt = False,
+    fail_if_worse: FailIfWorse = False,
+) -> None:
+    """Compare two answers files for the same set, case by case.
+
+    Takes the final attempt at each case, and reads the cases next to the key. A is the
+    earlier run and B the new one. Exits 0 whatever the verdict is, unless
+    --fail-if-worse is given, and 2 if the files cannot be compared.
+    """
+    cases = _read_cases(key_file)
+    a, b = read_attempts_to_compare(
+        key_file, (a_file, b_file), read_roster, first_attempt
+    )
+    _require_unchanged_cases(key_file)
+    sides = sides_of(cases, a, b, scored_rosters, RosterScore.passes)
+    print_comparison(sides, level_of(first_attempt), fail_if_worse)
 
 
 @roster_app.command("baselines")
