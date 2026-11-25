@@ -212,6 +212,19 @@ def test_first_attempts_have_to_be_in_both_files(sets: BuiltSets) -> None:
 
 
 @ONLY_SUITE_C
+def test_a_lawful_week_with_an_empty_slot_does_not_pass(sets: BuiltSets) -> None:
+    right = sets.answers("right", sets.everywhere("+"))
+    document = json.loads(right.read_text(encoding="utf-8"))
+    entries = document["runs"][0]["cases"].values()
+    for entry in entries:
+        entry["assignments"].pop()
+    not_full = sets.first / "not-full.json"
+    not_full.write_text(json.dumps(document), encoding="utf-8")
+    _, stdout, _ = compare(sets, right, not_full)
+    assert f"by A only {len(entries)}, by B only 0, by both 0, " in stdout
+
+
+@ONLY_SUITE_C
 def test_cases_that_were_changed_are_not_compared(sets: BuiltSets) -> None:
     """The checker judges the answers with these files."""
     answers = sets.answers("a", sets.everywhere("+"))
