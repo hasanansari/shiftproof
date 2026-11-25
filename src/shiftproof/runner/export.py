@@ -17,7 +17,7 @@ from shiftproof.scoring.answers import (
     RunInFile,
     Tokens,
 )
-from shiftproof.scoring.completion import object_in
+from shiftproof.scoring.completion import object_or_text
 from shiftproof.scoring.usage import total_of
 from shiftproof.wording import describe_invalid
 
@@ -42,14 +42,6 @@ def finished_log(log_file: Path, task: str) -> EvalLog:
         reason = log.error.message if log.error else log.status
         raise NoAnswersError(f"the run did not finish: {reason}\nits log is {log_file}")
     return log
-
-
-def entry_of(completion: str) -> object:
-    try:
-        return object_in(completion)
-    except ValueError:
-        # Kept as text, which the reader of the file turns into "no answer" and why.
-        return completion
 
 
 def _tokens_of(usage: ModelUsage) -> Tokens:
@@ -90,7 +82,7 @@ def meta_of(log: EvalLog, runs: Sequence[RunInFile], shape: type[MetaT]) -> Meta
 
 
 def _run(samples: Sequence[EvalSample]) -> RunInFile:
-    entries = {str(each.id): entry_of(each.output.completion) for each in samples}
+    entries = {str(each.id): object_or_text(each.output.completion) for each in samples}
     return RunInFile(tokens=tokens_in(samples), cases=entries)
 
 

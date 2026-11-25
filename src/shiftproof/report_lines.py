@@ -5,6 +5,7 @@ from typing import TypeVar
 
 from shiftproof.model import FrozenModel
 from shiftproof.scoring.answers import Meta, Tokens
+from shiftproof.scoring.repairs import Repairs
 from shiftproof.scoring.summary import Rate
 from shiftproof.scoring.usage import Cost, PassingCase, Usage
 from shiftproof.wording import counted, on_one_line
@@ -85,6 +86,17 @@ def group_lines(title: str, rates: Mapping[NameT, Rate]) -> list[str]:
     return [title, *(_group_line(name, rate) for name, rate in rates.items())]
 
 
+def repair_lines(repairs: Repairs, final: Rate) -> list[str]:
+    first = repairs.passed_first
+    failed_first = first.attempts - first.count
+    return [
+        f"passed on the first attempt: {with_count(first)}",
+        f"passed on the final attempt: {with_count(final)}",
+        f"repaired: {repairs.repaired} of the {failed_first} that failed at first",
+        f"mean number of attempts: {repairs.mean_attempts:.1f}",
+    ]
+
+
 def failure_line(failures: Mapping[NameT, int]) -> str:
     kinds = (f"{count} {kind}" for kind, count in failures.items() if count)
     return f"failures: {', '.join(kinds) or 'none'}"
@@ -117,6 +129,18 @@ def usage_lines(usage: Usage | None) -> list[str]:
     return [
         *(f"tokens in run {number}: {_in_and_out(run)}" for number, run in runs),
         *_passing_case_lines(usage.passing_case),
+    ]
+
+
+def attempt_lines(attempts: Sequence[str]) -> list[str]:
+    # The mark keeps a reply from passing for a line of this report.
+    return [
+        line
+        for number, text in enumerate(attempts, start=1)
+        for line in (
+            f"  attempt {number} of {len(attempts)}:",
+            *(f"    | {written}" for written in text.splitlines() or [""]),
+        )
     ]
 
 

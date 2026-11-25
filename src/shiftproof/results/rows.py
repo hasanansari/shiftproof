@@ -3,9 +3,9 @@
 from typing import NamedTuple
 
 from shiftproof.cover.methods import MethodKind
-from shiftproof.cover.repairs import Repairs
 from shiftproof.cover.summary import CoverScores
 from shiftproof.report_lines import percent, with_interval
+from shiftproof.scoring.repairs import Repairs
 from shiftproof.scoring.summary import Scores
 from shiftproof.scoring.usage import Usage, total_of
 

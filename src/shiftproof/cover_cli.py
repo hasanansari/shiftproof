@@ -20,7 +20,11 @@ from shiftproof.command_io import (
     write_manifest,
 )
 from shiftproof.compare_command import print_comparison, require_one_set
-from shiftproof.cover.answers import CoverPredictions, first_answers, read_decisions
+from shiftproof.cover.answers import (
+    CoverPredictions,
+    read_decision,
+    read_decisions,
+)
 from shiftproof.cover.build import build_covers
 from shiftproof.cover.compare import compare_cover_methods
 from shiftproof.cover.key import CoverKeyEntry, read_cover_key
@@ -34,6 +38,7 @@ from shiftproof.cover_report import (
 )
 from shiftproof.report_lines import render_as_json
 from shiftproof.scoring.answers import RulesMode
+from shiftproof.scoring.attempts import at_first
 from shiftproof.scoring.sides import sides_of
 from shiftproof.set_files import write_cover_files
 
@@ -103,9 +108,10 @@ def score(
 
 
 def _with_first_answers(file: Path, final: CoverPredictions) -> CoverPredictions:
-    if final.attempts is None:
+    first = at_first(final, read_decision)
+    if first is None:
         refuse(f"{file} does not say what the first attempts were")
-    return final._replace(runs=first_answers(final.attempts))
+    return first
 
 
 @cover_app.command("compare")

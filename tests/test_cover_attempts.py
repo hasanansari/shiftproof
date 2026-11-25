@@ -10,10 +10,10 @@ from typer.testing import CliRunner, Result
 
 from shiftproof.cli import app
 from shiftproof.cover.answers import read_decision, read_decisions
-from shiftproof.cover.repairs import Repairs
 from shiftproof.cover.score import CoverFailure
 from shiftproof.cover.summary import CoverReport, score_covers
 from shiftproof.scoring.answers import RulesMode
+from shiftproof.scoring.repairs import Repairs
 from shiftproof.scoring.stats import wilson_interval
 from tests.test_cover_scoring import (
     NOBODY,
@@ -133,6 +133,15 @@ def test_attempts_that_do_not_fit_the_answers_are_rejected(
 ) -> None:
     with pytest.raises(ValidationError, match=message):
         read_decisions(recorded(attempts=attempts))
+
+
+def test_an_attempt_that_python_takes_for_the_answer_is_not_the_answer() -> None:
+    one = {"cover": {"employee_id": "able", "unpaid_break_minutes": 1}}
+    true = json.dumps(one).replace(": 1}", ": true}")
+    assert json.loads(true) == one
+    run = {"cases": {"repaired": one}, "attempts": {"repaired": [true]}}
+    with pytest.raises(ValidationError, match="the last attempts are not the answers"):
+        read_decisions(json.dumps({"runs": [run]}).encode())
 
 
 def test_an_answer_may_be_kept_as_json_and_its_attempt_as_text() -> None:

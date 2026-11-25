@@ -13,7 +13,7 @@ pytest.importorskip("inspect_ai")
 from inspect_ai.log import EvalLog, EvalSample
 from inspect_ai.model import ChatMessage, Model, ModelOutput, ModelUsage, get_model
 
-from shiftproof.cover.answers import CoverRunInFile, read_decision
+from shiftproof.cover.answers import read_decision
 from shiftproof.cover.feedback import what_is_wrong
 from shiftproof.cover.situation import Situation
 from shiftproof.cover_report import render_situation
@@ -22,6 +22,7 @@ from shiftproof.runner.cover_prompt import PROMPT_VERSION, feedback_text, task_t
 from shiftproof.runner.cover_task import suite_b
 from shiftproof.runner.run import ask
 from shiftproof.scoring.answers import NoAnswersError, RulesMode
+from shiftproof.scoring.attempts import RunWithAttempts
 from tests.builders import SOME_SET, covers
 from tests.test_architecture import PACKAGE, modules_named_by
 from tests.test_cover_scoring import REFUSAL, giving
@@ -163,7 +164,7 @@ def test_export_has_every_attempt_and_adds_up_their_tokens(tmp_path: Path) -> No
         },
         "attempts": SCRIPT,
     }
-    assert exported.runs == (CoverRunInFile.model_validate(run),) * 2
+    assert exported.runs == (RunWithAttempts.model_validate(run),) * 2
 
 
 def test_an_unreadable_last_attempt_is_exported_as_text(tmp_path: Path) -> None:

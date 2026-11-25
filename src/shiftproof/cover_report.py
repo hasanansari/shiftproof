@@ -8,12 +8,12 @@ from shiftproof.cover.build import CoverCase
 from shiftproof.cover.compare import CoverComparison, CoverMethodScore
 from shiftproof.cover.key import Bucket, Candidate, Consequence, CoverKeyEntry
 from shiftproof.cover.methods import MethodKind
-from shiftproof.cover.repairs import Repairs
 from shiftproof.cover.score import CoverScore
 from shiftproof.cover.situation import Situation
 from shiftproof.cover.summary import CoverReport, CoverScores
 from shiftproof.report import as_json
 from shiftproof.report_lines import (
+    attempt_lines,
     failed_lines,
     failure_line,
     group_lines,
@@ -22,6 +22,7 @@ from shiftproof.report_lines import (
     origin_lines,
     pass_hat_k_lines,
     percent,
+    repair_lines,
     table_row,
     unknown_lines,
     usage_lines,
@@ -72,24 +73,13 @@ def _run_lines(report: CoverReport) -> list[str]:
     return [f"{_run_line(scores)}{note}" for scores in report.runs]
 
 
-def _repair_lines(repairs: Repairs, final: Rate) -> list[str]:
-    first = repairs.passed_first
-    failed_first = first.attempts - first.count
-    return [
-        f"passed on the first attempt: {with_count(first)}",
-        f"passed on the final attempt: {with_count(final)}",
-        f"repaired: {repairs.repaired} of the {failed_first} that failed at first",
-        f"mean number of attempts: {repairs.mean_attempts:.1f}",
-    ]
-
-
 def _rate_lines(report: CoverReport) -> list[str]:
     rates = _rates(report.all_runs)
     if report.repairs is None:
         return [f"{name}: {with_count(rate)}" for name, rate in rates.items()]
     _, *others = rates.items()
     return [
-        *_repair_lines(report.repairs, report.all_runs.passed),
+        *repair_lines(report.repairs, report.all_runs.passed),
         *(f"{name}, final answer: {with_count(rate)}" for name, rate in others),
     ]
 
@@ -132,18 +122,6 @@ def _answer_line(answer: Decision | NoAnswer) -> str:
     return f"  answered: {on_one_line(chosen)} (break {unpaid}){quoted}"
 
 
-def _attempt_lines(attempts: Sequence[str]) -> list[str]:
-    # The mark keeps a reply from passing for a line of this report.
-    return [
-        line
-        for number, text in enumerate(attempts, start=1)
-        for line in (
-            f"  attempt {number} of {len(attempts)}:",
-            *(f"    | {written}" for written in text.splitlines() or [""]),
-        )
-    ]
-
-
 def _failed_case_lines(score: CoverScore) -> list[str]:
     entry = score.key
     return [
@@ -151,7 +129,7 @@ def _failed_case_lines(score: CoverScore) -> list[str]:
         _key_line(entry),
         _answer_line(score.answer),
         *_found_lines(score.findings),
-        *_attempt_lines(score.attempts),
+        *attempt_lines(score.attempts),
     ]
 
 

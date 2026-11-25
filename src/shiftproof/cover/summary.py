@@ -2,17 +2,13 @@
 
 from collections import Counter
 from collections.abc import Sequence
+from itertools import chain
 
-from shiftproof.cover.answers import (
-    AttemptsInRun,
-    CoverMeta,
-    CoverPredictions,
-    CoverRun,
-)
+from shiftproof.cover.answers import CoverPredictions, CoverRun, read_decision
 from shiftproof.cover.key import Bucket, CoverKeyEntry
-from shiftproof.cover.repairs import Repairs, repairs_in
 from shiftproof.cover.score import CoverFailure, CoverScore, score_cover
 from shiftproof.model import FrozenModel
+from shiftproof.scoring.attempts import AttemptsInRun, MetaWithAttempts, at_first
 from shiftproof.scoring.matching import (
     NOT_IN_THE_RUN,
     UnknownCase,
@@ -20,6 +16,7 @@ from shiftproof.scoring.matching import (
     not_in_the_key,
     passes_per_case,
 )
+from shiftproof.scoring.repairs import Repairs, repairs_in
 from shiftproof.scoring.stats import pass_hat_k
 from shiftproof.scoring.summary import Rate, rate_of
 from shiftproof.scoring.usage import Prices, Usage, usage_of
@@ -40,7 +37,7 @@ class CoverScores(FrozenModel):
 
 
 class CoverReport(FrozenModel):
-    meta: CoverMeta | None
+    meta: MetaWithAttempts | None
     cases_not_asked: int
     usage: Usage | None
     runs: tuple[CoverScores, ...]
@@ -109,6 +106,17 @@ def scored_covers(
     ]
 
 
+def _repairs(
+    key: Sequence[CoverKeyEntry],
+    predictions: CoverPredictions,
+    final: Sequence[CoverScore],
+) -> Repairs | None:
+    first = at_first(predictions, read_decision)
+    if first is None:
+        return None
+    return repairs_in(final, [*chain.from_iterable(scored_covers(key, first))])
+
+
 def score_covers(
     key: Sequence[CoverKeyEntry],
     predictions: CoverPredictions,
@@ -116,7 +124,7 @@ def score_covers(
 ) -> CoverReport:
     asked, runs = asked_about(key, predictions.meta), predictions.runs
     by_run = scored_covers(asked, predictions)
-    scores = [score for run in by_run for score in run]
+    scores = [*chain.from_iterable(by_run)]
     passed = [score for score in scores if score.passes()]
     tokens = predictions.tokens
     return CoverReport(
@@ -125,7 +133,7 @@ def score_covers(
         usage=usage_of(tokens, len(passed), prices) if tokens else None,
         runs=tuple(map(_summarise, by_run)),
         all_runs=_summarise(scores),
-        repairs=repairs_in(scores) if predictions.attempts else None,
+        repairs=_repairs(asked, predictions, scores),
         pass_hat_k=pass_hat_k(passes_per_case(asked, passed), len(runs)),
         failed_cases=tuple(score for score in scores if not score.passes()),
         not_in_the_key=not_in_the_key(key, runs),

@@ -22,3 +22,11 @@ def object_in(completion: str) -> dict[str, object]:
     if not isinstance(document, dict):
         raise ValueError("not one JSON object: the JSON is something else")
     return document
+
+
+def object_or_text(completion: str) -> object:
+    try:
+        return object_in(completion)
+    except ValueError:
+        # Kept as text, which the reader of a file turns into "no answer" and why.
+        return completion
