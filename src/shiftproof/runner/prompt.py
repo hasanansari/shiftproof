@@ -2,13 +2,15 @@
 
 import json
 from collections.abc import Callable, Mapping
+from datetime import timedelta
 
 from shiftproof.checker import first_business_date
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.resolve import ResolvedConfig
 from shiftproof.config.schema import BreakTier, RestOption
 from shiftproof.model import Jurisdiction, Rota
-from shiftproof.report import render_rota_by_line
+from shiftproof.report import render_by_line
+from shiftproof.rules.daily_rest import WINDOW_LENGTH
 from shiftproof.scoring.answers import RulesMode
 from shiftproof.wording import counted
 
@@ -59,7 +61,7 @@ def _breaks_needed(tiers: tuple[BreakTier, ...]) -> str:
     )
 
 
-def weekly_hours(options: tuple[RestOption, ...]) -> int:
+def _weekly_hours(options: tuple[RestOption, ...]) -> int:
     # The longer periods are only for employees with fortnightly rest (A18).
     return min(options, key=lambda option: option.period_days).rest_hours
 
@@ -75,8 +77,8 @@ def _requirements(config: ResolvedConfig) -> dict[str, str]:
         f"{_breaks_needed(breaks.adult)}. For a young worker's shift it is "
         f"{_breaks_needed(breaks.young)}.",
         "weekly_rest": "in every week an adult has one unbroken rest of at least "
-        f"{weekly_hours(weekly.adult)} hours and a young worker one of at least "
-        f"{weekly_hours(weekly.young)} hours.",
+        f"{_weekly_hours(weekly.adult)} hours and a young worker one of at least "
+        f"{_weekly_hours(weekly.young)} hours.",
         "young_hours": "the working time of a young worker is at most "
         f"{young.max_hours_per_day} hours a day and "
         f"{young.max_hours_per_week} hours a week.",
@@ -132,6 +134,49 @@ def rules_text(config: ResolvedConfig, rules: RulesMode) -> str:
     return _RULES[rules](config)
 
 
+def _further_given(config: ResolvedConfig) -> str:
+    window = WINDOW_LENGTH // timedelta(hours=1)
+    daily = config.daily_rest.parameters.adult_min_hours
+    weekly = _weekly_hours(config.weekly_rest.parameters.adult)
+    return f"""\
+- An employee can work two shifts on one day. For such a day, daily rest is one \
+unbroken rest of the required length in the {window} hours from the start of each \
+shift. The working time of both shifts is added up, and the time between them counts \
+as a break.
+- An adult's weekly rest comes on top of daily rest, so it is at least \
+{weekly + daily} hours."""
+
+
+def _further_unspecified(_: ResolvedConfig) -> str:
+    return """\
+- An employee can work two shifts on one day if the rules are still met.
+- An adult's weekly rest comes on top of daily rest."""
+
+
+_FURTHER_READINGS: Mapping[RulesMode, Callable[[ResolvedConfig], str]] = {
+    RulesMode.GIVEN: _further_given,
+    RulesMode.UNSPECIFIED: _further_unspecified,
+}
+
+
+def further_readings(config: ResolvedConfig, rules: RulesMode) -> str:
+    """For the suites in which an answer adds shifts to the rota.
+
+    Nobody in Suite A works twice in a day or has a weekly rest that is open to doubt,
+    so the text that every suite has does not mention either (decision 152).
+    """
+    return _FURTHER_READINGS[rules](config)
+
+
+def checked_text(what_is_wrong: str, again: str) -> str:
+    """What a model reads after an answer that fails."""
+    return f"""\
+Your answer was checked. This is the result:
+
+{what_is_wrong}
+{again}"""
+
+
 def instructions(config: ResolvedConfig, rules: RulesMode) -> str:
     return f"""\
 You check a rota of workers in Great Britain against four rules. Find every breach of \
@@ -157,4 +202,4 @@ Reply with the object and nothing else."""
 
 def task_text(rota: Rota, rules: RulesMode) -> str:
     config = load_jurisdiction(Jurisdiction.GB, first_business_date(rota))
-    return f"{instructions(config, rules)}\n\nThe rota:\n\n{render_rota_by_line(rota)}"
+    return f"{instructions(config, rules)}\n\nThe rota:\n\n{render_by_line(rota)}"

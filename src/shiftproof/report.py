@@ -7,7 +7,7 @@ from datetime import date
 
 from shiftproof.cases.build import Case
 from shiftproof.checker import CheckResult
-from shiftproof.model import Finding, Rota, Severity
+from shiftproof.model import Finding, FrozenModel, Rota, Severity
 from shiftproof.wording import counted, on_one_line
 
 
@@ -61,14 +61,14 @@ def _with_a_line_for_each(value: object) -> str:
     return f"[\n{items}\n  ]"
 
 
-def render_rota_by_line(rota: Rota) -> str:
-    """The same JSON with one employee or shift a line, so a model can point at one.
+def render_by_line(shown: FrozenModel) -> str:
+    """The JSON of a case with one employee or shift a line, so a model can point at it.
 
-    It has no id, because the id of a rota in a set is the id of its case.
+    The id is left out, because in a set it is the id of the case.
     """
     fields = (
         f'  "{name}": {_with_a_line_for_each(value)}'
-        for name, value in rota.model_dump(exclude={"id"}).items()
+        for name, value in shown.model_dump(exclude={"id"}).items()
     )
     return "{\n" + ",\n".join(fields) + "\n}\n"
 
