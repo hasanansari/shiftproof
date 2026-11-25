@@ -324,7 +324,7 @@ NEEDS_REVIEW e01 2026-11-02 weekly_rest: longest rest in the week of 2026-11-02 
 Answer again with one JSON object of the same form, with an entry for every slot, and nothing else.
 ```
 
-It first names what does not fit the brief, which can be a slot or an employee that does not exist, a slot given twice, two slots that overlap or a slot left empty. The findings follow, as `shiftproof check` prints them for the shifts that fit. A reply that could not be read gets the reason for that instead.
+It first names what does not fit the brief, which can be a slot or an employee that does not exist, a slot given twice, two slots that overlap or a slot left empty. The findings follow, as `shiftproof check` prints them for the shifts that fit. Two slots that overlap are both left out of that check, since no rota can hold them, and what else is wrong with them only shows once the overlap is gone. A reply that could not be read gets the reason for that instead.
 
 Everything in the message is about the model's own answer. It does not say who could work `s19`, how close the answer came or how the reference solves the week. Any of that would do a part of the work for the model, and the final rate would then measure the message. The code that writes it gets the brief and the answer and has no access to the key ([decision 206](DECISIONS.md)). Each kind of line stops after 20 with a count of the rest, because a week without a single break has a finding for almost every slot ([decision 207](DECISIONS.md)).
 
@@ -389,4 +389,4 @@ The table shows the baselines and the probes on the same cases below the results
 
 The seeds, the cases and the keys are public, since anyone can build them with this package. A model that was trained after a seed was published here could have seen the rotas and their answers, and its score would say less. The way around that is a set from a seed that nobody has published. `compare` only takes runs on one set, so the numbers of such a run cannot be compared with the stored ones. Every model in that comparison has to be run on the new seed.
 
-Building the sets takes time. On my machine the table for ten copies takes under a second in Suite A and about four seconds in Suite B, and the test of the README pays that for each stored set.
+Building the sets takes time. On my machine the table for ten copies takes about a second in Suites A and C and about four seconds in Suite B, and the test of the README pays that for each stored set.
