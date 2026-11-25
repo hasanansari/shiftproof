@@ -181,7 +181,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 176. `results/` holds answers files and nothing else of a run ([Stored results](#stored-results))
 177. A result comes with the manifest of its set and without the cases or the key ([Stored results](#stored-results))
 178. No name and no file in `results/` has a date ([Stored results](#stored-results))
-179. `results add` is one command for both suites and takes the suite from the manifest ([Stored results](#stored-results))
+179. `results add` is one command for all suites and takes the suite from the manifest ([Stored results](#stored-results))
 180. The name of a result is made from the model, the rules, the attempts and the prompt version, with a hyphen for every character that is not a plain letter, a digit, a dot, an underscore or a hyphen ([Stored results](#stored-results))
 181. `verify` fails if the generator has changed since a result was stored, and there is no way to mark a result as old and keep it ([Stored results](#stored-results))
 182. The table in the README is written by `results table --write-readme`, and a test compares it with the files ([Stored results](#stored-results))
@@ -203,9 +203,19 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 198. `check_employee` checks one employee of a rota and leaves the others out ([Filling a week](#filling-a-week))
 199. There are four baselines and two probes ([Filling a week](#filling-a-week))
 200. `roster score` reads the cases next to the key ([Filling a week](#filling-a-week))
-201. `results add`, `results verify` and `results table` refuse Suite C for now, with one line and exit code 2 ([Filling a week](#filling-a-week))
+201. `results add`, `results verify` and `results table` refuse Suite C for now, with one line and exit code 2. Superseded by 212 ([Filling a week](#filling-a-week))
 202. An answer can pass with an adult who works more than 48 hours in the week ([Filling a week](#filling-a-week))
 203. `shiftproof roster` has `build`, `score` and `baselines`, with the options that they have in `shiftproof cover` ([Filling a week](#filling-a-week))
+204. The task text says that a lawful assignment of every slot exists ([Asking a model to fill a week](#asking-a-model-to-fill-a-week))
+205. Every answer that does not pass gets feedback, a lawful one with an empty slot as well ([Asking a model to fill a week](#asking-a-model-to-fill-a-week))
+206. The feedback holds only what is wrong with the model's own answer ([Asking a model to fill a week](#asking-a-model-to-fill-a-week))
+207. The overlaps and the findings in a message each stop after 20 lines, with a last line such as `and 7 more` ([Asking a model to fill a week](#asking-a-model-to-fill-a-week))
+208. The report has the pass rate, the lawful rate and the coverage for the first and for the final attempt ([Asking a model to fill a week](#asking-a-model-to-fill-a-week))
+209. Suites B and C share the loop, the export of its log, the reading of attempts and the lines of the report about them ([Asking a model to fill a week](#asking-a-model-to-fill-a-week))
+210. The rules in the text are word for word those of Suite B, with both readings of 152 ([Asking a model to fill a week](#asking-a-model-to-fill-a-week))
+211. `shiftproof roster` also has `run`, `export` and `compare`, with the options that they have in `shiftproof cover`, and `score` takes prices ([Asking a model to fill a week](#asking-a-model-to-fill-a-week))
+212. Results of Suite C are kept, verified and shown like those of the others, and the refusal of 201 is gone ([Asking a model to fill a week](#asking-a-model-to-fill-a-week))
+213. `roster run` has the same seven parameters and carries the fourth `noqa` for the limit in 15 ([Tooling and layout](#tooling-and-layout))
 <!-- index:end -->
 
 ## Time and ages
@@ -546,11 +556,31 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 **200.** `roster score` reads the cases next to the key. The key has no times and no birth dates, so the checker cannot run on the key alone. I could have put each brief into the key as well, and a set would then hold it twice. The score now depends on the case files, so the command exits 2 if they no longer fit the manifest. An edited slot could otherwise turn a failure into a pass.
 
-**201.** `results add`, `results verify` and `results table` refuse Suite C for now, with one line and exit code 2. No command runs a model on it yet, so there is nothing to keep. `verify` stops at such a set and reports nothing about the others. A line that says that the rest was verified would be easy to take for all of it.
+**201.** `results add`, `results verify` and `results table` refuse Suite C for now, with one line and exit code 2. No command runs a model on it yet, so there is nothing to keep. `verify` stops at such a set and reports nothing about the others. A line that says that the rest was verified would be easy to take for all of it. Superseded by 212.
 
 **202.** An answer can pass with an adult who works more than 48 hours in the week. No rule checks that limit, and the reference stays within it (111). In Suite B this is rare (143). Here `greedy_checked` does it in 119 of 360 cases and in 65 of the 150 that it passes, up to 57.9 hours. I left it in for the reason in 143. The limit is an average, normally over 17 weeks, and one week cannot show whether it is kept.
 
-**203.** `shiftproof roster` has `build`, `score` and `baselines`, with the options that they have in `shiftproof cover`. Prices, a comparison of two runs and repeated attempts are left out until there is a command that asks a model.
+**203.** `shiftproof roster` has `build`, `score` and `baselines`, with the options that they have in `shiftproof cover`. Prices, a comparison of two runs and repeated attempts are left out until there is a command that asks a model. Superseded by 211 for the last sentence.
+
+## Asking a model to fill a week
+
+**204.** The task text says that a lawful assignment of every slot exists. It is true of every case (196). If the text said nothing, a model that finds no one for a slot could not tell whether it had missed somebody or the week cannot be filled, and the answer has no way to say the second. The sentence takes that doubt away and says nothing about how to fill the week. The price is that the suite cannot show whether a model would notice a week that cannot be filled. Suite B asks that question about a single shift.
+
+**205.** Every answer that does not pass gets feedback, a lawful one with an empty slot as well. In Suite B the loop leaves a refusal alone, because asking again would say that somebody can cover (146). Here the text has said already that the week can be filled (204), so a message about an empty slot tells the model nothing new about the answer. A case therefore ends with a pass or with the last attempt.
+
+**206.** The feedback holds only what is wrong with the model's own answer. It lists slots that do not exist, are given twice, overlap or are empty, employees who do not exist, and the findings that `shiftproof check` prints. It never says who could take a slot, and it leaves out everything about the reference. How many slots were filled is left out too, and so is the line of `check` that counts the findings, because neither says anything that the list does not. `judge` works all of this out from the brief and the answer and has no parameter for the key. The scorer uses the same function, so the loop and the score cannot disagree about a pass. As in Suite B (147), a finding names the limit that was missed, and with `--rules unspecified` only the first attempt shows what a model knew.
+
+**207.** The overlaps and the findings in a message each stop after 20 lines, with a last line such as `and 7 more`. The same holds for the reasons why a reply could not be read. A message without a limit can be longer than the task. One employee with all 40 slots of a week has 92 overlaps, and a week without a break has a finding for almost every slot. The limit rarely matters for an ordinary answer. On 180 weeks no answer of a method without a model had more than 18 findings. Ids that belong to one problem share a line, which is never cut, so a model always sees every empty slot.
+
+**208.** The report has the pass rate, the lawful rate and the coverage for the first and for the final attempt. Suite B compares only the pass rate (149). Between two attempts at a week a model can fill more slots and break more rules without passing either time, and the pass rate alone would not show that. The bands and the kinds of failure are those of the final answers.
+
+**209.** Suites B and C share the loop, the export of its log, the reading of attempts and the lines of the report about them. The loop takes a function that turns a reply into the next message, and each suite has its own. The last attempt still has to be the final answer (149). The two are now compared as the JSON that was written, and Suite B compared the decisions that were read from them. That also tells `true` from `1`, which Python takes for equal.
+
+**210.** The rules in the text are word for word those of Suite B, with both readings of 152. An employee can have two slots on one day here (195). A separate script followed the text and nothing else, on 360 weeks with six random variants of an answer for each. It agreed with the checker about all 12,690 weeks of an employee, and 1,006 of those had two slots on a day. The script is not part of the repository.
+
+**211.** `shiftproof roster` also has `run`, `export` and `compare`, with the options that they have in `shiftproof cover`, and `score` takes prices. `compare` reads the cases next to the key for the reason in 200 and refuses them if they have changed.
+
+**212.** Results of Suite C are kept, verified and shown like those of the others, and the refusal of 201 is gone. Its table has the first and the final pass rate, the lawful rate and the coverage, both for the final attempt, and then the repairs and the tokens. The reference stands below the baselines and the probes as `reference (from the key)`. As in Suite B (183), the methods answer once, so their first attempt and their repairs are `n/a`.
 
 ## Sets and comparisons
 
@@ -582,7 +612,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 **178.** No name and no file in `results/` has a date. The fingerprint says which cases were asked, and the file name says which model, rules and prompt. A date would add nothing that I could check, and it would invite claims about which model was ahead at some time.
 
-**179.** `results add` is one command for both suites and takes the suite from the manifest. In 131 the suites got commands of their own because they need different ones. Here both need the same three, and a `--suite` option could only repeat what the manifest says or contradict it.
+**179.** `results add` is one command for all suites and takes the suite from the manifest. In 131 the suites got commands of their own because they need different ones. Here all of them need the same three, and a `--suite` option could only repeat what the manifest says or contradict it.
 
 **180.** The name of a result is made from the model, the rules, the attempts and the prompt version, with a hyphen for every character that is not a plain letter, a digit, a dot, an underscore or a hyphen. `a/b` and `a-b` therefore share a name. A second result with a name that is taken is refused, and there is no option to replace the first. A result is a claim in public, so taking one away should be a step of its own.
 
@@ -607,6 +637,8 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 **144.** The runner opens the model in a step of its own with `get_model`, which is public, and catches every exception from that one call. What Inspect raises there is about the name, the key or a missing package, and its message goes to the user. The private class of 129 is no longer needed, and a new release of Inspect can move it without breaking anything here. A bug inside Inspect's own code for a provider would be shown as one line too, without a traceback.
 
 **153.** `cover run` has seven parameters and carries the third `noqa` for the limit in 15.
+
+**213.** `roster run` has the same seven parameters and carries the fourth `noqa` for the limit in 15.
 
 **1.** I develop on Python 3.15 and support 3.11 onwards. That gives me the newest interpreter locally without raising the floor for users.
 
