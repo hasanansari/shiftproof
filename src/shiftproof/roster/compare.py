@@ -4,6 +4,7 @@ from collections import Counter
 from collections.abc import Sequence
 
 from shiftproof.model import FrozenModel
+from shiftproof.roster.answers import RosterPredictions
 from shiftproof.roster.key import Band, RosterCase
 from shiftproof.roster.methods import (
     MethodKind,
@@ -13,7 +14,6 @@ from shiftproof.roster.methods import (
     reference,
 )
 from shiftproof.roster.summary import RosterScores, score_rosters
-from shiftproof.scoring.answers import Predictions
 
 
 class RosterMethodScore(FrozenModel):
@@ -34,7 +34,7 @@ def score_method(
     method: RosterMethod, cases: Sequence[RosterCase]
 ) -> RosterMethodScore:
     answers = method.answer_all([case.brief for case in cases])
-    report = score_rosters(cases, Predictions(answers))
+    report = score_rosters(cases, RosterPredictions(answers))
     return RosterMethodScore(
         name=method.name,
         kind=method.kind,

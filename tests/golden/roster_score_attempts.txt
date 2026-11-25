@@ -1,0 +1,45 @@
+model: maker/name
+prompt v1, rules given, 1 epoch of 4 cases
+up to 3 attempts for each case
+4 cases, 1 run, with 95% intervals
+passed on the first attempt: 25% (5-70), 1 of 4
+passed on the final attempt: 50% (15-85), 2 of 4
+repaired: 1 of the 3 that failed at first
+mean number of attempts: 2.0
+lawful on the first attempt: 50% (15-85), 2 of 4
+lawful on the final attempt: 75% (30-95), 3 of 4
+coverage on the first attempt: 93.8%
+coverage on the final attempt: 70.0%
+failures: 1 overlap, 1 incomplete
+loose, 3 cases, all for the final answers
+  passed: 67% (21-94), 2 of 3
+  lawful: 67% (21-94), 2 of 3
+  coverage: 66.7%
+  failures: 1 overlap
+normal, 1 case, all for the final answers
+  passed: 0% (0-79), 0 of 1
+  lawful: 100% (21-100), 1 of 1
+  coverage: 80.0%
+  failures: 1 incomplete
+tokens in run 1: 9,000 in, 600 out
+tokens per passing case: 4,500 in, 300 out
+
+2 of 2 failed cases
+given-up, run 1, loose: overlap
+  filled 0 of 4 slots
+  overlap: s01, s02
+  incomplete: s03, s04
+  attempt 1 of 3:
+    | {"assignments": [{"slot": "s01", "employee_id": "e01", "unpaid_break_minutes": 0}, {"slot": "s02", "employee_id": "e02", "unpaid_break_minutes": 20}, {"slot": "s03", "employee_id": "e01", "unpaid_break_minutes": 0}]}
+  attempt 2 of 3:
+    | I cannot do this.
+    | failures: none
+  attempt 3 of 3:
+    | {"assignments": [{"slot": "s01", "employee_id": "e01", "unpaid_break_minutes": 0}, {"slot": "s02", "employee_id": "e01", "unpaid_break_minutes": 0}]}
+worse, run 1, normal: incomplete
+  filled 4 of 5 slots
+  incomplete: s05
+  attempt 1 of 2:
+    | {"assignments": [{"slot": "s01", "employee_id": "e01", "unpaid_break_minutes": 10}, {"slot": "s02", "employee_id": "e01", "unpaid_break_minutes": 10}, {"slot": "s03", "employee_id": "e01", "unpaid_break_minutes": 10}, {"slot": "s04", "employee_id": "e01", "unpaid_break_minutes": 10}, {"slot": "s05", "employee_id": "e01", "unpaid_break_minutes": 10}]}
+  attempt 2 of 2:
+    | {"assignments": [{"slot": "s01", "employee_id": "e01", "unpaid_break_minutes": 20}, {"slot": "s02", "employee_id": "e01", "unpaid_break_minutes": 20}, {"slot": "s03", "employee_id": "e01", "unpaid_break_minutes": 20}, {"slot": "s04", "employee_id": "e01", "unpaid_break_minutes": 20}]}

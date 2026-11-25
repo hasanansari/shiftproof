@@ -4,13 +4,8 @@ from collections.abc import Mapping
 
 from shiftproof.model import FrozenModel
 from shiftproof.roster.brief import Assignment
-from shiftproof.scoring.answers import (
-    AnswersFile,
-    NoAnswer,
-    Predictions,
-    predictions_in,
-    read_entry,
-)
+from shiftproof.scoring.answers import NoAnswer, read_entry
+from shiftproof.scoring.attempts import AttemptedPredictions, read_attempts
 
 
 class Roster(FrozenModel):
@@ -28,5 +23,8 @@ def read_roster(entry: object) -> RosterAnswer:
     return read_entry(entry, Roster)
 
 
-def read_rosters(document: bytes) -> Predictions[RosterAnswer]:
-    return predictions_in(AnswersFile.model_validate_json(document), read_roster)
+RosterPredictions = AttemptedPredictions[RosterAnswer]
+
+
+def read_rosters(document: bytes) -> RosterPredictions:
+    return read_attempts(document, read_roster)

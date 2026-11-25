@@ -2,10 +2,11 @@
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from itertools import chain, starmap
+from itertools import chain
 
 from shiftproof.report import as_json, finding_line
 from shiftproof.report_lines import (
+    attempt_lines,
     failed_lines,
     failure_line,
     heading_lines,
@@ -13,6 +14,7 @@ from shiftproof.report_lines import (
     origin_lines,
     pass_hat_k_lines,
     percent,
+    repair_lines,
     unknown_lines,
     usage_lines,
     with_count,
@@ -25,6 +27,7 @@ from shiftproof.roster.methods import MethodKind
 from shiftproof.roster.score import RosterScore
 from shiftproof.roster.summary import RosterReport, RosterScores, Tally
 from shiftproof.scoring.answers import NoAnswer
+from shiftproof.scoring.repairs import Repairs
 from shiftproof.wording import counted, on_one_line
 
 _MARKS = {MethodKind.BASELINE: "", MethodKind.PROBE: "*", MethodKind.REFERENCE: "+"}
@@ -67,8 +70,26 @@ def _tally_lines(tally: Tally) -> list[str]:
     ]
 
 
-def _band_lines(band: Band, tally: Tally) -> list[str]:
-    heading = f"{band}, {counted(tally.cases, 'case', 'cases')}"
+def _lines_of_both_attempts(repairs: Repairs, first: Tally, final: Tally) -> list[str]:
+    return [
+        *repair_lines(repairs, final.passed),
+        f"lawful on the first attempt: {with_count(first.lawful)}",
+        f"lawful on the final attempt: {with_count(final.lawful)}",
+        f"coverage on the first attempt: {_coverage(first)}",
+        f"coverage on the final attempt: {_coverage(final)}",
+        failure_line(final.failures),
+    ]
+
+
+def _total_lines(report: RosterReport) -> list[str]:
+    total = report.all_runs.total
+    if report.repairs is None or report.first_attempt is None:
+        return _tally_lines(total)
+    return _lines_of_both_attempts(report.repairs, report.first_attempt, total)
+
+
+def _band_lines(band: Band, tally: Tally, note: str) -> list[str]:
+    heading = f"{band}, {counted(tally.cases, 'case', 'cases')}{note}"
     return [heading, *(f"  {line}" for line in _tally_lines(tally))]
 
 
@@ -90,18 +111,24 @@ def _failed_case_lines(score: RosterScore) -> list[str]:
     return [
         f"{on_one_line(entry.id)}, run {score.run}, {entry.band}: {score.failure}",
         *(f"  {line}" for line in _what_went_wrong(score)),
+        *attempt_lines(score.attempts),
     ]
 
 
 def render_roster_scores(report: RosterReport) -> str:
     scores = report.all_runs
+    note = ", all for the final answers" if report.repairs else ""
     lines = [
         *origin_lines(report.meta),
         *not_asked_lines(report.cases_not_asked),
-        *heading_lines(scores.total.cases, list(map(_run_line, report.runs))),
-        *_tally_lines(scores.total),
+        *heading_lines(
+            scores.total.cases, [f"{_run_line(run)}{note}" for run in report.runs]
+        ),
+        *_total_lines(report),
         *pass_hat_k_lines(report.pass_hat_k),
-        *chain.from_iterable(starmap(_band_lines, scores.by_band.items())),
+        *chain.from_iterable(
+            _band_lines(band, tally, note) for band, tally in scores.by_band.items()
+        ),
         *usage_lines(report.usage),
         *failed_lines(list(map(_failed_case_lines, report.failed_cases))),
         *unknown_lines(len(report.not_in_the_key)),

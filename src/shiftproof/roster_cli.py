@@ -9,14 +9,23 @@ import typer
 from shiftproof.case_set import MANIFEST, Suite, case_files
 from shiftproof.command_io import (
     OutputFormat,
+    prices_from,
     read_input,
     refuse,
     require_same_set,
+    require_token_counts,
     require_unused,
     verified_fingerprint,
     write_manifest,
 )
-from shiftproof.command_options import AnswersFile, Format, KeyFile, NewDirectory
+from shiftproof.command_options import (
+    AnswersFile,
+    Format,
+    KeyFile,
+    NewDirectory,
+    PriceIn,
+    PriceOut,
+)
 from shiftproof.report_lines import render_as_json
 from shiftproof.roster.answers import read_rosters
 from shiftproof.roster.brief import Brief
@@ -97,17 +106,21 @@ def score(
     key_file: KeyFile,
     answers_file: AnswersFile,
     output_format: Format = OutputFormat.TEXT,
+    price_in: PriceIn = None,
+    price_out: PriceOut = None,
 ) -> None:
     """Judge an agent's rosters with the checker, and count the slots they fill.
 
     Reads the cases next to the key. Exits 0 however poor the score is, and 2 if a file
     cannot be read or used.
     """
+    prices = prices_from(price_in, price_out)
     cases = _read_cases(key_file)
     predictions = read_input(answers_file, read_rosters)
+    require_token_counts(answers_file, predictions.tokens, prices)
     require_same_set(predictions.meta, key_file)
     _require_unchanged_cases(key_file)
-    report = score_rosters(cases, predictions)
+    report = score_rosters(cases, predictions, prices)
     typer.echo(_SCORE_RENDERERS[output_format](report), nl=False)
 
 
