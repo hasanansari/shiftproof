@@ -249,3 +249,14 @@ def test_a_suite_does_not_export_a_log_of_another(tmp_path: Path) -> None:
         assert result.exit_code == 2
         assert result.stderr == f"{log} is a log of suite_c, not of {suite}\n"
     assert not (tmp_path / "answers.json").exists()
+
+
+def test_readme_shows_the_start_of_a_real_mock_run(tmp_path: Path) -> None:
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    weeks = tmp_path / "open-weeks"
+    command("roster", "build", "--seed", 1, "--copies", 3, "--out", weeks)
+    options = (*MOCK, "--limit", 3, "--out", tmp_path / "out")
+    report = command("roster", "run", weeks, *options).stdout
+    _, _, after = readme.partition("this mock run of Suite C starts with:\n\n")
+    lines = report.splitlines(keepends=True)
+    assert after.startswith(f"```text\n{''.join(lines[:9])}```\n")
