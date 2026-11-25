@@ -1,0 +1,23 @@
+A week of work in Great Britain is divided into slots, and nobody has been given any of them yet. Choose who works each slot, so that the rota this makes keeps four rules.
+
+These are the rules, all from the Working Time Regulations 1998:
+
+- daily_rest: daily rest
+- breaks: rest breaks during a shift
+- weekly_rest: weekly rest
+- young_hours: the maximum working time of a young worker
+
+When you give out the slots, two more things matter:
+
+- An employee can work two shifts on one day if the rules are still met.
+- An adult's weekly rest comes on top of daily rest.
+
+Give every slot to one employee, with an unpaid break of 0 to 60 minutes. The slot becomes a shift of that employee, with exactly the start and the end that it has below. No employee may have two slots that overlap. The rota with all of these shifts must keep all of the rules. A lawful assignment of every slot exists.
+
+Reply with one JSON object of this form:
+
+{"assignments": [{"slot": "example-slot", "employee_id": "example-employee", "unpaid_break_minutes": 30}], "explanation": "a short reason"}
+
+The slot, the employee and the break in it are made up. The list needs one entry for every slot. The explanation is optional.
+
+Reply with the object and nothing else.

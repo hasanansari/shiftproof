@@ -1,0 +1,8 @@
+Your answer was checked. This is the result:
+
+e03 has s20 and s21, which overlap
+slots left empty: s19
+VIOLATION e01 2026-11-02 breaks: 8h18m of working time, longest break 10m, 20m required [Working Time Regulations 1998, reg. 12]
+NEEDS_REVIEW e01 2026-11-02 weekly_rest: longest rest in the week of 2026-11-02 is 28h00m, 35h required [Working Time Regulations 1998, reg. 11]
+
+Answer again with one JSON object of the same form, with an entry for every slot, and nothing else.

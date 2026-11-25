@@ -1,7 +1,7 @@
 """A week that nobody works yet: the employees, and the slots that need one of them."""
 
 from collections.abc import Iterable
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Annotated, Self
 from zoneinfo import ZoneInfo
 
@@ -71,11 +71,17 @@ class Brief(FrozenModel):
 
     @model_validator(mode="after")
     def _require_slots_to_start_in_period(self) -> Self:
-        zone = ZoneInfo(self.timezone)
         for slot in self.slots:
-            if not self.period.includes(slot.start.astimezone(zone).date()):
+            if not self.period.includes(self._date_of(slot)):
                 raise ValueError(f"slot {slot.id!r} starts outside the period")
         return self
+
+    def _date_of(self, slot: Slot) -> date:
+        return slot.start.astimezone(ZoneInfo(self.timezone)).date()
+
+    def first_date(self) -> date:
+        """The one that decides which parameters apply once every slot is filled."""
+        return min(map(self._date_of, self.slots))
 
     def filled_by(self, assignments: Iterable[Assignment]) -> Rota:
         """The rota that valid assignments make. It has no slot that they leave out."""
