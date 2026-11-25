@@ -1,6 +1,6 @@
 # Design
 
-A language model gets one of two jobs in shiftproof, to say what is wrong with a rota or to find cover when somebody calls in sick. Everything after that is code. A third job is half built. In it the model fills a whole week of open slots, and the cases, the scorer and the baselines are there, but no command asks a model yet.
+A language model gets one of three jobs in shiftproof, to say what is wrong with a rota, to find cover when somebody calls in sick or to fill a week of open slots. Everything after that is code.
 
 The checker runs four rules on a rota, under dated legal parameters with their sources. A generator writes rotas that pass all of the rules, and changing one in a known way gives a case with a known answer. Taking a shift out of one gives a sick call, and taking all of them out gives a week to fill. A runner puts these cases to a model, a scorer compares the answers with the key, and the answers of real runs can be kept and scored again. The runner has been tried on a few cases with a model on a local Ollama server, to see that the parts work together. Only the checker knows Ireland. The rest is Great Britain only.
 
@@ -8,7 +8,7 @@ The checker runs four rules on a rota, under dated legal parameters with their s
 
 I kept models out of the judging because a model's verdict is hard to reproduce or audit. Every check and all arithmetic are plain deterministic code and no model scores compliance, so a result can be reproduced and traced to the rule that produced it.
 
-A model is asked for claims about a rota or for one colleague and a break, and it never decides whether an answer is right. Its answer is validated as JSON against typed Pydantic models, and one that does not validate cannot pass. A rota is validated in the same way before a rule sees it, and that already catches some bad ones. Validation rejects overlapping shifts for one person, for example, and a shift for someone the rota does not list as an employee.
+A model is asked for claims about a rota, for one colleague and a break, or for an employee and a break for every slot of a week, and it never decides whether an answer is right. Its answer is validated as JSON against typed Pydantic models, and one that does not validate cannot pass. A rota is validated in the same way before a rule sees it, and that already catches some bad ones. Validation rejects overlapping shifts for one person, for example, and a shift for someone the rota does not list as an employee.
 
 The same rota and configuration must give the same findings. A rota cannot change after validation, so no rule can alter what the next one reads. Findings have a total sort order, so once sorted they come out the same whatever order the rules ran in.
 
@@ -303,7 +303,38 @@ Over 40 seeds with three copies each, which is 360 cases, the methods did this:
 
 `greedy_checked` asks the checker about 200 times for one case. Every rule reads the shifts of one employee at a time, so whether `e03` can take one more slot does not depend on what the others do, and only the shifts of `e03` are checked. That takes 0.09 ms, and the whole rota takes 0.82 ms. Two things do come from the whole rota. The first is the date that decides which parameters apply, and it is passed on. The second is the time that the rota covers if it declares no period, which is why `check_employee` refuses such a rota. A test compares it with the whole check on 200 random rosters. The scorer needs the findings of everybody and runs the whole check ([decision 198](DECISIONS.md)).
 
-A pass says that the week is full and that the checker found nothing. No rule counts an adult's hours in a week. The reference stays within 48, and an answer need not. `greedy_checked` gives an adult more than 48 hours in 119 of the 360 cases, up to 57.9, and 65 of its 150 passes are among them ([decision 202](DECISIONS.md)). Results of Suite C cannot be kept in `results/` yet, and there is no command that compares two runs.
+A pass says that the week is full and that the checker found nothing. No rule counts an adult's hours in a week. The reference stays within 48, and an answer need not. `greedy_checked` gives an adult more than 48 hours in 119 of the 360 cases, up to 57.9, and 65 of its 150 passes are among them ([decision 202](DECISIONS.md)).
+
+## Asking a model to fill a week
+
+`shiftproof roster run` puts the weeks of a set to a model, in the loop of Suite B. The model answers, the core checks the answer, and if it does not pass the model reads why and answers again. There are three attempts unless `--attempts` says otherwise. Suite C brings its own text and its own check, and the loop around them is the same code ([decision 209](DECISIONS.md)).
+
+The text states the rules as Suite B does, then lists the employees and the slots and asks for an entry for every slot. It also says that a lawful assignment of every slot exists. That is true of every week in this suite, and a model that was not told could leave a hard slot empty and be right to wonder whether anybody can work it ([decision 204](DECISIONS.md)).
+
+An answer that does not pass is followed by a message like this one:
+
+```text
+Your answer was checked. This is the result:
+
+e03 has s20 and s21, which overlap
+slots left empty: s19
+VIOLATION e01 2026-11-02 breaks: 8h18m of working time, longest break 10m, 20m required [Working Time Regulations 1998, reg. 12]
+NEEDS_REVIEW e01 2026-11-02 weekly_rest: longest rest in the week of 2026-11-02 is 28h00m, 35h required [Working Time Regulations 1998, reg. 11]
+
+Answer again with one JSON object of the same form, with an entry for every slot, and nothing else.
+```
+
+It first names what does not fit the brief, which can be a slot or an employee that does not exist, a slot given twice, two slots that overlap or a slot left empty. The findings follow, as `shiftproof check` prints them for the shifts that fit. A reply that could not be read gets the reason for that instead.
+
+Everything in the message is about the model's own answer. It does not say who could work `s19`, how close the answer came or how the reference solves the week. Any of that would do a part of the work for the model, and the final rate would then measure the message. The code that writes it gets the brief and the answer and has no access to the key ([decision 206](DECISIONS.md)). Each kind of line stops after 20 with a count of the rest, because a week without a single break has a finding for almost every slot ([decision 207](DECISIONS.md)).
+
+No answer in this suite is a refusal, so every one that fails is sent back, also a lawful one with an empty slot ([decision 205](DECISIONS.md)). Suite B lets a refusal stand because a reply to it would give away that somebody can cover. Here the task has said from the start that the week can be filled.
+
+The loop measures whether a model can use a checker on a hard assignment. One answer places up to 40 shifts, and a shift that moves to somebody else can break a rule there. `greedy_checked` asks the checker about 200 times for one week, slot by slot, and passes 41.7 percent of them. A model hears from it twice at most, each time about a whole week. Whether it knows the law is a question for the first attempt, and only with `--rules unspecified`, because a finding names the limit that was missed.
+
+The report gives the pass rate, the lawful rate and the coverage for the first and for the final attempt ([decision 208](DECISIONS.md)). The pass rate can stay the same while the answers change a lot. Say a model leaves 8 of 38 slots empty at first and breaks no rule, and then fills all of them and breaks one. Both attempts fail. The coverage rises from 79 to 100 percent and the lawful rate falls, so the two together show that it filled the week at the cost of a rule.
+
+A brief is long. The longest of 540 has 40 slots and makes a text of 3,031 tokens, counted with the `o200k_base` encoding of tiktoken, and another model's own encoding can need more. Every attempt sends the text again with all the answers and messages so far, and the window of a local model has to hold all of it.
 
 ## Which set the answers belong to
 
@@ -319,9 +350,9 @@ A match means that the answers were made on these case files. It does not mean t
 
 ## Comparing two runs
 
-`shiftproof compare` and `shiftproof cover compare` take a key and two answers files, A and B, and say whether one did better. Both files have to name the set of the key. A difference between two sets would look just like a difference between two models, so there is no way to compare without knowing the set, and no option that forces it ([decision 159](DECISIONS.md)).
+`shiftproof compare`, `cover compare` and `roster compare` take a key and two answers files, A and B, and say whether one did better. Both files have to name the set of the key. A difference between two sets would look just like a difference between two models, so there is no way to compare without knowing the set, and no option that forces it ([decision 159](DECISIONS.md)).
 
-Each case has a pass rate in each file, which is the share of its runs that passed. A case passes as it does for `score`. In Suite A the answer has to be exact. In Suite B the final attempt counts, and with `--first-attempt` the first one, which leaves out what the model learned from the checker. If one run was limited, the cases it was never asked about are left out for both ([decision 160](DECISIONS.md)).
+Each case has a pass rate in each file, which is the share of its runs that passed. A case passes as it does for `score`. In Suite A the answer has to be exact. In Suites B and C the final attempt counts, and with `--first-attempt` the first one, which leaves out what the model learned from the checker. If one run was limited, the cases it was never asked about are left out for both ([decision 160](DECISIONS.md)).
 
 The report starts with the pass rate of each file and its interval, as `score` prints them. Those two intervals cannot settle the question. Each allows for the luck of getting easy or hard cases, but both files had the same cases and the same luck. The comparison therefore takes the difference between B and A in every case and asks how far the mean of these differences depends on which cases are in the set. It draws as many cases as there are, with repeats, and takes the mean of their differences. That is done 10,000 times, and the middle 95 percent of the results are the interval. This is a paired bootstrap, and its seed is fixed so that the same files always print the same text ([decision 161](DECISIONS.md)).
 

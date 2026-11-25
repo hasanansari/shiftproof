@@ -133,3 +133,10 @@ def test_feedback_message_is_recorded_with_the_version_of_the_prompt() -> None:
     assert said
     recorded = GOLDEN / f"roster_feedback_{PROMPT_VERSION}.txt"
     assert feedback_text(said) + "\n" == recorded.read_text(encoding="utf-8")
+
+
+def test_design_quotes_the_recorded_feedback() -> None:
+    design = GOLDEN.parents[1] / "docs" / "DESIGN.md"
+    recorded = GOLDEN / f"roster_feedback_{PROMPT_VERSION}.txt"
+    quoted = f"```text\n{recorded.read_text(encoding='utf-8')}```\n"
+    assert quoted in design.read_text(encoding="utf-8")
