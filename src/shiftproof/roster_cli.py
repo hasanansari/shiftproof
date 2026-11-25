@@ -9,6 +9,7 @@ import typer
 from shiftproof.case_set import MANIFEST, Suite, case_files
 from shiftproof.command_io import (
     OutputFormat,
+    needing_inspect,
     prices_from,
     read_input,
     refuse,
@@ -16,15 +17,21 @@ from shiftproof.command_io import (
     require_token_counts,
     require_unused,
     verified_fingerprint,
+    write,
     write_manifest,
 )
 from shiftproof.command_options import (
     AnswersFile,
     Format,
     KeyFile,
+    LogFile,
+    ModelName,
+    MostAttempts,
     NewDirectory,
+    NewFile,
     PriceIn,
     PriceOut,
+    Rules,
 )
 from shiftproof.report_lines import render_as_json
 from shiftproof.roster.answers import read_rosters
@@ -38,6 +45,7 @@ from shiftproof.roster_report import (
     render_roster_scores,
     summarise_rosters,
 )
+from shiftproof.scoring.answers import RulesMode
 from shiftproof.set_files import write_roster_files
 
 roster_app = typer.Typer(help="Fill the open slots of a week lawfully.")
@@ -85,15 +93,22 @@ def _sizes_said(key: Sequence[RosterKeyEntry]) -> list[tuple[str, int, int]]:
     return sorted((entry.id, entry.employees, entry.slots) for entry in key)
 
 
-def _read_cases(key_file: Path) -> list[RosterCase]:
-    """The key has no times and no ages, so the briefs next to it are needed too."""
+def _read_briefs(directory: Path) -> list[Brief]:
+    files = case_files(directory / "cases")
+    return [read_input(path, Brief.model_validate_json) for path in files]
+
+
+def _with_key(key_file: Path, briefs: Sequence[Brief]) -> list[RosterCase]:
     key = read_input(key_file, read_roster_key)
-    files = case_files(key_file.with_name("cases"))
-    briefs = [read_input(path, Brief.model_validate_json) for path in files]
     if _sizes_in(briefs) != _sizes_said(key):
         refuse(f"the cases in {key_file.parent} are not the ones in its key")
     by_id = {brief.id: brief for brief in briefs}
     return [RosterCase(by_id[entry.id], entry) for entry in key]
+
+
+def _read_cases(key_file: Path) -> list[RosterCase]:
+    """The key has no times and no ages, so the briefs next to it are needed too."""
+    return _with_key(key_file, _read_briefs(key_file.parent))
 
 
 def _require_unchanged_cases(key_file: Path) -> None:
@@ -135,3 +150,61 @@ def show_baselines(
     """
     comparison = compare_roster_methods(_read_cases(directory / "key.json"))
     typer.echo(_COMPARISON_RENDERERS[output_format](comparison), nl=False)
+
+
+def _read_briefs_to_ask(directory: Path) -> list[Brief]:
+    briefs = _read_briefs(directory)
+    if not briefs:
+        refuse(f"there are no cases in {directory / 'cases'}")
+    return briefs
+
+
+# Seven options again, as in cover run.
+@roster_app.command("run")
+def run_model(  # noqa: PLR0913
+    directory: Annotated[Path, typer.Argument(metavar="SET_DIR")],
+    *,
+    model: ModelName,
+    out: NewDirectory,
+    epochs: Annotated[
+        int, typer.Option(min=1, help="How often to ask about each week.")
+    ] = 1,
+    rules: Rules = RulesMode.GIVEN,
+    attempts: MostAttempts = 3,
+    limit: Annotated[
+        int | None, typer.Option(min=1, help="Ask about the first cases only.")
+    ] = None,
+) -> None:
+    """Ask a model to fill the weeks of a set, and score its answers.
+
+    An answer that fails is sent back with what is wrong with it. Exits 0 however poor
+    the score is, and 2 if there are no answers to score.
+    """
+    with needing_inspect():
+        from shiftproof.runner.roster_task import export_roster_log, suite_c
+        from shiftproof.runner.run import add_scores, write_answers
+        from shiftproof.runner.scorer import lawful_roster
+
+        require_unused(out)
+        briefs = _read_briefs_to_ask(directory)
+        fingerprint = verified_fingerprint(directory / "cases")
+        task = suite_c(briefs, rules, attempts, fingerprint, limit)
+        log = write_answers(task, model, epochs, out, export_roster_log)
+        # Read only now, after the model has answered.
+        cases = _with_key(directory / "key.json", briefs)
+        add_scores(log, lawful_roster(cases))
+    predictions = read_input(out / "answers.json", read_rosters)
+    typer.echo(render_roster_scores(score_rosters(cases, predictions)), nl=False)
+
+
+@roster_app.command("export")
+def export_answers(log_file: LogFile, *, out: NewFile) -> None:
+    """Write the answers in the log of an earlier run to a file that score can read.
+
+    Exits 2 if the run did not finish or the log is not one of ours.
+    """
+    with needing_inspect():
+        from shiftproof.runner.export import render_answers
+        from shiftproof.runner.roster_task import export_roster_log
+
+        write(render_answers(export_roster_log(log_file)), out)

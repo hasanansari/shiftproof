@@ -39,6 +39,8 @@ def cases_directory(tmp_path: Path) -> Path:
         pytest.param(["export", "some.eval"], id="export"),
         pytest.param(["cover", "run", "set", "--model", "a/b"], id="cover run"),
         pytest.param(["cover", "export", "some.eval"], id="cover export"),
+        pytest.param(["roster", "run", "set", "--model", "a/b"], id="roster run"),
+        pytest.param(["roster", "export", "some.eval"], id="roster export"),
     ],
 )
 def test_a_command_that_needs_inspect_says_how_to_install_it(
@@ -80,6 +82,22 @@ def test_the_other_commands_of_suite_b_work_without_it(tmp_path: Path) -> None:
     assert "\npassed: 25% (5-70), 1 of 4\n" in scored.stdout
 
     assert command("cover", "baselines", directory).exit_code == 0
+
+
+def test_the_other_commands_of_suite_c_work_without_it(tmp_path: Path) -> None:
+    directory = tmp_path / "rosters"
+    built = command("roster", "build", "--seed", 1, "--copies", 1, "--out", directory)
+    assert built.exit_code == 0
+
+    key = json.loads((directory / "key.json").read_text())
+    answers = tmp_path / "answers.json"
+    right = {key[0]["id"]: {"assignments": key[0]["reference"]}}
+    answers.write_text(json.dumps({"runs": [{"cases": right}]}))
+    scored = command("roster", "score", directory / "key.json", answers)
+    assert scored.exit_code == 0, scored.output
+    assert "\npassed: 33% (6-79), 1 of 3\n" in scored.stdout
+
+    assert command("roster", "baselines", directory).exit_code == 0
 
 
 def test_the_commands_for_results_work_without_it(
