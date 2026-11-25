@@ -2,7 +2,7 @@
 
 import ast
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from itertools import pairwise
 from pathlib import Path
 
@@ -11,7 +11,6 @@ import pytest
 pytest.importorskip("inspect_ai")
 
 from inspect_ai.log import EvalLog, EvalSample
-from inspect_ai.model import ChatMessage, Model, ModelOutput, ModelUsage, get_model
 
 from shiftproof.cover.answers import read_decision
 from shiftproof.cover.feedback import what_is_wrong
@@ -23,6 +22,7 @@ from shiftproof.runner.run import ask
 from shiftproof.scoring.answers import NoAnswersError, RulesMode
 from shiftproof.scoring.attempts import RunWithAttempts
 from tests.builders import SOME_SET, covers
+from tests.scripted_model import Script, only_sample, reading_from
 from tests.test_architecture import PACKAGE, modules_named_by
 from tests.test_cover_scoring import REFUSAL, giving
 
@@ -31,7 +31,6 @@ pytestmark = pytest.mark.usefixtures("counted_without_the_network")
 CASES = covers(1, 1)
 SITUATIONS = [case.situation for case in CASES]
 ID_OF_TEXT = {task_text(each, RulesMode.GIVEN): each.rota.id for each in SITUATIONS}
-Script = Mapping[str, Sequence[str]]
 
 # In this case e02 to e05 can cover with a break of 30 minutes. A cover by e06 needs
 # review, e01 and e08 are at work, and e07 is sick.
@@ -42,33 +41,16 @@ WITHOUT_A_BREAK = json.dumps(giving("e03", 0))
 NOBODY = json.dumps(REFUSAL)
 
 
-def reading_from(script: Script) -> Model:
-    """Gives the next reply for the case, with more input tokens for each attempt."""
-
-    def reply(messages: list[ChatMessage], *_: object) -> ModelOutput:
-        case_id = ID_OF_TEXT[messages[0].text]
-        number = sum(message.role == "assistant" for message in messages)
-        output = ModelOutput.from_content("scripted", script[case_id][number])
-        output.usage = ModelUsage(input_tokens=1000 * (number + 1), output_tokens=50)
-        return output
-
-    model: Model = get_model("mockllm/model", custom_outputs=reply)
-    return model
-
-
 def ask_the_script(
     script: Script, attempts: int, logs: Path, epochs: int = 1
 ) -> EvalLog:
     asked = [each for each in SITUATIONS if each.rota.id in script]
     task = suite_b(asked, RulesMode.GIVEN, attempts, SOME_SET)
-    return ask(task, reading_from(script), epochs, logs)
+    return ask(task, reading_from(script, ID_OF_TEXT), epochs, logs)
 
 
 def converse(replies: Sequence[str], attempts: int, logs: Path) -> EvalSample:
-    log = ask_the_script({CASE.key.id: replies}, attempts, logs)
-    assert log.samples
-    (sample,) = log.samples
-    return sample
+    return only_sample(ask_the_script({CASE.key.id: replies}, attempts, logs))
 
 
 @pytest.mark.parametrize(
@@ -176,6 +158,6 @@ def test_an_unreadable_last_attempt_is_exported_as_text(tmp_path: Path) -> None:
 def test_a_log_without_the_limit_on_attempts_is_not_one_of_ours(tmp_path: Path) -> None:
     task = suite_b([CASE.situation], RulesMode.GIVEN, 1, SOME_SET)
     task.metadata = {}
-    log = ask(task, reading_from({CASE.key.id: [LAWFUL]}), 1, tmp_path)
+    log = ask(task, reading_from({CASE.key.id: [LAWFUL]}, ID_OF_TEXT), 1, tmp_path)
     with pytest.raises(NoAnswersError, match="is not the log of a shiftproof run"):
         export_cover_log(Path(log.location))

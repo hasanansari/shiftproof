@@ -20,7 +20,8 @@ from shiftproof.cover.score import CoverFailure
 from shiftproof.cover.summary import score_covers
 from shiftproof.cover_report import render_cover_key
 from shiftproof.runner import run
-from tests.test_cover_runner import CASES, SCRIPT, ask_the_script, reading_from
+from tests.scripted_model import reading_from
+from tests.test_cover_runner import CASES, ID_OF_TEXT, SCRIPT, ask_the_script
 from tests.test_runner import command
 
 pytestmark = pytest.mark.usefixtures("counted_without_the_network")
@@ -37,7 +38,7 @@ def scripted(monkeypatch: pytest.MonkeyPatch) -> None:
     ask = run.ask
 
     def ask_the_mock(task: Task, _: str, epochs: int, logs: Path) -> EvalLog:
-        return ask(task, reading_from(SCRIPT), epochs, logs)
+        return ask(task, reading_from(SCRIPT, ID_OF_TEXT), epochs, logs)
 
     monkeypatch.setattr(run, "ask", ask_the_mock)
 
