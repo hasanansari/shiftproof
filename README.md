@@ -1,6 +1,6 @@
 # shiftproof
 
-An eval harness for language models that work on shift rotas. It asks a model to find the breaches of working time law in a rota, or to choose who covers a shift when somebody calls in sick. Plain Python scores the answers, and no model judges another.
+An eval harness for language models that work on shift rotas. It asks a model to find the breaches of working time law in a rota, to choose who covers a shift when somebody calls in sick, or to say who works the open shifts of a week. Plain Python scores the answers, and no model judges another.
 
 Someone closes at 23:00 and opens at 07:00 the next day. That leaves 8 hours of rest, and daily rest for an adult has to be 11. A model that reads the rota may or may not notice. Whether it was right should not depend on the opinion of a second model, which would be hard to reproduce or audit. Here the same rules judge every rota in the same way, and each finding names the regulation it comes from.
 
@@ -20,7 +20,7 @@ VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift st
 1 violation, 0 need review
 ```
 
-There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, for Great Britain and Ireland. No model is asked to write a rota yet. The nearest thing is a week of open slots to fill, which can be built and scored so far. This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful. [Limits](#limits) says what else it leaves out.
+There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, for Great Britain and Ireland. No model writes a rota from nothing. The nearest thing is Suite C, where it fills the fixed slots of a week. This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful. [Limits](#limits) says what else it leaves out.
 
 ## Checking a rota
 
@@ -32,7 +32,7 @@ Fourteen small rotas to try are in [examples/rotas](examples/rotas). A rota can 
 uv run shiftproof config GB --as-of 2026-06-01
 ```
 
-Once the dependencies are installed, the tests and every command except `run` and `cover run` need no network and no API key.
+Once the dependencies are installed, the tests and every command except `run`, `cover run` and `roster run` need no network and no API key.
 
 ## Great Britain and Ireland
 
@@ -190,7 +190,7 @@ The first attempt shows what a model makes of the rules, and the final one also 
 
 ## Filling a week
 
-Suite C hands over a whole week. The agent gets four to eight employees and a list of slots with a start and an end, and says who works each slot and with what unpaid break, as in `{"assignments": [{"slot": "s01", "employee_id": "e03", "unpaid_break_minutes": 30}]}`. No command asks a model for this yet.
+Suite C hands over a whole week. The agent gets four to eight employees and a list of slots with a start and an end, and says who works each slot and with what unpaid break, as in `{"assignments": [{"slot": "s01", "employee_id": "e03", "unpaid_break_minutes": 30}]}`.
 
 ```sh
 uv run shiftproof roster build --seed 1 --copies 3 --out open-weeks
@@ -225,6 +225,30 @@ loose, normal, tight: the share of the cases in that band that passed
 A case passes if every slot is filled once, nobody is in two places and the checker finds nothing. Coverage is the share of slots with an assignment that can be used. `first_free` fills every slot and breaks a rule in every week. `greedy_checked` gives each slot to the first employee who stays within the rules, and by the weekend it often has nobody left.
 
 The slots are fixed, so this is not free scheduling. An agent cannot move or split a slot, and it is told nothing about availability, preferences or demand. Each week comes from a generated rota that keeps the rules, so all of its slots can be filled. `shiftproof roster score` judges a file of answers with the checker. It needs the `cases` directory next to the key, because the key has no times in it.
+
+## Running Suite C
+
+`roster run` asks a model to fill the weeks. An answer that fails goes back with a list of the empty, repeated and overlapping slots and with what the checker found, and the model may answer again. As in Suite B there are three attempts unless `--attempts` says otherwise.
+
+```sh
+uv run shiftproof roster run open-weeks --model mockllm/model --limit 3 --out mock-week
+```
+
+The mock cannot answer this either. The report of this mock run of Suite C starts with:
+
+```text
+model: mockllm/model
+prompt v1, rules given, 1 epoch of 3 cases
+up to 3 attempts for each case
+not asked and not scored: 6 cases of the key
+3 cases, 1 run, with 95% intervals
+passed on the first attempt: 0% (0-56), 0 of 3
+passed on the final attempt: 0% (0-56), 0 of 3
+repaired: 0 of the 3 that failed at first
+mean number of attempts: 3.0
+```
+
+The lawful rate and the coverage follow, also for both attempts. For a real run, build the set with `--copies 10` or more, because one week in three passed gives an interval from 12 to 65 percent on these 9 weeks and from 19 to 51 on 30.
 
 ## Comparing two runs
 
@@ -265,7 +289,7 @@ The names in capitals stand for directories of your own.
 
 A gate on 33 cases catches only large drops. In a simulation it noticed a fall from 70 to 50 percent about one time in three, and with 110 cases about four times in five ([docs/DESIGN.md](docs/DESIGN.md)).
 
-`cover compare` does the same for Suite B. It looks at the final attempts, or at the first ones with `--first-attempt`. Both commands refuse files that were made on different sets or do not name their set.
+`cover compare` and `roster compare` do the same for Suites B and C. They look at the final attempts, or at the first ones with `--first-attempt`. All three commands refuse files that were made on different sets or do not name their set.
 
 ## Results
 
@@ -275,7 +299,7 @@ The table is what `uv run shiftproof results table` prints for the answers files
 No results have been added yet.
 <!-- results:end -->
 
-A run is added like this, with your own values for the names in capitals. For Suite B the first two commands are `cover build` and `cover run`. Results of Suite C cannot be added yet.
+A run is added like this, with your own values for the names in capitals. For Suite B the first two commands are `cover build` and `cover run`, and for Suite C `roster build` and `roster run`.
 
 ```sh
 uv run shiftproof cases --seed SEED --copies COPIES --out SET_DIR
@@ -291,7 +315,7 @@ Only the checker covers Ireland. Everything else is Great Britain only, which me
 
 A VIOLATION can describe a lawful rota. Both countries relax every rule in cases that a rota does not show (A10 and A24 in [ASSUMPTIONS.md](ASSUMPTIONS.md)), a paid break looks like no break (A14), and a night shift counts wholly toward the day it starts (A12). A clean result can hide a short night, because one long rest anywhere in the 24 hours from a shift start is enough (A7). No rule adds up an adult's week, so a week filled in Suite C can pass with more than 48 hours for somebody.
 
-Suite C assigns a fixed list of slots. It has no availability, no preferences and no forecast of demand.
+Suite C assigns a fixed list of slots for one week. It has no availability, no preferences and no forecast of demand. The model is told that every week can be filled, so the suite does not show whether it would notice one that cannot.
 
 A NEEDS_REVIEW leaves the decision to a person. In Great Britain the finding can rely on the minimum working age, which is still UNVERIFIED there. Other findings depend on something that the law or the rota leaves open, such as the days around the rota (A20) or the day on which an Irish week begins (A29).
 
