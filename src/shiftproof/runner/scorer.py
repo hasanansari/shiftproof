@@ -17,6 +17,9 @@ from shiftproof.cases.key import KeyEntry
 from shiftproof.cover.answers import read_decision
 from shiftproof.cover.key import CoverKeyEntry
 from shiftproof.cover.score import score_cover
+from shiftproof.roster.answers import read_roster
+from shiftproof.roster.key import RosterCase
+from shiftproof.roster.score import score_roster
 from shiftproof.scoring.answers import read_answer
 from shiftproof.scoring.score import score_case
 
@@ -58,3 +61,13 @@ def lawful_cover(key: Sequence[CoverKeyEntry]) -> Scorer:
         return score_cover(state.epoch, entries[str(state.sample_id)], answer).failure
 
     return _scorer_named("lawful_cover", failure_of)
+
+
+def lawful_roster(cases: Sequence[RosterCase]) -> Scorer:
+    by_id = {case.id: case for case in cases}
+
+    def failure_of(state: TaskState) -> str | None:
+        answer = read_roster(state.output.completion)
+        return score_roster(state.epoch, by_id[str(state.sample_id)], answer).failure
+
+    return _scorer_named("lawful_roster", failure_of)
