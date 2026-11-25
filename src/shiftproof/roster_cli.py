@@ -16,6 +16,7 @@ from shiftproof.command_io import (
     verified_fingerprint,
     write_manifest,
 )
+from shiftproof.command_options import AnswersFile, Format, KeyFile, NewDirectory
 from shiftproof.report_lines import render_as_json
 from shiftproof.roster.answers import read_rosters
 from shiftproof.roster.brief import Brief
@@ -51,7 +52,7 @@ def build(
     copies: Annotated[
         int, typer.Option(min=1, help="How many of each band. A copy has 3 cases.")
     ],
-    out: Annotated[Path, typer.Option(help="Directory to write, new or empty.")],
+    out: NewDirectory,
 ) -> None:
     """Write weeks of open slots, and one lawful answer to each in a file apart.
 
@@ -93,11 +94,9 @@ def _require_unchanged_cases(key_file: Path) -> None:
 
 @roster_app.command("score")
 def score(
-    key_file: Annotated[Path, typer.Argument(metavar="KEY")],
-    answers_file: Annotated[Path, typer.Argument(metavar="ANSWERS")],
-    output_format: Annotated[
-        OutputFormat, typer.Option("--format")
-    ] = OutputFormat.TEXT,
+    key_file: KeyFile,
+    answers_file: AnswersFile,
+    output_format: Format = OutputFormat.TEXT,
 ) -> None:
     """Judge an agent's rosters with the checker, and count the slots they fill.
 
@@ -115,9 +114,7 @@ def score(
 @roster_app.command("baselines")
 def show_baselines(
     directory: Annotated[Path, typer.Argument(metavar="DIR")],
-    output_format: Annotated[
-        OutputFormat, typer.Option("--format")
-    ] = OutputFormat.TEXT,
+    output_format: Format = OutputFormat.TEXT,
 ) -> None:
     """Score methods that need no model on a set written by the build command.
 

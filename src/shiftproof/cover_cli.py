@@ -14,17 +14,35 @@ from shiftproof.command_io import (
     read_input,
     refuse,
     require_same_set,
+    require_token_counts,
     require_unused,
     verified_fingerprint,
     write,
     write_manifest,
 )
-from shiftproof.compare_command import print_comparison, require_one_set
-from shiftproof.cover.answers import (
-    CoverPredictions,
-    read_decision,
-    read_decisions,
+from shiftproof.command_options import (
+    AnswersFile,
+    EarlierAnswers,
+    FailIfWorse,
+    FirstAttempt,
+    Format,
+    KeyFile,
+    LogFile,
+    ModelName,
+    MostAttempts,
+    NewAnswers,
+    NewDirectory,
+    NewFile,
+    PriceIn,
+    PriceOut,
+    Rules,
 )
+from shiftproof.compare_command import (
+    level_of,
+    print_comparison,
+    read_attempts_to_compare,
+)
+from shiftproof.cover.answers import read_decision, read_decisions
 from shiftproof.cover.build import build_covers
 from shiftproof.cover.compare import compare_cover_methods
 from shiftproof.cover.key import CoverKeyEntry, read_cover_key
@@ -38,7 +56,6 @@ from shiftproof.cover_report import (
 )
 from shiftproof.report_lines import render_as_json
 from shiftproof.scoring.answers import RulesMode
-from shiftproof.scoring.attempts import at_first
 from shiftproof.scoring.sides import sides_of
 from shiftproof.set_files import write_cover_files
 
@@ -63,7 +80,7 @@ def build(
     copies: Annotated[
         int, typer.Option(min=1, help="How many of each kind. A copy has 4 cases.")
     ],
-    out: Annotated[Path, typer.Option(help="Directory to write, new or empty.")],
+    out: NewDirectory,
 ) -> None:
     """Write sick calls with a known answer, and the answers in a file apart from them.
 
@@ -81,17 +98,11 @@ def build(
 
 @cover_app.command("score")
 def score(
-    key_file: Annotated[Path, typer.Argument(metavar="KEY")],
-    answers_file: Annotated[Path, typer.Argument(metavar="ANSWERS")],
-    output_format: Annotated[
-        OutputFormat, typer.Option("--format")
-    ] = OutputFormat.TEXT,
-    price_in: Annotated[
-        float | None, typer.Option(min=0, help="Your price for a million input tokens.")
-    ] = None,
-    price_out: Annotated[
-        float | None, typer.Option(min=0, help="The same for output tokens.")
-    ] = None,
+    key_file: KeyFile,
+    answers_file: AnswersFile,
+    output_format: Format = OutputFormat.TEXT,
+    price_in: PriceIn = None,
+    price_out: PriceOut = None,
 ) -> None:
     """Compare an agent's decisions with the key of a set of sick calls.
 
@@ -100,31 +111,19 @@ def score(
     prices = prices_from(price_in, price_out)
     key = read_input(key_file, read_cover_key)
     predictions = read_input(answers_file, read_decisions)
-    if prices and not predictions.tokens:
-        refuse(f"{answers_file} has no token counts to price")
+    require_token_counts(answers_file, predictions.tokens, prices)
     require_same_set(predictions.meta, key_file)
     report = score_covers(key, predictions, prices)
     typer.echo(_SCORE_RENDERERS[output_format](report), nl=False)
 
 
-def _with_first_answers(file: Path, final: CoverPredictions) -> CoverPredictions:
-    first = at_first(final, read_decision)
-    if first is None:
-        refuse(f"{file} does not say what the first attempts were")
-    return first
-
-
 @cover_app.command("compare")
 def compare_runs(
-    key_file: Annotated[Path, typer.Argument(metavar="KEY")],
-    a_file: Annotated[Path, typer.Argument(metavar="A")],
-    b_file: Annotated[Path, typer.Argument(metavar="B")],
-    first_attempt: Annotated[
-        bool, typer.Option("--first-attempt", help="Compare what was answered first.")
-    ] = False,
-    fail_if_worse: Annotated[
-        bool, typer.Option("--fail-if-worse", help="Exit 1 if A is better.")
-    ] = False,
+    key_file: KeyFile,
+    a_file: EarlierAnswers,
+    b_file: NewAnswers,
+    first_attempt: FirstAttempt = False,
+    fail_if_worse: FailIfWorse = False,
 ) -> None:
     """Compare two answers files for the same set, case by case.
 
@@ -133,13 +132,11 @@ def compare_runs(
     cannot be compared.
     """
     key = read_input(key_file, read_cover_key)
-    a, b = (read_input(file, read_decisions) for file in (a_file, b_file))
-    require_one_set(key_file, (a_file, a.meta), (b_file, b.meta))
-    if first_attempt:
-        a, b = _with_first_answers(a_file, a), _with_first_answers(b_file, b)
-    level = "the first attempt" if first_attempt else "the final attempt"
+    a, b = read_attempts_to_compare(
+        key_file, (a_file, b_file), read_decision, first_attempt
+    )
     sides = sides_of(key, a, b, scored_covers, CoverScore.passes)
-    print_comparison(sides, level, fail_if_worse)
+    print_comparison(sides, level_of(first_attempt), fail_if_worse)
 
 
 def _read_situations(directory: Path) -> list[Situation]:
@@ -159,9 +156,7 @@ def _read_key_of(
 @cover_app.command("baselines")
 def show_baselines(
     directory: Annotated[Path, typer.Argument(metavar="DIR")],
-    output_format: Annotated[
-        OutputFormat, typer.Option("--format")
-    ] = OutputFormat.TEXT,
+    output_format: Format = OutputFormat.TEXT,
 ) -> None:
     """Score methods that need no model on a set written by the build command.
 
@@ -185,19 +180,13 @@ def _read_situations_to_ask(directory: Path) -> list[Situation]:
 def run_model(  # noqa: PLR0913
     directory: Annotated[Path, typer.Argument(metavar="CASES_DIR")],
     *,
-    model: Annotated[
-        str, typer.Option(help="Goes to Inspect AI as it is, for example openai/NAME.")
-    ],
-    out: Annotated[Path, typer.Option(help="Directory to write, new or empty.")],
+    model: ModelName,
+    out: NewDirectory,
     epochs: Annotated[
         int, typer.Option(min=1, help="How often to ask about each sick call.")
     ] = 1,
-    rules: Annotated[
-        RulesMode, typer.Option(help="Give the rules with their numbers, or by name.")
-    ] = RulesMode.GIVEN,
-    attempts: Annotated[
-        int, typer.Option(min=1, help="The most answers to a case. 1 allows no repair.")
-    ] = 3,
+    rules: Rules = RulesMode.GIVEN,
+    attempts: MostAttempts = 3,
     limit: Annotated[
         int | None, typer.Option(min=1, help="Ask about the first cases only.")
     ] = None,
@@ -226,9 +215,9 @@ def run_model(  # noqa: PLR0913
 
 @cover_app.command("export")
 def export_answers(
-    log_file: Annotated[Path, typer.Argument(metavar="LOG")],
+    log_file: LogFile,
     *,
-    out: Annotated[Path, typer.Option(help="File to write.")],
+    out: NewFile,
 ) -> None:
     """Write the answers in the log of an earlier run to a file that score can read.
 

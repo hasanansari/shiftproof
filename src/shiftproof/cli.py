@@ -21,10 +21,25 @@ from shiftproof.command_io import (
     read_input,
     refuse,
     require_same_set,
+    require_token_counts,
     require_unused,
     verified_fingerprint,
     write,
     write_manifest,
+)
+from shiftproof.command_options import (
+    EarlierAnswers,
+    FailIfWorse,
+    Format,
+    KeyFile,
+    LogFile,
+    ModelName,
+    NewAnswers,
+    NewDirectory,
+    NewFile,
+    PriceIn,
+    PriceOut,
+    Rules,
 )
 from shiftproof.compare_command import print_comparison, require_one_set
 from shiftproof.config.loader import load_jurisdiction
@@ -148,9 +163,7 @@ def check(
             help="Date of the parameters. Default: the first business date.",
         ),
     ] = None,
-    output_format: Annotated[
-        OutputFormat, typer.Option("--format")
-    ] = OutputFormat.TEXT,
+    output_format: Format = OutputFormat.TEXT,
 ) -> None:
     """Run every rule on a rota.
 
@@ -206,7 +219,7 @@ def write_cases(
     copies: Annotated[
         int, typer.Option(min=1, help="How many of each kind. A copy has 11 cases.")
     ],
-    out: Annotated[Path, typer.Option(help="Directory to write, new or empty.")],
+    out: NewDirectory,
 ) -> None:
     """Write rotas with a known answer, and the answers in a file apart from them.
 
@@ -236,17 +249,11 @@ def _read_key_of(cases_directory: Path, rotas: Sequence[Rota]) -> tuple[KeyEntry
 
 @app.command()
 def score(
-    key_file: Annotated[Path, typer.Argument(metavar="KEY")],
+    key_file: KeyFile,
     predictions_file: Annotated[Path, typer.Argument(metavar="PREDICTIONS")],
-    output_format: Annotated[
-        OutputFormat, typer.Option("--format")
-    ] = OutputFormat.TEXT,
-    price_in: Annotated[
-        float | None, typer.Option(min=0, help="Your price for a million input tokens.")
-    ] = None,
-    price_out: Annotated[
-        float | None, typer.Option(min=0, help="The same for output tokens.")
-    ] = None,
+    output_format: Format = OutputFormat.TEXT,
+    price_in: PriceIn = None,
+    price_out: PriceOut = None,
 ) -> None:
     """Compare an agent's claims with the key of a set of cases.
 
@@ -255,8 +262,7 @@ def score(
     prices = prices_from(price_in, price_out)
     key = read_input(key_file, read_key)
     predictions = read_input(predictions_file, read_predictions)
-    if prices and not predictions.tokens:
-        refuse(f"{predictions_file} has no token counts to price")
+    require_token_counts(predictions_file, predictions.tokens, prices)
     require_same_set(predictions.meta, key_file)
     report = score_runs(key, predictions, prices)
     typer.echo(_SCORE_RENDERERS[output_format](report), nl=False)
@@ -264,12 +270,10 @@ def score(
 
 @app.command("compare")
 def compare_runs(
-    key_file: Annotated[Path, typer.Argument(metavar="KEY")],
-    a_file: Annotated[Path, typer.Argument(metavar="A")],
-    b_file: Annotated[Path, typer.Argument(metavar="B")],
-    fail_if_worse: Annotated[
-        bool, typer.Option("--fail-if-worse", help="Exit 1 if A is better.")
-    ] = False,
+    key_file: KeyFile,
+    a_file: EarlierAnswers,
+    b_file: NewAnswers,
+    fail_if_worse: FailIfWorse = False,
 ) -> None:
     """Compare two answers files for the same set, case by case.
 
@@ -286,9 +290,7 @@ def compare_runs(
 @app.command("baselines")
 def show_baselines(
     cases_directory: Annotated[Path, typer.Argument(metavar="CASES_DIR")],
-    output_format: Annotated[
-        OutputFormat, typer.Option("--format")
-    ] = OutputFormat.TEXT,
+    output_format: Format = OutputFormat.TEXT,
 ) -> None:
     """Score methods that know no rules on a set written by the cases command.
 
@@ -311,16 +313,12 @@ def _read_rotas_to_ask(cases_directory: Path) -> list[Rota]:
 def run_model(  # noqa: PLR0913
     cases_directory: Annotated[Path, typer.Argument(metavar="CASES_DIR")],
     *,
-    model: Annotated[
-        str, typer.Option(help="Goes to Inspect AI as it is, for example openai/NAME.")
-    ],
-    out: Annotated[Path, typer.Option(help="Directory to write, new or empty.")],
+    model: ModelName,
+    out: NewDirectory,
     epochs: Annotated[
         int, typer.Option(min=1, help="How often to ask about each rota.")
     ] = 1,
-    rules: Annotated[
-        RulesMode, typer.Option(help="Give the rules with their numbers, or by name.")
-    ] = RulesMode.GIVEN,
+    rules: Rules = RulesMode.GIVEN,
     limit: Annotated[
         int | None, typer.Option(min=1, help="Ask about the first rotas only.")
     ] = None,
@@ -349,9 +347,9 @@ def run_model(  # noqa: PLR0913
 
 @app.command("export")
 def export_answers(
-    log_file: Annotated[Path, typer.Argument(metavar="LOG")],
+    log_file: LogFile,
     *,
-    out: Annotated[Path, typer.Option(help="File to write.")],
+    out: NewFile,
 ) -> None:
     """Write the answers in the log of an earlier run to a file that score can read.
 

@@ -1,6 +1,6 @@
 """What all commands share: exit codes, files, prices, and how they refuse."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from enum import IntEnum, StrEnum
 from pathlib import Path
@@ -18,7 +18,7 @@ from shiftproof.case_set import (
     shortened,
 )
 from shiftproof.report_lines import render_as_json
-from shiftproof.scoring.answers import Meta, NoAnswersError
+from shiftproof.scoring.answers import Meta, NoAnswersError, Tokens
 from shiftproof.scoring.usage import Prices
 from shiftproof.wording import describe_invalid
 
@@ -119,6 +119,13 @@ def prices_from(price_in: float | None, price_out: float | None) -> Prices | Non
     if price_in is None or price_out is None:
         refuse("--price-in and --price-out go together")
     return Prices(input=price_in, output=price_out)
+
+
+def require_token_counts(
+    answers_file: Path, tokens: Sequence[Tokens] | None, prices: Prices | None
+) -> None:
+    if prices and not tokens:
+        refuse(f"{answers_file} has no token counts to price")
 
 
 @contextmanager
