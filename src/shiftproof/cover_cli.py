@@ -208,8 +208,7 @@ def run_model(  # noqa: PLR0913
     poor the score is, and 2 if there are no answers to score.
     """
     with needing_inspect():
-        from shiftproof.runner.cover_export import export_cover_log
-        from shiftproof.runner.cover_task import suite_b
+        from shiftproof.runner.cover_task import export_cover_log, suite_b
         from shiftproof.runner.run import add_scores, write_answers
         from shiftproof.runner.scorer import lawful_cover
 
@@ -236,7 +235,7 @@ def export_answers(
     Exits 2 if the run did not finish or the log is not one of ours.
     """
     with needing_inspect():
-        from shiftproof.runner.cover_export import export_cover_log
+        from shiftproof.runner.cover_task import export_cover_log
         from shiftproof.runner.export import render_answers
 
         write(render_answers(export_cover_log(log_file)), out)

@@ -17,9 +17,8 @@ from shiftproof.cover.answers import read_decision
 from shiftproof.cover.feedback import what_is_wrong
 from shiftproof.cover.situation import Situation
 from shiftproof.cover_report import render_situation
-from shiftproof.runner.cover_export import export_cover_log
 from shiftproof.runner.cover_prompt import PROMPT_VERSION, feedback_text, task_text
-from shiftproof.runner.cover_task import suite_b
+from shiftproof.runner.cover_task import export_cover_log, suite_b
 from shiftproof.runner.run import ask
 from shiftproof.scoring.answers import NoAnswersError, RulesMode
 from shiftproof.scoring.attempts import RunWithAttempts

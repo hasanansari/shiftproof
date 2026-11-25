@@ -4,41 +4,36 @@ It takes situations and not their directory, because the key lies there too.
 """
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from operator import attrgetter
+from pathlib import Path
 
 from inspect_ai import Task
 from inspect_ai.dataset import MemoryDataset, Sample
-from inspect_ai.model import ChatMessageUser
-from inspect_ai.solver import Generate, Solver, TaskState, solver
+from inspect_ai.solver import Solver, solver
 
 from shiftproof.cover.answers import read_decision
 from shiftproof.cover.feedback import what_is_wrong
 from shiftproof.cover.situation import Situation
 from shiftproof.cover_report import render_situation
 from shiftproof.runner.cover_prompt import PROMPT_VERSION, feedback_text, task_text
+from shiftproof.runner.repair import asking_again, export_attempts
 from shiftproof.scoring.answers import RulesMode
+from shiftproof.scoring.attempts import AttemptsFile
 
 TASK_NAME = "suite_b"
 
 
+def _feedback(metadata: Mapping[str, object], reply: str) -> str | None:
+    """The checking is that of the core, and neither the key nor its solver is used."""
+    situation = Situation.model_validate(metadata["situation"])
+    wrong = what_is_wrong(situation, read_decision(reply))
+    return feedback_text(wrong) if wrong else None
+
+
 def answer_and_repair(attempts: int) -> Solver:
-    """Checks each answer and asks again until it passes, is a refusal or was the last.
-
-    The checking is that of the core, and neither the key nor its solver is used.
-    """
-
-    async def solve(state: TaskState, generate: Generate) -> TaskState:
-        situation = Situation.model_validate(state.metadata["situation"])
-        for _ in range(attempts - 1):
-            state = await generate(state)
-            wrong = what_is_wrong(situation, read_decision(state.output.completion))
-            if wrong is None:
-                return state
-            state.messages.append(ChatMessageUser(content=feedback_text(wrong)))
-        return await generate(state)
-
-    return solve
+    """Asks again until an answer passes, is a refusal or was the last."""
+    return asking_again(attempts, _feedback)
 
 
 def _sample(situation: Situation, rules: RulesMode) -> Sample:
@@ -71,3 +66,7 @@ def suite_b(
             "set": fingerprint,
         },
     )
+
+
+def export_cover_log(log_file: Path) -> AttemptsFile:
+    return export_attempts(log_file, TASK_NAME)
