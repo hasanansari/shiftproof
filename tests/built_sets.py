@@ -63,8 +63,6 @@ SUITES = {
     "suite b": Suite(["cover", "build"], ["cover"], "cases", right_covers),
     "suite c": Suite(["roster", "build"], ["roster"], "cases", right_rosters),
 }
-# The results of Suite C cannot be kept yet.
-WITH_RESULTS = ["suite a", "suite b"]
 
 
 def command(*arguments: object) -> Result:

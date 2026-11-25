@@ -16,16 +16,27 @@ from shiftproof.cover.summary import score_covers
 from shiftproof.results.rows import (
     CLAIM_COLUMNS,
     COVER_COLUMNS,
+    ROSTER_COLUMNS,
     Row,
     claim_cells,
     cover_cells,
     method_row,
+    roster_cells,
 )
+from shiftproof.roster.answers import read_rosters
+from shiftproof.roster.build import build_rosters
+from shiftproof.roster.compare import compare_roster_methods
+from shiftproof.roster.key import RosterCase
+from shiftproof.roster.summary import score_rosters
 from shiftproof.scoring.answers import Meta, read_predictions
 from shiftproof.scoring.compare import compare_methods
 from shiftproof.scoring.matching import UnknownCase
 from shiftproof.scoring.summary import score_runs
-from shiftproof.set_files import write_case_files, write_cover_files
+from shiftproof.set_files import (
+    write_case_files,
+    write_cover_files,
+    write_roster_files,
+)
 
 
 class Scored(NamedTuple):
@@ -98,25 +109,34 @@ class RebuiltCovers(NamedTuple):
         ]
 
 
-class UnsupportedSuiteError(Exception):
-    """Results of the suite cannot be kept yet. The message is one line."""
+class RebuiltRosters(NamedTuple):
+    cases: tuple[RosterCase, ...]
+    columns: tuple[str, ...] = ROSTER_COLUMNS
+
+    def write_to(self, directory: Path) -> Path:
+        return write_roster_files(self.cases, directory)
+
+    def score(self, document: bytes) -> Scored:
+        report = score_rosters(self.cases, read_rosters(document))
+        cells = roster_cells(report.all_runs.total, report.repairs, report.usage)
+        return Scored(report.meta, report.not_in_the_key, cells)
+
+    def methods(self) -> list[Row]:
+        comparison = compare_roster_methods(self.cases)
+        return [
+            method_row(each.name, each.kind, each.runs, roster_cells(each.scores.total))
+            for each in comparison.methods
+        ]
 
 
 _BUILDERS: dict[Suite, Callable[[int, int], RebuiltSet]] = {
     Suite.A: lambda seed, copies: RebuiltCases(build_cases(seed, copies)),
     Suite.B: lambda seed, copies: RebuiltCovers(build_covers(seed, copies)),
+    Suite.C: lambda seed, copies: RebuiltRosters(build_rosters(seed, copies)),
 }
 
 
-def require_supported(suite: Suite) -> None:
-    if suite not in _BUILDERS:
-        raise UnsupportedSuiteError(
-            f"Suite {suite.upper()} results are not supported yet"
-        )
-
-
 def build_again(manifest: Manifest) -> RebuiltSet:
-    require_supported(manifest.suite)
     return _BUILDERS[manifest.suite](manifest.seed, manifest.copies)
 
 

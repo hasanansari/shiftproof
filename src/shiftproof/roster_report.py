@@ -50,7 +50,7 @@ def summarise_rosters(cases: Sequence[RosterCase]) -> str:
     return f"{counted(len(cases), 'case', 'cases')}: {_in_bands(sizes)}\n"
 
 
-def _coverage(tally: Tally) -> str:
+def coverage_of(tally: Tally) -> str:
     # Methods that leave a slot or two empty differ by less than a point.
     return f"{tally.coverage:.1%}"
 
@@ -58,14 +58,14 @@ def _coverage(tally: Tally) -> str:
 def _run_line(scores: RosterScores) -> str:
     tally = scores.total
     passed, lawful = percent(tally.passed.rate), percent(tally.lawful.rate)
-    return f"passed {passed}, lawful {lawful}, coverage {_coverage(tally)}"
+    return f"passed {passed}, lawful {lawful}, coverage {coverage_of(tally)}"
 
 
 def _tally_lines(tally: Tally) -> list[str]:
     return [
         f"passed: {with_count(tally.passed)}",
         f"lawful: {with_count(tally.lawful)}",
-        f"coverage: {_coverage(tally)}",
+        f"coverage: {coverage_of(tally)}",
         failure_line(tally.failures),
     ]
 
@@ -75,8 +75,8 @@ def _lines_of_both_attempts(repairs: Repairs, first: Tally, final: Tally) -> lis
         *repair_lines(repairs, final.passed),
         f"lawful on the first attempt: {with_count(first.lawful)}",
         f"lawful on the final attempt: {with_count(final.lawful)}",
-        f"coverage on the first attempt: {_coverage(first)}",
-        f"coverage on the final attempt: {_coverage(final)}",
+        f"coverage on the first attempt: {coverage_of(first)}",
+        f"coverage on the final attempt: {coverage_of(final)}",
         failure_line(final.failures),
     ]
 
@@ -147,7 +147,7 @@ def _method_row(method: RosterMethodScore) -> str:
         f"{method.name}{_MARKS[method.kind]}",
         with_interval(total.passed),
         with_interval(total.lawful),
-        _coverage(total),
+        coverage_of(total),
         *(percent(tally.passed.rate) for tally in by_band.values()),
     )
 

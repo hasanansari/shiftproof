@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 import pytest
 
-from tests.built_sets import SUITES, BuiltSets, build_sets
+from tests.built_sets import BuiltSets
 
 GOLDEN = Path(__file__).parent / "golden"
 ONLY_SUITE_A = pytest.mark.parametrize("sets_built_once", ["suite a"], indirect=True)
@@ -15,13 +15,6 @@ ONLY_SUITE_C = pytest.mark.parametrize("sets_built_once", ["suite c"], indirect=
 WITH_REPAIRS = pytest.mark.parametrize(
     "sets_built_once", ["suite b", "suite c"], indirect=True
 )
-
-
-@pytest.fixture(scope="session", params=list(SUITES))
-def sets_built_once(
-    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
-) -> BuiltSets:
-    return build_sets(SUITES[request.param], tmp_path_factory.mktemp("sets"))
 
 
 class Printed(NamedTuple):

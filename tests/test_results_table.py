@@ -12,6 +12,7 @@ ROOT = Path(__file__).parents[1]
 GOLDEN = Path(__file__).parent / "golden"
 ONLY_SUITE_A = pytest.mark.parametrize("sets_built_once", ["suite a"], indirect=True)
 ONLY_SUITE_B = pytest.mark.parametrize("sets_built_once", ["suite b"], indirect=True)
+ONLY_SUITE_C = pytest.mark.parametrize("sets_built_once", ["suite c"], indirect=True)
 NO_RESULTS = "No results have been added yet.\n"
 
 
@@ -73,6 +74,15 @@ def test_table_of_suite_b(sets: BuiltSets, results: Path) -> None:
     assert printed(results) == expected
 
 
+@ONLY_SUITE_C
+def test_table_of_suite_c(sets: BuiltSets, results: Path) -> None:
+    repaired = sets.tried_twice("repaired", first="---", final="++-")
+    without_attempts = sets.answers("without-attempts", "++-")
+    add(sets, results, with_tokens(repaired, (12_000, 2_400)), without_attempts)
+    expected = (GOLDEN / "results_c.md").read_text(encoding="utf-8")
+    assert printed(results) == expected
+
+
 @ONLY_SUITE_A
 def test_the_order_does_not_depend_on_when_a_result_was_added(
     sets: BuiltSets, tmp_path: Path
@@ -100,15 +110,21 @@ def test_the_order_does_not_depend_on_when_a_result_was_added(
     ]
 
 
-# Only Suite B has a method of every kind.
-@ONLY_SUITE_B
-def test_every_method_without_a_model_is_marked(sets: BuiltSets, results: Path) -> None:
+# These suites have a method that knows the key.
+@pytest.mark.parametrize(
+    ("sets_built_once", "from_the_key"),
+    [("suite b", "made the key"), ("suite c", "from the key")],
+    indirect=["sets_built_once"],
+)
+def test_every_method_without_a_model_is_marked(
+    from_the_key: str, sets: BuiltSets, results: Path
+) -> None:
     add(sets, results, sets.answers("name", sets.everywhere("+")))
     model, *methods = names(printed(results))
     assert model == "maker/name, prompt v1"
     baselines = command(*sets.suite.group, "baselines", sets.first).stdout
     _, *rows = baselines.split("\n\n")[1].splitlines()
-    marks = {"*": "probe", "+": "made the key"}
+    marks = {"*": "probe", "+": from_the_key}
     assert methods == [
         f"{name.rstrip('*+')} ({marks.get(name[-1], 'baseline')})"
         for name in (row.split()[0] for row in rows)

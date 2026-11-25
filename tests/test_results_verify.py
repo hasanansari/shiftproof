@@ -10,8 +10,11 @@ from typer.testing import Result
 
 from tests.built_sets import BuiltSets, command
 
-# What is checked does not depend on the suite, and Suite A is built faster.
+# What is checked does not depend on the suite, and Suite B is built slowly.
 ONLY_SUITE_A = pytest.mark.parametrize("sets_built_once", ["suite a"], indirect=True)
+NOT_SUITE_B = pytest.mark.parametrize(
+    "sets_built_once", ["suite a", "suite c"], indirect=True
+)
 
 
 class Stored(NamedTuple):
@@ -52,7 +55,7 @@ def test_good_and_poor_answers_verify_alike(stored: Stored) -> None:
     assert result.stdout == "2 results in 1 set verified\n"
 
 
-@ONLY_SUITE_A
+@NOT_SUITE_B
 def test_the_manifest_is_enough_to_build_the_set(stored: Stored) -> None:
     """Nothing is read from the directory that the set was first written to."""
     for path in sorted(stored.sets.first.rglob("*"), reverse=True):
@@ -135,7 +138,7 @@ def answer_a_case_that_does_not_exist(stored: Stored) -> list[str]:
     return [f"{path} has 1 answer to cases that are not in its set"]
 
 
-@ONLY_SUITE_A
+@NOT_SUITE_B
 @pytest.mark.parametrize(
     "damage",
     [
@@ -193,12 +196,3 @@ def test_a_results_directory_that_cannot_be_read_is_refused(tmp_path: Path) -> N
     in_the_way.touch()
     refusal = f"cannot read {in_the_way}: Not a directory\n"
     assert verify(in_the_way) == (2, "", refusal)
-
-
-@pytest.mark.parametrize("name", ["verify", "table"])
-def test_a_set_of_suite_c_is_refused_for_now(name: str, stored: Stored) -> None:
-    """The results of the other suites are not reported either, so none looks fine."""
-    stored.edit_manifest(suite="c")
-    result = command("results", name, "--results-dir", stored.results)
-    assert (result.exit_code, result.stdout) == (2, "")
-    assert result.stderr == "Suite C results are not supported yet\n"

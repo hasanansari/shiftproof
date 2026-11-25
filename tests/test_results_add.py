@@ -56,6 +56,20 @@ def test_a_result_of_suite_b_has_the_attempts_in_its_name(
     ]
 
 
+@ONLY_SUITE_C
+def test_a_result_of_suite_c_has_the_attempts_in_its_name(
+    sets: BuiltSets, tmp_path: Path
+) -> None:
+    results = tmp_path / "results"
+    answers = sets.tried_twice("name", first="-+-", final="++-")
+    place = one_file_was_added(add(sets, answers, results))
+    assert files_in(results) == [
+        "c/seed-1-copies-1/maker-name__rules-given__attempts-2__v1.answers.json",
+        "c/seed-1-copies-1/manifest.json",
+    ]
+    assert place == results / files_in(results)[0]
+
+
 def test_both_files_are_copied_byte_for_byte(sets: BuiltSets, tmp_path: Path) -> None:
     answers = sets.answers("name", sets.everywhere("+"))
     # Another layout than our own, which must survive.
@@ -165,13 +179,3 @@ def test_a_results_directory_that_is_a_file_is_refused(
     results.touch()
     answers = sets.answers("name", sets.everywhere("+"))
     assert refusal(add(sets, answers, results)).startswith(f"cannot write {results}")
-
-
-@ONLY_SUITE_C
-def test_a_result_of_suite_c_is_refused_for_now(
-    sets: BuiltSets, tmp_path: Path
-) -> None:
-    results = tmp_path / "results"
-    message = refusal(add(sets, sets.answers("name", "+++"), results))
-    assert message == "Suite C results are not supported yet\n"
-    assert not results.exists()
