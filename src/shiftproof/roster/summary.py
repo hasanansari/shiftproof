@@ -6,8 +6,9 @@ from statistics import fmean
 
 from shiftproof.model import FrozenModel
 from shiftproof.roster.answers import RosterAnswer, RosterRun
+from shiftproof.roster.judge import RosterFailure
 from shiftproof.roster.key import Band, RosterCase
-from shiftproof.roster.score import RosterFailure, RosterScore, score_roster
+from shiftproof.roster.score import RosterScore, score_roster
 from shiftproof.scoring.answers import Meta, Predictions
 from shiftproof.scoring.matching import (
     NOT_IN_THE_RUN,

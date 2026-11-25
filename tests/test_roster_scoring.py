@@ -6,8 +6,9 @@ import pytest
 from shiftproof.model import Severity
 from shiftproof.roster.answers import Roster, read_rosters
 from shiftproof.roster.brief import Assignment, Brief
+from shiftproof.roster.judge import RosterFailure
 from shiftproof.roster.key import RosterCase, RosterKeyEntry, band_of
-from shiftproof.roster.score import RosterFailure, RosterScore, score_roster
+from shiftproof.roster.score import RosterScore, score_roster
 from shiftproof.roster.summary import RosterReport, score_rosters
 from shiftproof.scoring.answers import NoAnswer
 from shiftproof.scoring.stats import wilson_interval
