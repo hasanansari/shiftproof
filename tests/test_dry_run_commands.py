@@ -77,6 +77,12 @@ def test_prices_add_a_column_and_a_line_and_change_nothing_else(
         assert float(cost) == pytest.approx(by_hand, abs=0.00005)
 
 
+def test_a_price_of_nothing_is_still_a_price(sets: BuiltSets) -> None:
+    lines = dry_run(sets, "--price-in", 0, "--price-out", 0).splitlines()
+    (heading,) = [at for at, line in enumerate(lines) if line.endswith(" cost")]
+    assert lines[heading + 1].endswith(" 0.0000")
+
+
 def test_a_limit_leaves_out_the_other_cases(sets: BuiltSets) -> None:
     two, one = (dry_run(sets, "--limit", limit) for limit in (2, 1))
     assert "\nprompt v1, rules given, 1 epoch of 2 cases\n" in two
