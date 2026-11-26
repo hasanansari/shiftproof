@@ -40,7 +40,7 @@ class CoverMethod(NamedTuple):
 
     def answer_all(self, situations: Sequence[Situation]) -> tuple[CoverRun, ...]:
         return tuple(
-            {each.rota.id: self.decide(each) for each in situations}
+            {each.id: self.decide(each) for each in situations}
             for _ in range(self.runs)
         )
 

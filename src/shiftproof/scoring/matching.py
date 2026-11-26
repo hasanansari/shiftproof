@@ -2,6 +2,7 @@
 
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
+from operator import attrgetter
 from typing import Protocol, TypeVar
 
 from shiftproof.model import FrozenModel
@@ -28,10 +29,15 @@ class UnknownCase(FrozenModel):
     id: str
 
 
+def first_by_id(entries: Iterable[EntryT], limit: int | None) -> list[EntryT]:
+    """The cases that a run with this limit asks about."""
+    return sorted(entries, key=attrgetter("id"))[:limit]
+
+
 def asked_about(key: Sequence[EntryT], meta: Meta | None) -> Sequence[EntryT]:
     if meta is None:
         return key
-    first = {*sorted(entry.id for entry in key)[: meta.cases]}
+    first = {entry.id for entry in first_by_id(key, meta.cases)}
     return [entry for entry in key if entry.id in first]
 
 

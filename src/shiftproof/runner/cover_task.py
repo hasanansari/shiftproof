@@ -5,7 +5,6 @@ It takes situations and not their directory, because the key lies there too.
 
 import json
 from collections.abc import Mapping, Sequence
-from operator import attrgetter
 from pathlib import Path
 
 from inspect_ai import Task
@@ -20,6 +19,7 @@ from shiftproof.runner.cover_prompt import PROMPT_VERSION, feedback_text, task_t
 from shiftproof.runner.repair import asking_again, export_attempts
 from shiftproof.scoring.answers import RulesMode
 from shiftproof.scoring.attempts import AttemptsFile
+from shiftproof.scoring.matching import first_by_id
 
 TASK_NAME = "suite_b"
 
@@ -38,7 +38,7 @@ def answer_and_repair(attempts: int) -> Solver:
 
 def _sample(situation: Situation, rules: RulesMode) -> Sample:
     return Sample(
-        id=situation.rota.id,
+        id=situation.id,
         input=task_text(situation, rules),
         # For the checks between two attempts. The model is shown the same facts.
         metadata={"situation": json.loads(render_situation(situation))},
@@ -52,7 +52,7 @@ def suite_b(
     fingerprint: str,
     limit: int | None = None,
 ) -> Task:
-    asked = sorted(situations, key=attrgetter("rota.id"))[:limit]
+    asked = first_by_id(situations, limit)
     samples = [_sample(situation, rules) for situation in asked]
     return Task(
         name=TASK_NAME,

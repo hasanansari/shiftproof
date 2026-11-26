@@ -42,6 +42,10 @@ class Situation(FrozenModel):
             raise ValueError(f"vacancy must be longer than {LONGEST_BREAK} minutes")
         return self
 
+    @property
+    def id(self) -> str:
+        return self.rota.id
+
     def minutes(self) -> int:
         return self.vacancy.length() // timedelta(minutes=1)
 

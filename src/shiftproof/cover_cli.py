@@ -148,7 +148,7 @@ def _read_key_of(
     directory: Path, situations: Sequence[Situation]
 ) -> tuple[CoverKeyEntry, ...]:
     key = read_input(directory / "key.json", read_cover_key)
-    if sorted(each.rota.id for each in situations) != sorted(each.id for each in key):
+    if sorted(each.id for each in situations) != sorted(each.id for each in key):
         refuse(f"the cases in {directory} are not the ones in its key")
     return key
 

@@ -5,7 +5,6 @@ It takes briefs and not their directory, because the key lies there too.
 
 import json
 from collections.abc import Mapping, Sequence
-from operator import attrgetter
 from pathlib import Path
 
 from inspect_ai import Task
@@ -20,6 +19,7 @@ from shiftproof.runner.repair import asking_again, export_attempts
 from shiftproof.runner.roster_prompt import PROMPT_VERSION, feedback_text, task_text
 from shiftproof.scoring.answers import RulesMode
 from shiftproof.scoring.attempts import AttemptsFile
+from shiftproof.scoring.matching import first_by_id
 
 TASK_NAME = "suite_c"
 
@@ -52,7 +52,7 @@ def suite_c(
     fingerprint: str,
     limit: int | None = None,
 ) -> Task:
-    asked = sorted(briefs, key=attrgetter("id"))[:limit]
+    asked = first_by_id(briefs, limit)
     samples = [_sample(brief, rules) for brief in asked]
     return Task(
         name=TASK_NAME,
