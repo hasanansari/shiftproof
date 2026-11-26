@@ -216,6 +216,12 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 211. `shiftproof roster` also has `run`, `export` and `compare`, with the options that they have in `shiftproof cover`, and `score` takes prices ([Asking a model to fill a week](#asking-a-model-to-fill-a-week))
 212. Results of Suite C are kept, verified and shown like those of the others, and the refusal of 201 is gone ([Asking a model to fill a week](#asking-a-model-to-fill-a-week))
 213. `roster run` has the same seven parameters and carries the fourth `noqa` for the limit in 15 ([Tooling and layout](#tooling-and-layout))
+214. `--dry-run` builds the real prompts and calls nothing ([Announcing a run](#announcing-a-run))
+215. Tokens are estimated as characters / 2, and no tokenizer is used ([Announcing a run](#announcing-a-run))
+216. The sizes of an answer and of a feedback message are guesses, 600 and 300 tokens, and can be set with `--assume-answer-tokens` and `--assume-feedback-tokens` ([Announcing a run](#announcing-a-run))
+217. The dry run shows a cost only if it is given both prices, and none is stored (127) ([Announcing a run](#announcing-a-run))
+218. With the options of the dry run, `run` has ten parameters and `cover run` and `roster run` have twelve ([Tooling and layout](#tooling-and-layout))
+219. `docs/METHOD.md` claims only what the repository can back ([Tooling and layout](#tooling-and-layout))
 <!-- index:end -->
 
 ## Time and ages
@@ -458,7 +464,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 ## Asking a model
 
-**117.** Inspect AI calls the model, repeats failed requests, runs several samples at once and keeps the log. It judges nothing. Only `shiftproof.runner` imports it, and the command line imports the runner inside the commands that need it, so everything else works without the extra. The Inspect scorer passes each reply to the function that `score` uses and copies the verdict into the log. A test compares the two on every sample of a mock run.
+**117.** Inspect AI calls the model, repeats failed requests, runs several samples at once and keeps the log. It judges nothing. Only `shiftproof.runner` imports it, and the command line imports the runner inside the commands that need it, so everything else works without the extra. The Inspect scorer passes each reply to the function that `score` uses and copies the verdict into the log. A test compares the two on every sample of a mock run. Superseded by 214 for the modules with the task texts.
 
 **118.** The key never enters the dataset. The task is built from rotas and is not told which directory they come from, because the key lies in the same one. The key is read after the last reply, and scoring is a step of its own. The scorer is made without arguments, because Inspect writes the arguments of a scorer into the log. After scoring, the log holds a failure kind for each case, and `missed` gives away that there was something to find. A scored log should not be shown to a model.
 
@@ -582,6 +588,16 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 **212.** Results of Suite C are kept, verified and shown like those of the others, and the refusal of 201 is gone. Its table has the first and the final pass rate, the lawful rate and the coverage, both for the final attempt, and then the repairs and the tokens. The reference stands below the baselines and the probes as `reference (from the key)`. As in Suite B (183), the methods answer once, so their first attempt and their repairs are `n/a`.
 
+## Announcing a run
+
+**214.** `--dry-run` builds the real prompts and calls nothing. It reads the case files, compares them with the manifest as a run does (158), takes the same first cases for `--limit` and builds each text with the function of the task. A test reads the texts back from the log of a mock run and compares them byte for byte. The dry run needs no key, no network, no `--out` and no `eval` extra, and it writes nothing. The modules with the task texts are therefore imported with the commands. They import no Inspect. The model name only has to look like `provider/name`, so a name with a typing error passes here and fails in a real run.
+
+**215.** Tokens are estimated as characters / 2, and no tokenizer is used. Every family of models counts in its own way, so a tokenizer would be exact for some and wrong for the rest. It would also be a dependency of the core, and the one I measured with downloads its vocabulary. I had planned to divide by 3.5 and found that too low every time, because most of a prompt is JSON full of dates, times and ids. Over whole sets of seed 1 with ten copies the prompts have 2.3 to 2.6 characters per token in the `o200k_base` and `cl100k_base` encodings of tiktoken. A model on my Ollama server counted 1.7 to 2.2 on five prompts of Suite C. The real count then lies between 23 percent below the estimate and 16 percent above it, and the output says that it can be off by a quarter. A single short prompt can be further off. The script for this is not part of the repository.
+
+**216.** The sizes of an answer and of a feedback message are guesses, 600 and 300 tokens, and can be set with `--assume-answer-tokens` and `--assume-feedback-tokens`. Only a real run can tell them. One default for all suites fits none of them well. In the encodings of 215 a right answer takes 5 to 32 tokens in Suites A and B and 389 to 965 in Suite C, on the sets of seed 1 with ten copies and written on one line. Attempt k is taken to send the prompt and k minus 1 answers, each with its feedback. What a model thinks before it answers is left out, and the output says so.
+
+**217.** The dry run shows a cost only if it is given both prices, and none is stored (127). Without them the output does not mention money. A real run refuses the prices and the guesses with exit code 2, because it would have no use for them and somebody could take them for a limit on what it spends. The median in the table is the lower of the two in the middle if the number of cases is even, so it is the size of a real prompt.
+
 ## Sets and comparisons
 
 **155.** The fingerprint of a set covers the names and contents of its case files, which is all that a model is shown. The key is left out. If a rule is corrected and the key changes with it, the answers to the same files are still good and can be scored again. The manifest is left out because it holds the fingerprint. Its other fields are for people, and changing the seed in one does not make two sets match.
@@ -632,13 +648,15 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 **129.** CI has two jobs. One installs no extra, skips the tests of the runner and has to pass, which proves that the core stands alone. The other installs the extra and runs mypy and all tests. mypy is told that `inspect_ai` may be missing, so both jobs check the runner, the second one against Inspect's own types. One class, `PrerequisiteError`, comes from a private module, because Inspect raises it for a missing key or package and does not export it. Superseded by 144 for the last sentence and by 188 for the number of jobs.
 
-**130.** The `run` command has six options as well, so it carries the second `noqa` for the limit in 15. This replaces the last sentence of 81.
+**130.** The `run` command has six options as well, so it carries the second `noqa` for the limit in 15. This replaces the last sentence of 81. Superseded by 218 for the number.
 
 **144.** The runner opens the model in a step of its own with `get_model`, which is public, and catches every exception from that one call. What Inspect raises there is about the name, the key or a missing package, and its message goes to the user. The private class of 129 is no longer needed, and a new release of Inspect can move it without breaking anything here. A bug inside Inspect's own code for a provider would be shown as one line too, without a traceback.
 
-**153.** `cover run` has seven parameters and carries the third `noqa` for the limit in 15.
+**153.** `cover run` has seven parameters and carries the third `noqa` for the limit in 15. Superseded by 218 for the number.
 
-**213.** `roster run` has the same seven parameters and carries the fourth `noqa` for the limit in 15.
+**213.** `roster run` has the same seven parameters and carries the fourth `noqa` for the limit in 15. Superseded by 218 for the number.
+
+**218.** With the options of the dry run, `run` has ten parameters and `cover run` and `roster run` have twelve. Each keeps its `noqa`. A command of its own for the dry run would have needed the same model, rules, epochs, limit and attempts again, and somebody could then announce one run and start another.
 
 **1.** I develop on Python 3.15 and support 3.11 onwards. That gives me the newest interpreter locally without raising the floor for users.
 
@@ -671,3 +689,5 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 **187.** The index at the top is made from this file, and a test fails if a decision is missing from it. The code and the documents cite decisions by number, and with the sections in order of subject there was no way to look one up. A line of the index is the first sentence of its decision, so that sentence has to say what was decided. `uv run python -m tests.decision_index` writes the index again.
 
 **188.** A third CI job builds the wheel, installs it in an environment outside the repository and uses it there. The other two test a checkout, where a data file that is missing from the package would still be found. The job builds a set with the installed package and scores `examples/answers/null.json` against it. Those answers name the fingerprint of their set, so `score` exits 2 if the package makes other rotas than the checkout. The job takes the newest dependencies that the package allows, as anyone who installs it would, and leaves the lock file to the other two. One Python version is enough, because all of them get the same wheel.
+
+**219.** `docs/METHOD.md` claims only what the repository can back. Its claims link to files, tests and decisions, and what I could not support in that way is left out. Some numbers come from scripts that are not in the repository, and the document says which. A test follows the relative links. Whether the target really says what the sentence claims is for a reader to check.

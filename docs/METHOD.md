@@ -1,6 +1,6 @@
 # Method
 
-This page is about whether the numbers of shiftproof can be trusted. It says how a case gets its answer, how I tested whether the answers can be guessed without knowing a rule, and what a score leaves open. Each claim links to the file, the test or the decision behind it. The [README](../README.md) shows how to run things, and [DESIGN.md](DESIGN.md) has the details.
+This page is about whether the numbers of shiftproof can be trusted. It says how a case gets its answer, how I tested whether the answers can be guessed without knowing a rule, and what a score leaves open. The claims link to the files, tests and decisions behind them. The [README](../README.md) shows how to run things, and [DESIGN.md](DESIGN.md) has the details.
 
 ## The question, and why code scores it
 
