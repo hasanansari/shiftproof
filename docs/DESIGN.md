@@ -4,6 +4,8 @@ A language model gets one of three jobs in shiftproof, to say what is wrong with
 
 The checker runs four rules on a rota, under dated legal parameters with their sources. A generator writes rotas that pass all of the rules, and changing one in a known way gives a case with a known answer. Taking a shift out of one gives a sick call, and taking all of them out gives a week to fill. A runner puts these cases to a model, a scorer compares the answers with the key, and the answers of real runs can be kept and scored again. The runner has been tried on a few cases with a model on a local Ollama server, to see that the parts work together. Only the checker knows Ireland. The rest is Great Britain only.
 
+[METHOD.md](METHOD.md) is about the numbers that come out. It says how the cases get their answers and how I looked for shortcuts in them.
+
 ## The model proposes and code decides
 
 I kept models out of the judging because a model's verdict is hard to reproduce or audit. Every check and all arithmetic are plain deterministic code and no model scores compliance, so a result can be reproduced and traced to the rule that produced it.
@@ -161,6 +163,8 @@ Tells are removed only as far as the probes can find them. A program that is tra
 Inspect passes the text to the provider, repeats requests that fail, runs several samples at once and writes a log. A local server that answers one request at a time makes the others wait. In a run of 11 rotas six requests had waited for ten minutes, were given up and were sent again, which cost time and lost no answer. The times in the log include such waiting. The name after `--model` goes to it unchanged, so there is no list of models in shiftproof and no code for a provider. Everything that decides something is in the core. It builds the text from the configuration, reads the reply, compares the claims with the key and writes the report.
 
 A run goes in one direction. The rotas become samples that hold the task text and one rota each. When the last reply is in, the log is turned into `answers.json`, and only then is the key read. The report comes from `answers.json` and is the one that `shiftproof score` prints for it. The verdicts are also added to the log, so `inspect view` shows the same passes and failures ([decisions 117 and 118](DECISIONS.md)). `shiftproof export` makes the answers file again from a log, without calling the model.
+
+With `--dry-run` a run stops before the first request and says how large it would be. The texts are built by the code of a real run, so their number and length are right. The tokens are estimated from the characters. In Suites B and C a model can answer again, and how often it will is not known beforehand. The dry run therefore gives two ends, one where every case passes at once and one where every case uses every attempt. The sum is done in `shiftproof.dry_run`, which gets finished texts and a few numbers and knows neither the files of a suite nor the command line ([decisions 214 to 217](DECISIONS.md#announcing-a-run)).
 
 The answers file has the format shown above, with two optional parts that a run fills in. `meta` says where the answers come from, and `tokens` counts what each run used:
 
