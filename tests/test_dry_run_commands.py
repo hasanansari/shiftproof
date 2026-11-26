@@ -206,3 +206,13 @@ def test_a_real_run_refuses_what_only_a_dry_run_uses(
 def test_a_real_run_still_needs_a_directory(sets: BuiltSets) -> None:
     line = refusal(sets, *MODEL)
     assert line == "--out is needed, except with --dry-run"
+
+
+def test_readme_shows_a_real_dry_run_of_suite_c(tmp_path: Path) -> None:
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    weeks = tmp_path / "thirty-weeks"
+    command("roster", "build", "--seed", 1, "--copies", 10, "--out", weeks)
+    options = ("--model", "openai/example", "--dry-run", *PRICES)
+    printed = command("roster", "run", weeks, *options).stdout
+    _, _, after = readme.partition("The second command prints:\n\n")
+    assert after.startswith(f"```text\n{printed}```\n")

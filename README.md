@@ -32,7 +32,7 @@ Fourteen small rotas to try are in [examples/rotas](examples/rotas). A rota can 
 uv run shiftproof config GB --as-of 2026-06-01
 ```
 
-Once the dependencies are installed, the tests and every command except `run`, `cover run` and `roster run` need no network and no API key.
+Once the dependencies are installed, the tests and every command except `run`, `cover run` and `roster run` need no network and no API key. With `--dry-run` those three do without them as well ([What a run costs](#what-a-run-costs)).
 
 ## Great Britain and Ireland
 
@@ -107,6 +107,45 @@ No probe gets more verdicts right than `flag_all`, which flags every rota. `seve
 
 Every set has the same case ids, so `score` compares the fingerprint in an answers file with the one in `manifest.json`. If the answers were made on another set it exits 2 without a score.
 
+## What a run costs
+
+`run`, `cover run` and `roster run` ask a model about the cases of Suites A, B and C. With `--dry-run` they build the same prompts, print how many tokens the run would take and ask nobody. Suite C, in which a model fills a week, may answer each case up to three times. The model name and the prices here are made up.
+
+```sh
+uv run shiftproof roster build --seed 1 --copies 10 --out thirty-weeks
+uv run shiftproof roster run thirty-weeks --model openai/example --dry-run --price-in 1 --price-out 4
+```
+
+The second command prints:
+
+```text
+dry run of Suite C, no model was asked
+model: openai/example
+prompt v1, rules given, 1 epoch of 30 cases
+up to 3 attempts for each case
+calls for first attempts: 30, 30 cases x 1 epoch
+
+prompt of a first attempt        characters       tokens
+shortest                              4,670        2,335
+median                                5,957        2,979
+longest                               7,430        3,715
+all calls                           180,033       90,024
+
+tokens: an estimate, characters / 2, that can be off by a quarter in either direction and is not the count of any provider
+
+the whole run                         calls    tokens in   tokens out         cost
+every case passes at once                30       90,024       18,000       0.1620
+every case uses every attempt            90      351,072       54,000       0.5671
+
+each later attempt sends the whole conversation again
+a guess: 600 tokens in an answer (--assume-answer-tokens)
+a guess: 300 tokens in the feedback to an answer (--assume-feedback-tokens)
+not included: a model that reasons before it answers can use many times more tokens out
+cost at your prices: 1 in and 4 out per million tokens
+```
+
+The figures are an estimate from the length of the prompts and two guesses, they leave out what a model spends on reasoning, and the prices are the ones you give.
+
 ## Running a model
 
 `run` asks a model about every rota in a set and scores its answers. It calls the model through [Inspect AI](https://inspect.aisi.org.uk), which is an optional extra. The only provider tried so far is Ollama on my own machine, with a few cases of each suite to check that it works.
@@ -129,6 +168,8 @@ exact: 0% (0-56), 0 of 3
 ```
 
 The mock needs the network once, to download the vocabulary that it counts tokens with.
+
+Add `--dry-run` to see the size of a run first, as in [What a run costs](#what-a-run-costs).
 
 For a real model, `--model` takes the name that [Inspect's provider page](https://inspect.aisi.org.uk/providers.html) gives, hosted or local. Most providers also need a package of their own, which that page names, and `uv run --with openai shiftproof run ...` adds one for a single run. API keys are read from the environment and never written to a file. `--rules unspecified` names the four rules without their numbers, so that the model has to know them.
 
@@ -185,6 +226,8 @@ passed on the final attempt: 0% (0-56), 0 of 3
 repaired: 0 of the 3 that failed at first
 mean number of attempts: 3.0
 ```
+
+`cover run` has a `--dry-run` too ([What a run costs](#what-a-run-costs)).
 
 The first attempt shows what a model makes of the rules, and the final one also whether it can use a checker. For a real run, build the set with `--copies 10` or more, because half of 12 cases passed gives an interval from 25 to 75 percent, and half of 40 gives 35 to 65.
 
@@ -247,6 +290,8 @@ passed on the final attempt: 0% (0-56), 0 of 3
 repaired: 0 of the 3 that failed at first
 mean number of attempts: 3.0
 ```
+
+The dry run in [What a run costs](#what-a-run-costs) is one of this suite.
 
 The lawful rate and the coverage follow, also for both attempts. For a real run, build the set with `--copies 10` or more, because one week in three passed gives an interval from 12 to 65 percent on these 9 weeks and from 19 to 51 on 30.
 
