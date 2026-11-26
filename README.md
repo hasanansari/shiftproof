@@ -22,6 +22,8 @@ VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift st
 
 There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, for Great Britain and Ireland. No model writes a rota from nothing. The nearest thing is Suite C, where it fills the fixed slots of a week. This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful. [Limits](#limits) says what else it leaves out.
 
+[docs/METHOD.md](docs/METHOD.md) says where the answers to the cases come from, how I looked for shortcuts that would give them away, and what a score leaves open.
+
 ## Checking a rota
 
 Fourteen small rotas to try are in [examples/rotas](examples/rotas). A rota can declare the dates it covers and that an employee gets weekly rest over a fortnight, and `seven_days_straight.json` and `fortnight_off.json` show how. `check` exits 1 if it finds a violation and 2 if it cannot judge the file.
