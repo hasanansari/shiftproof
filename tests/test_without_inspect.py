@@ -9,6 +9,8 @@ from typer.testing import CliRunner, Result
 
 from shiftproof.cli import app
 
+DRY_RUN = ("--model", "maker/name", "--dry-run")
+
 
 def command(*arguments: object) -> Result:
     return CliRunner().invoke(app, [str(argument) for argument in arguments])
@@ -78,6 +80,7 @@ def test_the_other_commands_of_suite_a_work_without_it(cases_directory: Path) ->
     assert "\nexact: 9% (2-38), 1 of 11\n" in scored.stdout
 
     assert command("baselines", cases_directory).exit_code == 0
+    assert command("run", cases_directory, *DRY_RUN).exit_code == 0
 
 
 def test_the_other_commands_of_suite_b_work_without_it(tmp_path: Path) -> None:
@@ -94,6 +97,7 @@ def test_the_other_commands_of_suite_b_work_without_it(tmp_path: Path) -> None:
     assert "\npassed: 25% (5-70), 1 of 4\n" in scored.stdout
 
     assert command("cover", "baselines", directory).exit_code == 0
+    assert command("cover", "run", directory, *DRY_RUN).exit_code == 0
 
 
 def only_the_first_week_filled(directory: Path) -> Path:
@@ -119,6 +123,7 @@ def test_the_other_commands_of_suite_c_work_without_it(tmp_path: Path) -> None:
     assert compared.stdout.endswith("\nno clear difference\n")
 
     assert command("roster", "baselines", directory).exit_code == 0
+    assert command("roster", "run", directory, *DRY_RUN).exit_code == 0
 
 
 def test_the_commands_for_results_work_without_it(

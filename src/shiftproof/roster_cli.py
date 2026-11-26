@@ -21,7 +21,12 @@ from shiftproof.command_io import (
     write_manifest,
 )
 from shiftproof.command_options import (
+    AnswersDirectory,
     AnswersFile,
+    AssumedAnswer,
+    AssumedFeedback,
+    DryRun,
+    DryRunOptions,
     EarlierAnswers,
     FailIfWorse,
     FirstAttempt,
@@ -36,11 +41,19 @@ from shiftproof.command_options import (
     PriceIn,
     PriceOut,
     Rules,
+    RunOptions,
+    RunPriceIn,
+    RunPriceOut,
 )
 from shiftproof.compare_command import (
     level_of,
     print_comparison,
     read_attempts_to_compare,
+)
+from shiftproof.dry_run_command import (
+    FirstMessages,
+    directory_for_answers,
+    print_dry_run,
 )
 from shiftproof.report_lines import render_as_json
 from shiftproof.roster.answers import read_roster, read_rosters
@@ -55,7 +68,9 @@ from shiftproof.roster_report import (
     render_roster_scores,
     summarise_rosters,
 )
+from shiftproof.runner.roster_prompt import PROMPT_VERSION, task_text
 from shiftproof.scoring.answers import RulesMode
+from shiftproof.scoring.matching import first_by_id
 from shiftproof.scoring.sides import sides_of
 from shiftproof.set_files import write_roster_files
 
@@ -193,27 +208,15 @@ def _read_briefs_to_ask(directory: Path) -> list[Brief]:
     return briefs
 
 
-# Seven options again, as in cover run.
-@roster_app.command("run")
-def run_model(  # noqa: PLR0913
-    directory: Annotated[Path, typer.Argument(metavar="SET_DIR")],
-    *,
-    model: ModelName,
-    out: NewDirectory,
-    epochs: Annotated[
-        int, typer.Option(min=1, help="How often to ask about each week.")
-    ] = 1,
-    rules: Rules = RulesMode.GIVEN,
-    attempts: MostAttempts = 3,
-    limit: Annotated[
-        int | None, typer.Option(min=1, help="Ask about the first cases only.")
-    ] = None,
-) -> None:
-    """Ask a model to fill the weeks of a set, and score its answers.
+def _first_messages(directory: Path, options: RunOptions) -> FirstMessages:
+    briefs = _read_briefs_to_ask(directory)
+    verified_fingerprint(directory / "cases")
+    asked = first_by_id(briefs, options.limit)
+    texts = [task_text(brief, options.rules) for brief in asked]
+    return FirstMessages(Suite.C, PROMPT_VERSION, texts)
 
-    An answer that fails is sent back with what is wrong with it. Exits 0 however poor
-    the score is, and 2 if there are no answers to score.
-    """
+
+def _ask(directory: Path, out: Path, options: RunOptions, attempts: int) -> None:
     with needing_inspect():
         from shiftproof.runner.roster_task import export_roster_log, suite_c
         from shiftproof.runner.run import add_scores, write_answers
@@ -222,13 +225,50 @@ def run_model(  # noqa: PLR0913
         require_unused(out)
         briefs = _read_briefs_to_ask(directory)
         fingerprint = verified_fingerprint(directory / "cases")
-        task = suite_c(briefs, rules, attempts, fingerprint, limit)
-        log = write_answers(task, model, epochs, out, export_roster_log)
+        task = suite_c(briefs, options.rules, attempts, fingerprint, options.limit)
+        log = write_answers(task, options.model, options.epochs, out, export_roster_log)
         # Read only now, after the model has answered.
         cases = _with_key(directory / "key.json", briefs)
         add_scores(log, lawful_roster(cases))
     predictions = read_input(out / "answers.json", read_rosters)
     typer.echo(render_roster_scores(score_rosters(cases, predictions)), nl=False)
+
+
+# Twelve options again, as in cover run.
+@roster_app.command("run")
+def run_model(  # noqa: PLR0913
+    directory: Annotated[Path, typer.Argument(metavar="SET_DIR")],
+    *,
+    model: ModelName,
+    out: AnswersDirectory = None,
+    epochs: Annotated[
+        int, typer.Option(min=1, help="How often to ask about each week.")
+    ] = 1,
+    rules: Rules = RulesMode.GIVEN,
+    attempts: MostAttempts = 3,
+    limit: Annotated[
+        int | None, typer.Option(min=1, help="Ask about the first cases only.")
+    ] = None,
+    dry_run: DryRun = False,
+    price_in: RunPriceIn = None,
+    price_out: RunPriceOut = None,
+    assume_answer_tokens: AssumedAnswer = None,
+    assume_feedback_tokens: AssumedFeedback = None,
+) -> None:
+    """Ask a model to fill the weeks of a set, and score its answers.
+
+    An answer that fails is sent back with what is wrong with it. Exits 0 however poor
+    the score is, and 2 if there are no answers to score.
+    """
+    options = RunOptions(model, epochs, rules, limit)
+    for_dry_run = DryRunOptions(
+        price_in, price_out, assume_answer_tokens, assume_feedback_tokens
+    )
+    if dry_run:
+        messages = _first_messages(directory, options)
+        print_dry_run(messages, options, for_dry_run, attempts)
+        return
+    _ask(directory, directory_for_answers(out, for_dry_run), options, attempts)
 
 
 @roster_app.command("export")

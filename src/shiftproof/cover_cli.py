@@ -21,7 +21,12 @@ from shiftproof.command_io import (
     write_manifest,
 )
 from shiftproof.command_options import (
+    AnswersDirectory,
     AnswersFile,
+    AssumedAnswer,
+    AssumedFeedback,
+    DryRun,
+    DryRunOptions,
     EarlierAnswers,
     FailIfWorse,
     FirstAttempt,
@@ -36,6 +41,9 @@ from shiftproof.command_options import (
     PriceIn,
     PriceOut,
     Rules,
+    RunOptions,
+    RunPriceIn,
+    RunPriceOut,
 )
 from shiftproof.compare_command import (
     level_of,
@@ -54,8 +62,15 @@ from shiftproof.cover_report import (
     render_cover_scores,
     summarise_covers,
 )
+from shiftproof.dry_run_command import (
+    FirstMessages,
+    directory_for_answers,
+    print_dry_run,
+)
 from shiftproof.report_lines import render_as_json
+from shiftproof.runner.cover_prompt import PROMPT_VERSION, task_text
 from shiftproof.scoring.answers import RulesMode
+from shiftproof.scoring.matching import first_by_id
 from shiftproof.scoring.sides import sides_of
 from shiftproof.set_files import write_cover_files
 
@@ -175,27 +190,15 @@ def _read_situations_to_ask(directory: Path) -> list[Situation]:
     return situations
 
 
-# Typer reads the options from the parameters, so seven options need seven of them.
-@cover_app.command("run")
-def run_model(  # noqa: PLR0913
-    directory: Annotated[Path, typer.Argument(metavar="CASES_DIR")],
-    *,
-    model: ModelName,
-    out: NewDirectory,
-    epochs: Annotated[
-        int, typer.Option(min=1, help="How often to ask about each sick call.")
-    ] = 1,
-    rules: Rules = RulesMode.GIVEN,
-    attempts: MostAttempts = 3,
-    limit: Annotated[
-        int | None, typer.Option(min=1, help="Ask about the first cases only.")
-    ] = None,
-) -> None:
-    """Ask a model to cover the sick calls of a set, and score its answers.
+def _first_messages(directory: Path, options: RunOptions) -> FirstMessages:
+    situations = _read_situations_to_ask(directory)
+    verified_fingerprint(directory / "cases")
+    asked = first_by_id(situations, options.limit)
+    texts = [task_text(situation, options.rules) for situation in asked]
+    return FirstMessages(Suite.B, PROMPT_VERSION, texts)
 
-    An answer that fails the checks is sent back with what they found. Exits 0 however
-    poor the score is, and 2 if there are no answers to score.
-    """
+
+def _ask(directory: Path, out: Path, options: RunOptions, attempts: int) -> None:
     with needing_inspect():
         from shiftproof.runner.cover_task import export_cover_log, suite_b
         from shiftproof.runner.run import add_scores, write_answers
@@ -204,13 +207,50 @@ def run_model(  # noqa: PLR0913
         require_unused(out)
         situations = _read_situations_to_ask(directory)
         fingerprint = verified_fingerprint(directory / "cases")
-        task = suite_b(situations, rules, attempts, fingerprint, limit)
-        log = write_answers(task, model, epochs, out, export_cover_log)
+        task = suite_b(situations, options.rules, attempts, fingerprint, options.limit)
+        log = write_answers(task, options.model, options.epochs, out, export_cover_log)
         # Read only now, after the model has answered.
         key = _read_key_of(directory, situations)
         add_scores(log, lawful_cover(key))
     predictions = read_input(out / "answers.json", read_decisions)
     typer.echo(render_cover_scores(score_covers(key, predictions)), nl=False)
+
+
+# Typer reads the options from the parameters, so twelve of them need twelve.
+@cover_app.command("run")
+def run_model(  # noqa: PLR0913
+    directory: Annotated[Path, typer.Argument(metavar="CASES_DIR")],
+    *,
+    model: ModelName,
+    out: AnswersDirectory = None,
+    epochs: Annotated[
+        int, typer.Option(min=1, help="How often to ask about each sick call.")
+    ] = 1,
+    rules: Rules = RulesMode.GIVEN,
+    attempts: MostAttempts = 3,
+    limit: Annotated[
+        int | None, typer.Option(min=1, help="Ask about the first cases only.")
+    ] = None,
+    dry_run: DryRun = False,
+    price_in: RunPriceIn = None,
+    price_out: RunPriceOut = None,
+    assume_answer_tokens: AssumedAnswer = None,
+    assume_feedback_tokens: AssumedFeedback = None,
+) -> None:
+    """Ask a model to cover the sick calls of a set, and score its answers.
+
+    An answer that fails the checks is sent back with what they found. Exits 0 however
+    poor the score is, and 2 if there are no answers to score.
+    """
+    options = RunOptions(model, epochs, rules, limit)
+    for_dry_run = DryRunOptions(
+        price_in, price_out, assume_answer_tokens, assume_feedback_tokens
+    )
+    if dry_run:
+        messages = _first_messages(directory, options)
+        print_dry_run(messages, options, for_dry_run, attempts)
+        return
+    _ask(directory, directory_for_answers(out, for_dry_run), options, attempts)
 
 
 @cover_app.command("export")

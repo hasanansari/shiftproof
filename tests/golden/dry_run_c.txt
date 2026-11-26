@@ -1,0 +1,23 @@
+dry run of Suite C, no model was asked
+model: maker/name
+prompt v1, rules given, 1 epoch of 3 cases
+up to 3 attempts for each case
+calls for first attempts: 3, 3 cases x 1 epoch
+
+prompt of a first attempt        characters       tokens
+shortest                              5,135        2,568
+median                                6,050        3,025
+longest                               7,244        3,622
+all calls                            18,429        9,215
+
+tokens: an estimate, characters / 2, that can be off by a quarter in either direction and is not the count of any provider
+
+the whole run                         calls    tokens in   tokens out         cost
+every case passes at once                 3        9,215        1,800       0.0164
+every case uses every attempt             9       35,745        5,400       0.0573
+
+each later attempt sends the whole conversation again
+a guess: 600 tokens in an answer (--assume-answer-tokens)
+a guess: 300 tokens in the feedback to an answer (--assume-feedback-tokens)
+not included: a model that reasons before it answers can use many times more tokens out
+cost at your prices: 1 in and 4 out per million tokens

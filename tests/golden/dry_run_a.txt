@@ -1,0 +1,20 @@
+dry run of Suite A, no model was asked
+model: maker/name
+prompt v1, rules given, 1 epoch of 11 cases
+Suite A has no repairs
+calls for first attempts: 11, 11 cases x 1 epoch
+
+prompt of a first attempt        characters       tokens
+shortest                             10,193        5,097
+median                               10,580        5,290
+longest                              11,103        5,552
+all calls                           116,921       58,463
+
+tokens: an estimate, characters / 2, that can be off by a quarter in either direction and is not the count of any provider
+
+the whole run                         calls    tokens in   tokens out         cost
+one attempt for each case                11       58,463        6,600       0.0849
+
+a guess: 600 tokens in an answer (--assume-answer-tokens)
+not included: a model that reasons before it answers can use many times more tokens out
+cost at your prices: 1 in and 4 out per million tokens

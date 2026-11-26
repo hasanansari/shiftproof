@@ -28,6 +28,10 @@ from shiftproof.command_io import (
     write_manifest,
 )
 from shiftproof.command_options import (
+    AnswersDirectory,
+    AssumedAnswer,
+    DryRun,
+    DryRunOptions,
     EarlierAnswers,
     FailIfWorse,
     Format,
@@ -40,12 +44,20 @@ from shiftproof.command_options import (
     PriceIn,
     PriceOut,
     Rules,
+    RunOptions,
+    RunPriceIn,
+    RunPriceOut,
 )
 from shiftproof.compare_command import print_comparison, require_one_set
 from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.render import render_config
 from shiftproof.config.resolve import NotConfiguredError
 from shiftproof.cover_cli import cover_app
+from shiftproof.dry_run_command import (
+    FirstMessages,
+    directory_for_answers,
+    print_dry_run,
+)
 from shiftproof.model import Jurisdiction, Rota, Severity
 from shiftproof.report import (
     render_json,
@@ -57,10 +69,12 @@ from shiftproof.report_lines import render_as_json
 from shiftproof.results_cli import results_app
 from shiftproof.roster_cli import roster_app
 from shiftproof.rules.registry import registered_rules
+from shiftproof.runner.prompt import PROMPT_VERSION, task_text
 from shiftproof.score_report import render_comparison, render_scores
 from shiftproof.scoring.answers import RulesMode, read_predictions
 from shiftproof.scoring.compare import compare_methods
 from shiftproof.scoring.key import read_key
+from shiftproof.scoring.matching import first_by_id
 from shiftproof.scoring.score import CaseScore
 from shiftproof.scoring.sides import sides_of
 from shiftproof.scoring.summary import score_runs, scored_runs
@@ -308,25 +322,15 @@ def _read_rotas_to_ask(cases_directory: Path) -> list[Rota]:
     return rotas
 
 
-# Six options again, as in generate.
-@app.command("run")
-def run_model(  # noqa: PLR0913
-    cases_directory: Annotated[Path, typer.Argument(metavar="CASES_DIR")],
-    *,
-    model: ModelName,
-    out: NewDirectory,
-    epochs: Annotated[
-        int, typer.Option(min=1, help="How often to ask about each rota.")
-    ] = 1,
-    rules: Rules = RulesMode.GIVEN,
-    limit: Annotated[
-        int | None, typer.Option(min=1, help="Ask about the first rotas only.")
-    ] = None,
-) -> None:
-    """Ask a model for the violations in the rotas of a set, and score its answers.
+def _first_messages(cases_directory: Path, options: RunOptions) -> FirstMessages:
+    rotas = _read_rotas_to_ask(cases_directory)
+    verified_fingerprint(cases_directory / "rotas")
+    asked = first_by_id(rotas, options.limit)
+    texts = [task_text(rota, options.rules) for rota in asked]
+    return FirstMessages(Suite.A, PROMPT_VERSION, texts)
 
-    Exits 0 however poor the score is, and 2 if there are no answers to score.
-    """
+
+def _ask(cases_directory: Path, out: Path, options: RunOptions) -> None:
     with needing_inspect():
         from shiftproof.runner.export import export_log
         from shiftproof.runner.run import add_scores, write_answers
@@ -336,13 +340,45 @@ def run_model(  # noqa: PLR0913
         require_unused(out)
         rotas = _read_rotas_to_ask(cases_directory)
         fingerprint = verified_fingerprint(cases_directory / "rotas")
-        task = suite_a(rotas, rules, fingerprint, limit)
-        log = write_answers(task, model, epochs, out, export_log)
+        task = suite_a(rotas, options.rules, fingerprint, options.limit)
+        log = write_answers(task, options.model, options.epochs, out, export_log)
         # Read only now, after the model has answered.
         key = _read_key_of(cases_directory, rotas)
         add_scores(log, exact_match(key))
     predictions = read_input(out / "answers.json", read_predictions)
     typer.echo(render_scores(score_runs(key, predictions)), nl=False)
+
+
+# Many options again, as in generate.
+@app.command("run")
+def run_model(  # noqa: PLR0913
+    cases_directory: Annotated[Path, typer.Argument(metavar="CASES_DIR")],
+    *,
+    model: ModelName,
+    out: AnswersDirectory = None,
+    epochs: Annotated[
+        int, typer.Option(min=1, help="How often to ask about each rota.")
+    ] = 1,
+    rules: Rules = RulesMode.GIVEN,
+    limit: Annotated[
+        int | None, typer.Option(min=1, help="Ask about the first rotas only.")
+    ] = None,
+    dry_run: DryRun = False,
+    price_in: RunPriceIn = None,
+    price_out: RunPriceOut = None,
+    assume_answer_tokens: AssumedAnswer = None,
+) -> None:
+    """Ask a model for the violations in the rotas of a set, and score its answers.
+
+    Exits 0 however poor the score is, and 2 if there are no answers to score.
+    """
+    options = RunOptions(model, epochs, rules, limit)
+    for_dry_run = DryRunOptions(price_in, price_out, assume_answer_tokens)
+    if dry_run:
+        messages = _first_messages(cases_directory, options)
+        print_dry_run(messages, options, for_dry_run)
+        return
+    _ask(cases_directory, directory_for_answers(out, for_dry_run), options)
 
 
 @app.command("export")
