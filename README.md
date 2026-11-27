@@ -379,6 +379,8 @@ uv run mypy
 
 It runs everything without the `eval` extra, and mypy and the tests again with it. Another job installs the built package on its own and tries a few commands.
 
+The scripts in [experiments/](experiments/README.md) measure the numbers that [docs/METHOD.md](docs/METHOD.md) gives for the probes, the stumps and the simulations.
+
 `uv run pre-commit install` sets up a hook that lints, formats and type checks on each commit.
 
 License: MIT, see [LICENSE](LICENSE).

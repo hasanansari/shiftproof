@@ -10,6 +10,7 @@ DOCUMENTS = [
     "docs/DECISIONS.md",
     "docs/DESIGN.md",
     "docs/METHOD.md",
+    "experiments/README.md",
 ]
 
 
