@@ -1,5 +1,6 @@
 import ast
 import re
+import tomllib
 from itertools import chain
 from pathlib import Path
 
@@ -7,9 +8,10 @@ import pytest
 
 from shiftproof.model import Jurisdiction
 
-PACKAGE = Path(__file__).parents[1] / "src" / "shiftproof"
+ROOT = Path(__file__).parents[1]
+PACKAGE = ROOT / "src" / "shiftproof"
 MODEL_RUNNER = PACKAGE / "runner"
-EXPERIMENTS = PACKAGE.parents[1] / "experiments"
+EXPERIMENTS = ROOT / "experiments"
 
 
 def modules_named_by(node: ast.AST) -> list[str]:
@@ -46,6 +48,12 @@ def test_the_package_imports_no_experiment() -> None:
             for name in chain.from_iterable(map(modules_named_by, nodes))
         }
         assert not named & {"experiments", *experiments}, path
+
+
+def test_the_wheel_holds_the_package_and_nothing_else() -> None:
+    settings = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    wheel = settings["tool"]["hatch"]["build"]["targets"]["wheel"]
+    assert wheel == {"packages": [PACKAGE.relative_to(ROOT).as_posix()]}
 
 
 def test_the_model_runner_imports_nothing_private_from_inspect_ai() -> None:
