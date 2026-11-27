@@ -6,9 +6,10 @@ from types import ModuleType
 import compare_power
 import interval_coverage
 import pytest
+import random_cover
 from measurement import Claim, run
 
-SCRIPTS = [interval_coverage, compare_power]
+SCRIPTS = [interval_coverage, compare_power, random_cover]
 CLAIMS = [
     claim for script in SCRIPTS for claims in script.CLAIMS.values() for claim in claims
 ]
