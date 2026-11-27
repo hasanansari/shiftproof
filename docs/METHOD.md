@@ -84,7 +84,7 @@ A reply has to be one JSON object, alone or in one fenced block. With a sentence
 
 The false positive rate has a line of its own, since I count a false violation as worse than a missed one. `flag_all` shows why it is needed. It gets 64 percent of the verdicts right and is wrong about every lawful rota ([DESIGN.md](DESIGN.md#scoring)).
 
-Every pass rate has a 95 percent Wilson interval over the cases. Asking about the same cases again does not narrow it, because that says nothing about other rotas. I simulated an agent with a true rate of 70 percent that gives the same answers to 33 cases in five runs. An interval over all 165 attempts held the true rate 65 percent of the time, and one over the 33 cases 97 percent ([decision 98](DECISIONS.md#scoring), [test](../tests/test_scoring.py)).
+Every pass rate has a 95 percent Wilson interval over the cases. Asking about the same cases again does not narrow it, because that says nothing about other rotas. I simulated an agent with a true rate of 70 percent that gives the same answers to 33 cases in five runs. An interval over all 165 attempts held the true rate 66 percent of the time, and one over the 33 cases 97 percent, as measured by [interval_coverage.py](../experiments/interval_coverage.py) ([decision 98](DECISIONS.md#scoring), [test](../tests/test_scoring.py)).
 
 Several runs do give pass^k, the chance that an agent gets one case right k times in a row. An agent that passes a case in two runs of three has a pass^1 of 67 percent, a pass^2 of 33 and a pass^3 of 0 ([stats.py](../src/shiftproof/scoring/stats.py), [test](../tests/test_stats.py)). It has no interval, because I know none that I would trust with so few cases ([decision 99](DECISIONS.md#scoring)).
 

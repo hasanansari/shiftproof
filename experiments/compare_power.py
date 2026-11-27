@@ -53,10 +53,10 @@ DESIGN, METHOD, README = "docs/DESIGN.md", "docs/METHOD.md", "README.md"
 DECISIONS = "docs/DECISIONS.md"
 # The table in DESIGN.md, a row for each pass rate of B.
 TABLE = {
-    "| 60% | 9% | 12% | 33% |": ("9%", "12%", "33%"),
+    "| 60% | 7% | 12% | 33% |": ("7%", "12%", "33%"),
     "| 50% | 16% | 36% | 83% |": ("16%", "36%", "83%"),
     "| 40% | 32% | 66% | 100% |": ("32%", "66%", "100%"),
-    "| 30% | 51% | 91% | 100% |": ("51%", "91%", "100%"),
+    "| 30% | 51% | 89% | 100% |": ("51%", "89%", "100%"),
 }
 IN_THE_TABLE = [
     Claim(number, DESIGN, row) for row, numbers in TABLE.items() for number in numbers

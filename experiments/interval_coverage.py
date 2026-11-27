@@ -18,8 +18,8 @@ OVER_ATTEMPTS = "an interval over the 165 attempts holds the true rate"
 OVER_CASES = "an interval over the 33 cases holds the true rate"
 CLAIMS = {
     OVER_ATTEMPTS: [
-        Claim("65%", "docs/DECISIONS.md", "held the true rate 65 percent of the time"),
-        Claim("65%", "docs/METHOD.md", "held the true rate 65 percent of the time"),
+        Claim("66%", "docs/DECISIONS.md", "held the true rate 66 percent of the time"),
+        Claim("66%", "docs/METHOD.md", "held the true rate 66 percent of the time"),
     ],
     OVER_CASES: [
         Claim("97%", "docs/DECISIONS.md", "one on the 33 cases 97 percent"),

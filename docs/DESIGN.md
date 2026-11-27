@@ -364,16 +364,16 @@ In the README, B passes three cases of 33 that A fails, and A passes none that B
 
 The verdict comes from the interval alone. `B is better` means that all of it is above 0, `A is better` that all of it is below, and anything else is `no clear difference`. That last one does not say that the two runs are equally good. If the interval is also wider than 20 points, the report adds that the set is too small to tell. The counts of cases that only one side passed are there to be read and decide nothing ([decisions 162 and 163](DECISIONS.md)).
 
-How small a drop can be noticed depends on the number of cases. I simulated a model A that passes 70 percent of the cases and a model B that passes fewer, each asked once. This is how often the verdict was `A is better`:
+How small a drop can be noticed depends on the number of cases. I simulated a model A that passes 70 percent of the cases and a model B that passes fewer, each asked once. This is how often the verdict was `A is better`, as measured by [compare_power.py](../experiments/compare_power.py) with 2,000 comparisons for each number:
 
 | B passes | 12 cases | 33 cases | 110 cases |
 | --- | --- | --- | --- |
-| 60% | 9% | 12% | 33% |
+| 60% | 7% | 12% | 33% |
 | 50% | 16% | 36% | 83% |
 | 40% | 32% | 66% | 100% |
-| 30% | 51% | 91% | 100% |
+| 30% | 51% | 89% | 100% |
 
-The two models failed independently of each other here. If they mostly fail on the same hard cases, a drop is easier to see, and the fall from 70 to 50 percent on 33 cases was noticed 62 percent of the time. When both passed equally often, one of them was still called better in 2 to 7 percent of the comparisons. The simulation is not part of the repository.
+The two models failed independently of each other here. If they mostly fail on the same hard cases, a drop is easier to see, and the fall from 70 to 50 percent on 33 cases was noticed 62 percent of the time. When both passed equally often, one of them was still called better in 2 to 7 percent of the comparisons.
 
 `--fail-if-worse` makes the command exit 1 if the verdict is `A is better`, so A has to be the saved run and B the new one. On 33 cases a real fall from 70 to 50 percent can easily pass this gate, so a set for a gate should have ten copies or more ([decision 164](DECISIONS.md)).
 
