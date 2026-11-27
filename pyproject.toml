@@ -60,7 +60,7 @@ max-statements = 15
 strict = true
 python_version = "3.11"
 plugins = ["pydantic.mypy"]
-files = ["src", "tests"]
+files = ["src", "tests", "experiments"]
 
 # The core is checked without the eval extra as well, where this package is missing.
 [[tool.mypy.overrides]]
@@ -69,6 +69,8 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The scripts there are no package, and a test runs them.
+pythonpath = ["experiments"]
 addopts = ["--strict-markers"]
 # Inspect AI calls another library in a deprecated way. Nothing here can change that.
 filterwarnings = [

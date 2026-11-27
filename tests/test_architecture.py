@@ -9,6 +9,7 @@ from shiftproof.model import Jurisdiction
 
 PACKAGE = Path(__file__).parents[1] / "src" / "shiftproof"
 MODEL_RUNNER = PACKAGE / "runner"
+EXPERIMENTS = PACKAGE.parents[1] / "experiments"
 
 
 def modules_named_by(node: ast.AST) -> list[str]:
@@ -33,6 +34,18 @@ def test_only_the_model_runner_may_import_inspect_ai() -> None:
     ]
     assert sources
     assert offenders == []
+
+
+def test_the_package_imports_no_experiment() -> None:
+    experiments = {path.stem for path in EXPERIMENTS.glob("*.py")}
+    assert experiments
+    for path in PACKAGE.rglob("*.py"):
+        nodes = ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        named = {
+            name.split(".")[0]
+            for name in chain.from_iterable(map(modules_named_by, nodes))
+        }
+        assert not named & {"experiments", *experiments}, path
 
 
 def test_the_model_runner_imports_nothing_private_from_inspect_ai() -> None:
