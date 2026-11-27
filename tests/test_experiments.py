@@ -1,6 +1,7 @@
 """The scripts in experiments/ still run, and the documents still make their claims."""
 
 import re
+from datetime import date
 from types import ModuleType
 
 import compare_power
@@ -9,9 +10,20 @@ import probe_means
 import probe_shares
 import pytest
 import random_cover
+import stumps
 from measurement import Claim, run
 
-SCRIPTS = [interval_coverage, compare_power, random_cover, probe_means, probe_shares]
+from shiftproof.model import Rota
+from tests.builders import worked, worker
+
+SCRIPTS = [
+    interval_coverage,
+    compare_power,
+    random_cover,
+    probe_means,
+    probe_shares,
+    stumps,
+]
 CLAIMS = [
     claim for script in SCRIPTS for claims in script.CLAIMS.values() for claim in claims
 ]
@@ -21,6 +33,8 @@ CLAIMS = [
 def test_a_quick_run_prints_every_number_with_its_claims(
     script: ModuleType, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    if script is stumps:
+        pytest.importorskip("sklearn")
     run(script.measure, script.CLAIMS, ["--quick"])
     printed = capsys.readouterr().out
     assert printed.startswith("quick run, too small to say anything about a claim\n")
@@ -38,3 +52,26 @@ def test_the_document_still_makes_the_claim(claim: Claim) -> None:
     number = claim.number.removesuffix("%")
     assert re.search(rf"\b{re.escape(number)}\b", claim.words, re.IGNORECASE)
     assert len(claim.lines()) == 1, f"{claim.document} no longer says {claim.words!r}"
+
+
+def test_the_stumps_get_the_95_features_that_the_decision_counts() -> None:
+    assert len(stumps.SURFACE_FEATURES) == 95
+
+
+def test_what_the_stumps_see_of_a_rota() -> None:
+    nights = worked(
+        ("2026-11-02T22:00", "2026-11-03T06:30"),
+        ("2026-11-03T18:00", "2026-11-04T02:00"),
+        unpaid=20,
+    )
+    evening = worked(("2026-11-03T17:15", "2026-11-03T21:00"), employee_id="e2")
+    young = worker(born=date(2010, 1, 1), employee_id="e2")
+    rota = Rota(id="r1", employees=(worker(), young), shifts=(*evening, *nights))
+    seen = stumps.surface_of(rota)
+    assert seen.lengths == [225, 480, 510]
+    assert seen.breaks == [0, 20, 20]
+    assert seen.starts == [17 * 60 + 15, 18 * 60, 22 * 60]
+    assert seen.ends == [2 * 60, 6 * 60 + 30, 21 * 60]
+    assert (seen.shifts_in_a_week, seen.shifts_on_a_day) == ([1, 2], [1, 2])
+    assert seen.gaps == [11 * 60 + 30]
+    assert seen.ages[0] == 16

@@ -67,6 +67,11 @@ files = ["src", "tests", "experiments"]
 module = ["inspect_ai.*"]
 ignore_missing_imports = true
 
+# Only one experiment needs it, and it has no types.
+[[tool.mypy.overrides]]
+module = ["sklearn.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # The scripts there are no package, and a test runs them.
@@ -86,4 +91,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.3",
     "types-pyyaml>=6.0.12.20261030",
+]
+experiments = [
+    "scikit-learn>=1.6",
 ]
