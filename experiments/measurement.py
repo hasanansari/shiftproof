@@ -45,18 +45,26 @@ class Block(NamedTuple):
     measured: Mapping[str, str]
 
 
-def _with_interval(share: float, bounds: Bounds) -> str:
+def _with_interval(share: float, bounds: Bounds, unit: str = "%") -> str:
     low, high = bounds
-    return f"{100 * share:.1f}% ({100 * low:.1f}-{100 * high:.1f})"
+    return f"{100 * share:.1f}{unit} ({100 * low:.1f} to {100 * high:.1f})"
 
 
 def share_of(count: int, total: int) -> str:
     return _with_interval(count / total, wilson_interval(count / total, total))
 
 
+def _bounds_of_mean(values: Sequence[float]) -> Bounds:
+    mean, margin = fmean(values), Z_95 * stdev(values) / sqrt(len(values))
+    return Bounds(mean - margin, mean + margin)
+
+
 def mean_of(shares: Sequence[float]) -> str:
-    mean, margin = fmean(shares), Z_95 * stdev(shares) / sqrt(len(shares))
-    return _with_interval(mean, Bounds(mean - margin, mean + margin))
+    return _with_interval(fmean(shares), _bounds_of_mean(shares))
+
+
+def points_of(differences: Sequence[float]) -> str:
+    return _with_interval(fmean(differences), _bounds_of_mean(differences), " points")
 
 
 def for_each(
