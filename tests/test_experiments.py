@@ -3,11 +3,12 @@
 import re
 from types import ModuleType
 
+import compare_power
 import interval_coverage
 import pytest
 from measurement import Claim, run
 
-SCRIPTS = [interval_coverage]
+SCRIPTS = [interval_coverage, compare_power]
 CLAIMS = [
     claim for script in SCRIPTS for claims in script.CLAIMS.values() for claim in claims
 ]
@@ -32,5 +33,5 @@ def test_a_quick_run_prints_every_number_with_its_claims(
 @pytest.mark.parametrize("claim", CLAIMS, ids=lambda claim: claim.words)
 def test_the_document_still_makes_the_claim(claim: Claim) -> None:
     number = claim.number.removesuffix("%")
-    assert re.search(rf"\b{re.escape(number)}\b", claim.words)
+    assert re.search(rf"\b{re.escape(number)}\b", claim.words, re.IGNORECASE)
     assert len(claim.lines()) == 1, f"{claim.document} no longer says {claim.words!r}"

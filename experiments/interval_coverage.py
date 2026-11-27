@@ -10,7 +10,7 @@ A full run takes less than a second.
 from collections import Counter
 from random import Random
 
-from measurement import Block, Claim, Options, error_of_share, percent, run
+from measurement import Block, Claim, Options, run, share_of
 
 from shiftproof.scoring.stats import wilson_interval
 
@@ -41,8 +41,7 @@ def _holds_the_rate(passed: int, n: int) -> bool:
 
 def _share_that_holds(agents: Counter[int], n: int) -> str:
     holding = sum(agents[passed] for passed in agents if _holds_the_rate(passed, n))
-    share = holding / agents.total()
-    return percent(share, error_of_share(share, agents.total()))
+    return share_of(holding, agents.total())
 
 
 def measure(options: Options) -> Block:

@@ -9,6 +9,8 @@ from pathlib import Path
 from statistics import fmean, stdev
 from typing import NamedTuple, TypeVar
 
+from shiftproof.scoring.stats import Z_95, Bounds, wilson_interval
+
 ROOT = Path(__file__).parents[1]
 
 JobT = TypeVar("JobT")
@@ -43,21 +45,18 @@ class Block(NamedTuple):
     measured: Mapping[str, str]
 
 
-def error_of_share(share: float, count: int) -> float:
-    return sqrt(share * (1 - share) / count)
+def _with_interval(share: float, bounds: Bounds) -> str:
+    low, high = bounds
+    return f"{100 * share:.1f}% ({100 * low:.1f}-{100 * high:.1f})"
 
 
-def error_of_mean(values: Sequence[float]) -> float:
-    return stdev(values) / sqrt(len(values))
+def share_of(count: int, total: int) -> str:
+    return _with_interval(count / total, wilson_interval(count / total, total))
 
 
-def percent(share: float, standard_error: float) -> str:
-    """Another run of the same size would land in this range about 19 times in 20."""
-    return f"{100 * share:.1f}%, good to {200 * standard_error:.1f} points"
-
-
-def mean_percent(shares: Sequence[float]) -> str:
-    return percent(fmean(shares), error_of_mean(shares))
+def mean_of(shares: Sequence[float]) -> str:
+    mean, margin = fmean(shares), Z_95 * stdev(shares) / sqrt(len(shares))
+    return _with_interval(mean, Bounds(mean - margin, mean + margin))
 
 
 def for_each(
@@ -82,6 +81,7 @@ def render(block: Block, claims: Claims, options: Options) -> str:
         *(warning if options.quick else []),
         block.question,
         *(f"  {name}: {value}" for name, value in block.parameters.items()),
+        "  in brackets: 95% intervals",
         "",
     ]
     for name, number in block.measured.items():
