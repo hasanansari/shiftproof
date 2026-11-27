@@ -32,7 +32,10 @@ CLAIMS = {
     ],
     THREE_DIFFERENT: [
         Claim("55%", DESIGN, "another name each time it would pass 55 percent"),
-        Claim("55%", METHOD, "with one answer and 55 percent with three"),
+        Claim("55%", METHOD, "and 55 percent with three different names"),
+    ],
+    THREE_INDEPENDENT: [
+        Claim("50%", DESIGN, "may repeat one, that is 50 percent"),
     ],
 }
 

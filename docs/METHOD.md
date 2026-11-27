@@ -40,7 +40,7 @@ The cause was that only mutations made irregular times, so I changed the generat
 
 The price is that a clean rota no longer looks like one a manager would write. A shift from 08:37 to 12:45 is ordinary in it.
 
-These are mean verdict rates over 50 seeds with 33 cases each, from [DESIGN.md](DESIGN.md#scoring). To measure the left column again you need the code from before the change, which is in the git history.
+These are mean verdict rates over 50 seeds with 33 cases each, from [DESIGN.md](DESIGN.md#scoring). [probe_means.py](../experiments/probe_means.py) measures the right column. For the left one you need the code from before the change, which is in the git history.
 
 | Method | Before | After |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ These are mean verdict rates over 50 seeds with 33 cases each, from [DESIGN.md](
 
 `off_template` is the first probe. It went away with the templates. `odd_details` finds something odd in every rota now, so it flags all of them and ties with `flag_all`. A probe that always says yes can no longer find a smaller tell, so I added narrower ones that look at a single feature each, or name a single rule ([decision 113](DECISIONS.md#scoring)).
 
-[tests/test_probes.py](../tests/test_probes.py) keeps it that way. It builds the sets of 40 seeds and fails if the mean verdict of any probe is more than 5 points above `flag_all`. Such a mean is good to about 1.5 points ([decision 114](DECISIONS.md#scoring)). The first command runs the sweep. The other two are in the README as well and show the probes on a single set:
+[tests/test_probes.py](../tests/test_probes.py) keeps it that way. It builds the sets of 40 seeds and fails if the mean verdict of any probe is more than 5 points above `flag_all`. The standard error of such a mean is at most about 1.5 points ([decision 114](DECISIONS.md#scoring)). The first command runs the sweep. The other two are in the README as well and show the probes on a single set:
 
 ```sh
 uv run pytest tests/test_probes.py
@@ -64,7 +64,7 @@ uv run shiftproof cases --seed 1 --copies 3 --out suite
 uv run shiftproof baselines suite
 ```
 
-That limit is weaker than it looks. A probe that flags 60 percent of the violations and 30 percent of the other cases has found a real tell, and it only ties with `flag_all`. I compared those two shares as well. Apart from `seven_days` the largest difference was 7 points, for `odd_breaks` ([decision 114](DECISIONS.md#scoring)). No test repeats that comparison.
+That limit is weaker than it looks. A probe that flags 60 percent of the violations and 30 percent of the other cases has found a real tell, and it only ties with `flag_all`. I compared those two shares as well. Apart from `seven_days` the largest difference was 7 points, for `odd_breaks` ([decision 114](DECISIONS.md#scoring), [probe_shares.py](../experiments/probe_shares.py)). The 95 percent interval of such a difference reaches about 6 points to each side, and no test has a limit for it.
 
 One tell stays. `seven_days` flags anyone who works on all seven days of a week. It finds every weekly rest violation and raises no false alarm, because no clean rota here has such a week. Counting to seven comes close to applying the rule, so I left it in.
 
@@ -94,11 +94,11 @@ Every pass rate has a 95 percent Wilson interval over the cases. Asking about th
 
 Several runs do give pass^k, the chance that an agent gets one case right k times in a row. An agent that passes a case in two runs of three has a pass^1 of 67 percent, a pass^2 of 33 and a pass^3 of 0 ([stats.py](../src/shiftproof/scoring/stats.py), [test](../tests/test_stats.py)). It has no interval, because I know none that I would trust with so few cases ([decision 99](DECISIONS.md#scoring)).
 
-Suites B and C send a failed answer back with what was wrong, so they report the first and the final attempt apart. The final rate also rewards guessing. Naming a colleague at random, always with an hour's break, would pass 27 percent of the cases of Suite B with one answer and 55 percent with three ([DESIGN.md](DESIGN.md#asking-a-model-for-cover)).
+Suites B and C send a failed answer back with what was wrong, so they report the first and the final attempt apart. The final rate also rewards guessing. Naming a colleague at random, always with an hour's break, would pass 27 percent of the cases of Suite B with one answer and 55 percent with three different names ([DESIGN.md](DESIGN.md#asking-a-model-for-cover), [random_cover.py](../experiments/random_cover.py)).
 
 `compare` takes two runs on the same set and looks at the difference in each case. It draws cases with repeats 10,000 times, and the middle 95 percent of the mean differences are the interval. The seed is fixed, so the same two files always give the same text ([decision 161](DECISIONS.md#sets-and-comparisons), [test](../tests/test_paired.py)). If the interval holds 0, the verdict is `no clear difference`. With 12 to 33 cases that mostly means that there are too few of them ([decision 163](DECISIONS.md#sets-and-comparisons)).
 
-I also simulated a model that passes 70 percent of the cases against one that passes 50. `compare` noticed the difference 16 percent of the time with 12 cases, 36 percent with 33 and 83 percent with 110 ([DESIGN.md](DESIGN.md#comparing-two-runs)). The method can also be too sure of itself. Four cases that only one side passed are enough for a verdict, and a two-sided sign test at the same level would ask for six ([decision 161](DECISIONS.md#sets-and-comparisons)).
+I also simulated a model that passes 70 percent of the cases against one that passes 50. `compare` noticed the difference 16 percent of the time with 12 cases, 36 percent with 33 and 83 percent with 110 ([DESIGN.md](DESIGN.md#comparing-two-runs), [compare_power.py](../experiments/compare_power.py)). The method can also be too sure of itself. Four cases that only one side passed are enough for a verdict, and a two-sided sign test at the same level would ask for six ([decision 161](DECISIONS.md#sets-and-comparisons)).
 
 ## Where a language model can appear
 
@@ -118,4 +118,5 @@ Nothing in scoring asks a model. Inspect AI has a scoring step that could, and [
 - Seeds, cases and keys are public, so a model may have been trained on them. A set from an unpublished seed avoids that, and runs on it cannot be compared with the stored ones ([DESIGN.md](DESIGN.md#keeping-results)).
 - A file that passes `shiftproof results verify` is a set of answers to these exact cases. It does not prove that a model gave them ([DESIGN.md](DESIGN.md#keeping-results)).
 - The cases of Suite A still have weak tells, which [the stumps](#looking-for-tells) found.
+- The numbers of the probes, the stumps, the simulations and the random names come from the scripts in [experiments/](../experiments/README.md), and each is one measurement with one seed.
 - No result of a real model is in the repository yet ([results/](../results)).

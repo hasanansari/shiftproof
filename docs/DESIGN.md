@@ -134,7 +134,7 @@ A set of 33 cases gives wide intervals. `flag_all` is right on 64 percent of the
 
 `shiftproof baselines` runs three methods that know no rules through the same scorer. `null` claims nothing, `flag_all` claims everything, and `random` guesses in five runs. An agent has to beat them before its score means anything.
 
-The other rows are probes. A probe looks at the surface of a rota, such as times, lengths, breaks and the number of shifts, and compares no gap, age or limit. If one of them gets clearly more verdicts right than `flag_all`, the set gives itself away and a good score says little about an agent. The first set did. These are mean verdict rates over 50 seeds with three copies each:
+The other rows are probes. A probe looks at the surface of a rota, such as times, lengths, breaks and the number of shifts, and compares no gap, age or limit. If one of them gets clearly more verdicts right than `flag_all`, the set gives itself away and a good score says little about an agent. The first set did. These are mean verdict rates over 50 seeds with three copies each, and [probe_means.py](../experiments/probe_means.py) measures the right column:
 
 | Method | Before | After |
 | --- | --- | --- |
@@ -253,7 +253,7 @@ The findings are what `shiftproof check` prints for the rota with this cover in 
 
 The message is about the model's own answer and nothing else. Who else could cover, how many could and whether anybody can are the answer to the case, and with a hint about any of them the model would no longer be the one who finds it ([decision 147](DECISIONS.md)). For the same reason a refusal is never challenged. If the loop asked again after a wrong one, the question itself would say that somebody can cover. A model that gives up too soon therefore fails the case, and the wrong refusal rate shows how often that happens ([decision 146](DECISIONS.md)).
 
-The loop measures whether a model can use a checker, which is a different skill from knowing the rules. Take a method that knows no rule and names a colleague at random, always with an hour's break. On 480 cases it would pass 27 percent with one answer. With three answers and another name each time it would pass 55 percent, and all it takes from the messages is that a name was wrong. A high final rate therefore does not show that a model understands daily rest.
+The loop measures whether a model can use a checker, which is a different skill from knowing the rules. Take a method that knows no rule and names a colleague at random, always with an hour's break. On 480 cases it would pass 27 percent with one answer. With three answers and another name each time it would pass 55 percent, and all it takes from the messages is that a name was wrong. If it draws every name anew and may repeat one, that is 50 percent ([random_cover.py](../experiments/random_cover.py)). A high final rate therefore does not show that a model understands daily rest.
 
 So the report gives both rates and the number of cases that were repaired in between. The first attempt gets the same prompt as a run with `--attempts 1`. The other rates and the kinds of failure are those of the final answers, and a failed case is printed with every attempt, so one can read what the model did with a message ([decision 149](DECISIONS.md)). With `--rules unspecified` the first rate is also the only one that shows knowledge of the law, because a finding names the limit that was missed.
 
