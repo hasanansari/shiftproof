@@ -70,9 +70,15 @@ One tell stays. `seven_days` flags anyone who works on all seven days of a week.
 
 It is still a shortcut. Someone who works from Monday to Sunday and has the next Monday off can be within the law, and the generator never makes that week ([decision 115](DECISIONS.md#scoring)). A model that gets the weekly rest cases right may only have counted.
 
-As a harder test I trained boosted decision stumps on 95 surface features of 9,900 cases. On 9,900 other cases they got 63.6 percent of the verdicts right, the same as `flag_all` ([decision 116](DECISIONS.md#scoring)).
+As a harder test I trained boosted decision stumps on 95 surface features of 9,900 cases. On 9,900 other cases they got 63.6 percent of the verdicts right, the same as `flag_all` ([decision 116](DECISIONS.md#scoring), [stumps.py](../experiments/stumps.py)).
 
-Two things limit what that shows. The stumps had no feature that joins two numbers of one shift, and a program that is given those can learn a rule from examples, such as a short break in a long shift. The training script is missing from the repository too, so you have only my word for the result. Probes and stumps can find a tell, and they cannot prove that none is left.
+That match is weak evidence. Of the 21 violations in 33 cases, six are a gap that is too short and three are a week of seven shifts. A program that finds those nine and nothing else gets no more verdicts right than `flag_all`, because the 24 cases that remain are half violations and half lawful ([decision 220](DECISIONS.md#scoring)).
+
+So the script also measures how often the stumps rank a violation above a lawful case, which would be 50 percent if they had found nothing. With the 95 features it is 57 to 59 percent. The stumps have found weak tells, above all in the number of shifts and in breaks of 19 minutes.
+
+I then gave them the gaps between shifts, the shifts per week and day, and the ages as well. The ranking went up to 70 percent, and they used only two of the 128 features, the shortest gap and the most shifts in one week. Those two come close to the rules on daily and weekly rest. Even so, they got no more than 63.6 percent of the verdicts right.
+
+The stumps had no feature that joins two numbers of one shift. A program that is given those can learn a rule from examples, such as a short break in a long shift. Probes and stumps can find a tell, and they cannot prove that none is left.
 
 Suites B and C have probes and tests of the same kind. In Suite B a probe that refuses long vacancies passes 52.1 percent of the cases over 40 seeds, and the best baseline 66.2 ([DESIGN.md](DESIGN.md#covering-a-sick-call), [test](../tests/test_cover_baselines.py)). That baseline picks whoever has the fewest hours that week and knows no rule, so a model has to do clearly better than two cases in three. In Suite C a probe that lets the employees take turns passes 2.5 percent, and one that goes by the weekday passes none ([decision 199](DECISIONS.md#filling-a-week), [test](../tests/test_roster_methods.py)).
 
@@ -111,5 +117,5 @@ Nothing in scoring asks a model. Inspect AI has a scoring step that could, and [
 - Nothing here says how a model would do on the rota of a real workplace.
 - Seeds, cases and keys are public, so a model may have been trained on them. A set from an unpublished seed avoids that, and runs on it cannot be compared with the stored ones ([DESIGN.md](DESIGN.md#keeping-results)).
 - A file that passes `shiftproof results verify` is a set of answers to these exact cases. It does not prove that a model gave them ([DESIGN.md](DESIGN.md#keeping-results)).
-- The stumps, both simulations and the random names in Suite B were measured with scripts that are not in the repository.
+- The cases of Suite A still have weak tells, which [the stumps](#looking-for-tells) found.
 - No result of a real model is in the repository yet ([results/](../results)).

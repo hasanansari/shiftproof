@@ -180,6 +180,18 @@ CLAIMS: Mapping[str, Sequence[Claim]] = {
         Claim("63.6", DECISIONS, "they got 63.6 percent of the verdicts right"),
         Claim("63.6", METHOD, "they got 63.6 percent of the verdicts right"),
     ],
+    RANKED.format(SURFACE): [
+        Claim("57 to 59", DECISIONS, "It is 57 to 59 percent on the 95 features"),
+        Claim("57 to 59", METHOD, "With the 95 features it is 57 to 59 percent"),
+    ],
+    RIGHT.format(WIDER): [
+        Claim("63.6", DECISIONS, "the accuracy is still 63.6"),
+        Claim("63.6", METHOD, "no more than 63.6 percent of the verdicts right"),
+    ],
+    RANKED.format(WIDER): [
+        Claim("70", DECISIONS, "weekly and daily counts and ages it is 70 percent"),
+        Claim("70", METHOD, "The ranking went up to 70 percent"),
+    ],
 }
 
 SEEDS, COPIES = 300, 3

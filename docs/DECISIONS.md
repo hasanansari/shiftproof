@@ -222,6 +222,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 217. The dry run shows a cost only if it is given both prices, and none is stored (127) ([Announcing a run](#announcing-a-run))
 218. With the options of the dry run, `run` has ten parameters and `cover run` and `roster run` have twelve ([Tooling and layout](#tooling-and-layout))
 219. `docs/METHOD.md` claims only what the repository can back ([Tooling and layout](#tooling-and-layout))
+220. Stumps are also judged by how often they rank a violation above a lawful case ([Scoring](#scoring))
 <!-- index:end -->
 
 ## Time and ages
@@ -460,7 +461,9 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 **115.** `seven_days` finds every weekly rest case and nothing else, and this tell stays. In these sets seven working days in a week always mean a violation, so counting them comes close to applying the rule. It is not quite the rule. A rest across Sunday midnight counts for both weeks (A17), so someone who works from Monday to Sunday and has the next Monday off can be within the law. The generator makes no such week. Adding one would remove this tell.
 
-**116.** The tells are gone only as far as the probes can see. As a harder test I trained boosted decision stumps on 95 surface features of 9,900 cases, and on 9,900 others they got 63.6 percent of the verdicts right, the same as `flag_all`. They were given no feature that joins two numbers of one shift. A break under 20 minutes in a shift over 6h20 is a violation whatever the script calls it, so a program that is shown enough answers can learn that rule from the surface. That training script is not part of the repository.
+**116.** The tells are gone only as far as the probes can see. As a harder test I trained boosted decision stumps on 95 surface features of 9,900 cases, and on 9,900 others they got 63.6 percent of the verdicts right, the same as `flag_all`. They were given no feature that joins two numbers of one shift. A break under 20 minutes in a shift over 6h20 is a violation whatever the script calls it, so a program that is shown enough answers can learn that rule from the surface. [stumps.py](../experiments/stumps.py) trains them again, and 220 says why this result shows little.
+
+**220.** Stumps are also judged by how often they rank a violation above a lawful case. The accuracy in 116 can miss a tell. Of the 21 violations in 33 cases, six are short gaps and three are weeks of seven shifts. A program that finds exactly those has 12 violations and 12 lawful cases left and ends up with as many right verdicts as `flag_all`. The ranking is 50 percent if the stumps find nothing. It is 57 to 59 percent on the 95 features, so weak tells are left. With 33 more features for gaps, weekly and daily counts and ages it is 70 percent, and the accuracy is still 63.6. The 95 features do not include a week of seven shifts, which is the tell of 115. In 116 I boosted the stumps with my own code. The script uses `AdaBoostClassifier` from scikit-learn with its default settings, so that nobody has to trust that code or a setting that I picked.
 
 ## Asking a model
 
