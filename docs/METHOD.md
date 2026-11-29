@@ -14,7 +14,7 @@ A score then rests on two things, my reading of the law and the cases. The readi
 
 A case of Suite A starts as a rota that keeps every rule. The [generator](../src/shiftproof/cases/generate.py) has the limits built in. It lets a shift start only when the rest after the last one is over, for example. Drawing rotas until one passes the checker would have been simpler, but then the checker would define what a clean rota is, and a clean rota could no longer test it ([decision 72](DECISIONS.md#generated-rotas)). [The tests](../tests/test_generate.py) measure the gaps, days off and hours again without calling a rule.
 
-A [mutation](../src/shiftproof/cases/mutations.py) then changes one thing in the rota, such as a break that ends up a minute too short. Of every 11 cases, seven have a violation, three were moved to exactly a limit and are still lawful, and one was left alone ([DESIGN.md](DESIGN.md#cases-with-a-known-answer)). No rota has two faults, because an agent that found one of them would be neither right nor wrong ([decision 82](DECISIONS.md#cases-with-a-known-answer)).
+A [mutation](../src/shiftproof/cases/mutations.py) then changes one thing in the rota, such as a break that ends up a minute too short. Of every 11 cases, seven have a violation and one was left alone. The other three were changed and are still lawful. Most of them sit exactly on a limit, and some have a week of seven working days next to a long rest ([DESIGN.md](DESIGN.md#cases-with-a-known-answer)). No rota has two faults, because an agent that found one of them would be neither right nor wrong ([decision 82](DECISIONS.md#cases-with-a-known-answer)).
 
 The mutation works out the finding it should cause from its own copy of the limits. The checker then runs on the changed rota, and what it finds goes into the key. If the two disagree about the rule that was aimed at, the build stops and shows both answers ([decisions 83, 84 and 89](DECISIONS.md#cases-with-a-known-answer), [test](../tests/test_cases.py)).
 
@@ -40,19 +40,19 @@ The cause was that only mutations made irregular times, so I changed the generat
 
 The price is that a clean rota no longer looks like one a manager would write. A shift from 08:37 to 12:45 is ordinary in it.
 
-These are mean verdict rates over 50 seeds with 33 cases each, from [DESIGN.md](DESIGN.md#scoring). [probe_means.py](../experiments/probe_means.py) measures the right column. For the left one you need the code from before the change, which is in the git history.
+These are mean verdict rates over 50 seeds with 33 cases each, from [DESIGN.md](DESIGN.md#scoring). [probe_means.py](../experiments/probe_means.py) measures the right column, which also has the later changes described below. For the left one you need the code from before the first change, which is in the git history.
 
-| Method | Before | After |
+| Method | Before | Now |
 | --- | --- | --- |
 | `flag_all` | 63.6% | 63.6% |
 | `off_template` | 73.0% | dropped |
 | `odd_details` | 97.8% | 63.6% |
-| `one_rule` | | 61.6% |
-| `long_shifts` | | 51.9% |
-| `odd_breaks` | | 51.9% |
-| `many_shifts` | | 51.3% |
-| `seven_days` | | 45.5% |
-| `late_ends` | | 42.1% |
+| `one_rule` | | 58.4% |
+| `long_shifts` | | 51.5% |
+| `many_shifts` | | 49.0% |
+| `odd_breaks` | | 46.1% |
+| `late_ends` | | 43.3% |
+| `seven_days` | | 40.0% |
 
 `off_template` is the first probe. It went away with the templates. `odd_details` finds something odd in every rota now, so it flags all of them and ties with `flag_all`. A probe that always says yes can no longer find a smaller tell, so I added narrower ones that look at a single feature each, or name a single rule ([decision 113](DECISIONS.md#scoring)).
 
@@ -64,21 +64,23 @@ uv run shiftproof cases --seed 1 --copies 3 --out suite
 uv run shiftproof baselines suite
 ```
 
-That limit is weaker than it looks. A probe that flags 60 percent of the violations and 30 percent of the other cases has found a real tell, and it only ties with `flag_all`. I compared those two shares as well. Apart from `seven_days` the largest difference was 7 points, for `odd_breaks` ([decision 114](DECISIONS.md#scoring), [probe_shares.py](../experiments/probe_shares.py)). The 95 percent interval of such a difference reaches about 6 points to each side, and no test has a limit for it.
+That limit is weaker than it looks. A probe that flags 60 percent of the violations and 30 percent of the other cases has found a real tell, and it only ties with `flag_all`. A second limit therefore compares those two shares, which may be at most 10 points apart. The largest difference is 3 points, for `late_ends` ([decision 114](DECISIONS.md#scoring), [probe_shares.py](../experiments/probe_shares.py)). The 95 percent interval of such a difference reaches about 6 points to each side, so a tell of a few points can still pass this test.
 
-One tell stays. `seven_days` flags anyone who works on all seven days of a week. It finds every weekly rest violation and raises no false alarm, because no clean rota here has such a week. Counting to seven comes close to applying the rule, so I left it in.
+I added the second limit because of `seven_days`. That probe flags anyone who works on all seven days of a week. It used to find every weekly rest violation without a false alarm, because no lawful rota here had such a week. The two shares were 14 points apart, and its mean verdict was still far below `flag_all`.
 
-It is still a shortcut. Someone who works from Monday to Sunday and has the next Monday off can be within the law, and the generator never makes that week ([decision 115](DECISIONS.md#scoring)). A model that gets the weekly rest cases right may only have counted.
+Counting to seven is a shortcut. Someone who works from Monday to Sunday and has the next Monday off can be within the law ([decision 115](DECISIONS.md#scoring)). One lawful case in seven now has a week like that, which is the share among the violations as well ([decision 223](DECISIONS.md#cases-with-a-known-answer)).
 
 As a harder test I trained boosted decision stumps on 95 surface features of 9,900 cases. On 9,900 other cases they got 63.6 percent of the verdicts right, the same as `flag_all` ([decision 116](DECISIONS.md#scoring), [stumps.py](../experiments/stumps.py)).
 
 That match is weak evidence. Of the 21 violations in 33 cases, six are a gap that is too short and three are a week of seven shifts. A program that finds those nine and nothing else gets no more verdicts right than `flag_all`, because the 24 cases that remain are half violations and half lawful ([decision 220](DECISIONS.md#scoring)).
 
-So the script also measures how often the stumps rank a violation above a lawful case, which would be 50 percent if they had found nothing. With the 95 features it is 57 to 59 percent. The stumps have found weak tells, above all in the number of shifts and in breaks of 19 minutes.
+So the script also measures how often the stumps rank a violation above a lawful case, which would be 50 percent if they had found nothing. With the 95 features it was 57 to 59 percent. To see what they had found, I ranked the cases by one feature at a time ([single_features.py](../experiments/single_features.py)). A violation had the higher number of shifts 53.5 percent of the time, with a tie counted as half, because filling two days off adds two shifts. For breaks of 19 minutes it was 54.2 percent, because the mutation had cut a break to that length.
 
-I then gave them the gaps between shifts, the shifts per week and day, and the ages as well. The ranking went up to 70 percent, and they used only two of the 128 features, the shortest gap and the most shifts in one week. Those two come close to the rules on daily and weekly rest. Even so, they got no more than 63.6 percent of the verdicts right.
+The lawful weeks of seven days took care of the shifts. A break that is too short is now swapped with that of another shift, so the rota has the same breaks as before ([decision 224](DECISIONS.md#cases-with-a-known-answer)). Lawful cases start from rotas that a violation would have fitted as well ([decision 225](DECISIONS.md#cases-with-a-known-answer)). Now the number of shifts ranks a violation higher 50.6 percent of the time, the breaks of 19 minutes 49.7 percent, and the stumps 50 to 51. With this many cases, chance alone gives 48.8 to 51.2.
 
-The stumps had no feature that joins two numbers of one shift. A program that is given those can learn a rule from examples, such as a short break in a long shift. Probes and stumps can find a tell, and they cannot prove that none is left.
+I then gave the stumps the gaps between shifts, the shifts per week and day, and the ages as well. With these 128 features the ranking is 62.5 percent. It was 70 before the changes, when they used the shortest gap and the most shifts in one week. Now they use only the shortest gap, which is what the rule on daily rest looks at. Even so, they get no more than 63.6 percent of the verdicts right.
+
+The stumps had no feature that joins two numbers of one shift. A program that is given those can learn a rule from examples, such as a short break in a long shift. Probes and stumps can find a tell, and they cannot prove that none is left. I know of three small traces that they did not find ([decision 226](DECISIONS.md#cases-with-a-known-answer)).
 
 Suites B and C have probes and tests of the same kind. In Suite B a probe that refuses long vacancies passes 52.1 percent of the cases over 40 seeds, and the best baseline 66.2 ([DESIGN.md](DESIGN.md#covering-a-sick-call), [test](../tests/test_cover_baselines.py)). That baseline picks whoever has the fewest hours that week and knows no rule, so a model has to do clearly better than two cases in three. In Suite C a probe that lets the employees take turns passes 2.5 percent, and one that goes by the weekday passes none ([decision 199](DECISIONS.md#filling-a-week), [test](../tests/test_roster_methods.py)).
 
@@ -117,6 +119,6 @@ Nothing in scoring asks a model. Inspect AI has a scoring step that could, and [
 - Nothing here says how a model would do on the rota of a real workplace.
 - Seeds, cases and keys are public, so a model may have been trained on them. A set from an unpublished seed avoids that, and runs on it cannot be compared with the stored ones ([DESIGN.md](DESIGN.md#keeping-results)).
 - A file that passes `shiftproof results verify` is a set of answers to these exact cases. It does not prove that a model gave them ([DESIGN.md](DESIGN.md#keeping-results)).
-- The cases of Suite A still have weak tells, which [the stumps](#looking-for-tells) found.
+- Three small traces are left in the cases of Suite A ([decision 226](DECISIONS.md#cases-with-a-known-answer)). [The stumps](#looking-for-tells) did not find them, and a program that learns better or sees more cases may.
 - The numbers of the probes, the stumps, the simulations and the random names come from the scripts in [experiments/](../experiments/README.md), and each is one measurement with one seed.
 - No result of a real model is in the repository yet ([results/](../results)).

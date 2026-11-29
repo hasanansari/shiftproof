@@ -30,15 +30,15 @@ DECISIONS, METHOD = "docs/DECISIONS.md", "docs/METHOD.md"
 BREAK_LEFT = "break that a just_under case leaves an adult"
 LAWFUL_WITH_ODD_BREAKS = "lawful cases with a break of 19 minutes"
 CLAIMS: Mapping[str, Sequence[Claim]] = {
-    "odd_breaks": [
-        Claim("7", DECISIONS, "the largest difference is 7 points, for `odd_breaks`"),
-        Claim("7", METHOD, "the largest difference was 7 points, for `odd_breaks`"),
+    "late_ends": [
+        Claim("3", DECISIONS, "the largest difference is 3 points, for `late_ends`"),
+        Claim("3", METHOD, "The largest difference is 3 points, for `late_ends`"),
     ],
     BREAK_LEFT: [
         Claim("19", DECISIONS, "case leaves an adult a break of 19 minutes"),
     ],
     LAWFUL_WITH_ODD_BREAKS: [
-        Claim("41%", DECISIONS, "41 percent of the clean cases have such a break too"),
+        Claim("42.5%", DECISIONS, "42.5 percent of the lawful cases have such a break"),
     ],
 }
 

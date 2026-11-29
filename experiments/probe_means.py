@@ -28,14 +28,14 @@ def _in_both(number: str, row: str) -> list[Claim]:
 CLAIMS: Mapping[str, Sequence[Claim]] = {
     "null": [Claim("36.4%", DESIGN, "| `null` | 36.4% | 36.4% |")],
     "flag_all": _in_both("63.6%", "| `flag_all` | 63.6% | 63.6% |"),
-    "random": [Claim("49.1%", DESIGN, "| `random` | 49.1% | 49.1% |")],
+    "random": [Claim("50.5%", DESIGN, "| `random` | 49.1% | 50.5% |")],
     "odd_details": _in_both("63.6%", "| `odd_details` | 97.8% | 63.6% |"),
-    "long_shifts": _in_both("51.9%", "| `long_shifts` | | 51.9% |"),
-    "odd_breaks": _in_both("51.9%", "| `odd_breaks` | | 51.9% |"),
-    "late_ends": _in_both("42.1%", "| `late_ends` | | 42.1% |"),
-    "many_shifts": _in_both("51.3%", "| `many_shifts` | | 51.3% |"),
-    "one_rule": _in_both("61.6%", "| `one_rule` | | 61.6% |"),
-    "seven_days": _in_both("45.5%", "| `seven_days` | | 45.5% |"),
+    "long_shifts": _in_both("51.5%", "| `long_shifts` | | 51.5% |"),
+    "odd_breaks": _in_both("46.1%", "| `odd_breaks` | | 46.1% |"),
+    "late_ends": _in_both("43.3%", "| `late_ends` | | 43.3% |"),
+    "many_shifts": _in_both("49.0%", "| `many_shifts` | | 49.0% |"),
+    "one_rule": _in_both("58.4%", "| `one_rule` | | 58.4% |"),
+    "seven_days": _in_both("40.0%", "| `seven_days` | | 40.0% |"),
 }
 
 COPIES = 3

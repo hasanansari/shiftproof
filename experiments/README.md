@@ -25,10 +25,15 @@ The scripts are not tests of the harness, and a result of one is a single measur
 | One of three different names passes | DESIGN, METHOD | 55% | 54.7% (54.3 to 55.1) | random_cover | |
 | One of three names passes that may repeat | DESIGN | 50% | 50.3% (49.9 to 50.7) | random_cover | |
 | Mean right verdicts of ten methods | [DESIGN](../docs/DESIGN.md#scoring), METHOD | right column | the same to 0.1 points | [probe_means](probe_means.py) | 2 s |
-| `odd_breaks` flags more violations than lawful cases | 114, METHOD | 7 points | 8.7 points (2.5 to 14.8) | [probe_shares](probe_shares.py) | 2 s |
-| Break that a `just_under` case leaves an adult | 114 | 19 min | 19 min in all 93 cases | probe_shares | |
-| Lawful cases with such a break | 114 | 41% | 40.8% (36.3 to 45.4) | probe_shares | |
-| Right verdicts of stumps on 95 features | 116, METHOD | 63.6% | 63.7, 63.7, 63.7% | [stumps](stumps.py) | 20 s |
-| How often they rank a violation above a lawful case | 220, METHOD | 57 to 59% | 56.6, 57.8, 59.0% | stumps | |
+| `late_ends` flags more violations than lawful cases | 114, METHOD | 3 points | 3.4 points (-1.6 to 8.3) | [probe_shares](probe_shares.py) | 2 s |
+| Break that a `just_under` case leaves an adult | 114 | 19 min | 19 min in all 47 cases | probe_shares | |
+| Lawful cases with such a break | 114 | 42.5% | 42.5% (38.4 to 46.6) | probe_shares | |
+| How often a violation has more shifts than a lawful case | METHOD | 50.6% | 50.6% | [single_features](single_features.py) | 6 s |
+| How often it has more breaks of 19 minutes | METHOD | 49.7% | 49.7% | single_features | |
+| How often it has more weeks of six shifts | 226 | 51.3% | 51.3% | single_features | |
+| How often it has more shifts over 8h45 | 226 | 50.4% | 50.4% | single_features | |
+| How often it has more starts before 08:00 | 226 | 50.2% | 50.2% | single_features | |
+| Right verdicts of stumps on 95 features | 116, METHOD | 63.6% | 63.6, 63.6, 63.4% | [stumps](stumps.py) | 20 s |
+| How often they rank a violation above a lawful case | 220, METHOD | 50 to 51% | 50.4, 51.0, 50.3% | stumps | |
 | Right verdicts on 128 features | 220, METHOD | 63.6% | 63.6, 63.6, 63.6% | stumps | |
-| How often those rank a violation higher | 220, METHOD | 70% | 70.0, 70.0, 70.0% | stumps | |
+| How often those rank a violation higher | 220, METHOD | 62.5% | 62.5, 62.5, 62.5% | stumps | |

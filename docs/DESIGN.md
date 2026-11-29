@@ -94,14 +94,18 @@ Some things are left out on purpose. There are no night shifts, split shifts or 
 
 Each case is a clean generated rota with one change, or with none. One fault per case keeps a later score readable, because an agent that finds one fault of two would be neither right nor wrong ([decision 82](DECISIONS.md)).
 
-| Family | Change | clear | just_under | just_enough |
-| --- | --- | --- | --- | --- |
-| `daily_rest` | start a shift earlier | 1h to 4h short | 1 minute short | 11h, or 12h at 17 |
-| `breaks` | shorten an unpaid break | 5 minutes short to none | 1 minute short | 20 minutes, or 30 at 17 |
-| `young_hours` | end a 17-year-old's shift later | 8h15 to 9h30 of work | 8h01 | 8h |
-| `weekly_rest` | fill both days off in a week | seven days in a row | | |
+| Family | Change | clear | just_under | just_enough | plenty |
+| --- | --- | --- | --- | --- | --- |
+| `daily_rest` | start a shift earlier | 1h to 4h short | 1 minute short | 11h, or 12h at 17 | |
+| `breaks` | swap the breaks of two shifts | 5 minutes short to none | 1 minute short | 20 minutes, or 30 at 17 | |
+| `young_hours` | end a 17-year-old's shift later | 8h15 to 9h30 of work | 8h01 | 8h | |
+| `weekly_rest` | fill both days off in a week | seven days in a row | | | seven days next to 48h off |
 
-The margins ask different things of an agent. A clear breach shows whether it knows the rule at all, and one minute short shows whether it did the sums. A rota that is exactly on the limit is lawful and has a clean answer, which catches an agent that flags anything close to a line. How far a clear case goes past the limit is drawn, because a fixed number would give it away ([decision 110](DECISIONS.md)). For every clean rota that was not touched there are three of these and seven with a violation, so an agent that flags everything gets 21 of 33 cases right. A score has to be read against that.
+The margins ask different things of an agent. A clear breach shows whether it knows the rule at all, and one minute short shows whether it did the sums. A rota that is exactly on the limit is lawful and has a clean answer, which catches an agent that flags anything close to a line. How far a clear case goes past the limit is drawn, because a fixed number would give it away ([decision 110](DECISIONS.md)). For every clean rota that was not touched there are seven with a violation and three that were changed and stay lawful, so an agent that flags everything gets 21 of 33 cases right. A score has to be read against that.
+
+A week of seven working days can be lawful too, if a long rest comes right before or after it. Those cases have the margin `plenty`. On average they take the place of a case at a limit in four of seven copies, so that such a week is as common among the lawful cases as among the violations ([decision 223](DECISIONS.md)).
+
+A changed rota should not stand out by its numbers. To make a break too short, the mutation therefore swaps it with a shorter one from a shift where the longer one fits, and the rota has the same breaks as before ([decision 224](DECISIONS.md)). A lawful case starts from a rota that one of the violations would have fitted as well ([decision 225](DECISIONS.md)).
 
 A mutation works out its answer without calling a rule, and the checker is then run on the changed rota. If the checker reports the expected finding and one from another rule, the target is skipped and another is tried. A 17-year-old's 4 hour shift may have no break, for example, and stretching it to 9 hours then breaks two rules. If the rule that the change was aimed at gives a different answer, building stops with an error that shows both. Either the mutation or the rule is wrong then, and I want to see it ([decision 89](DECISIONS.md)).
 
@@ -136,25 +140,25 @@ A set of 33 cases gives wide intervals. `flag_all` is right on 64 percent of the
 
 The other rows are probes. A probe looks at the surface of a rota, such as times, lengths, breaks and the number of shifts, and compares no gap, age or limit. If one of them gets clearly more verdicts right than `flag_all`, the set gives itself away and a good score says little about an agent. The first set did. These are mean verdict rates over 50 seeds with three copies each, and [probe_means.py](../experiments/probe_means.py) measures the right column:
 
-| Method | Before | After |
+| Method | Before | Now |
 | --- | --- | --- |
 | `null` | 36.4% | 36.4% |
 | `flag_all` | 63.6% | 63.6% |
-| `random` | 49.1% | 49.1% |
+| `random` | 49.1% | 50.5% |
 | `off_template` | 73.0% | dropped |
 | `odd_details` | 97.8% | 63.6% |
-| `long_shifts` | | 51.9% |
-| `odd_breaks` | | 51.9% |
-| `late_ends` | | 42.1% |
-| `many_shifts` | | 51.3% |
-| `one_rule` | | 61.6% |
-| `seven_days` | | 45.5% |
+| `long_shifts` | | 51.5% |
+| `odd_breaks` | | 46.1% |
+| `late_ends` | | 43.3% |
+| `many_shifts` | | 49.0% |
+| `one_rule` | | 58.4% |
+| `seven_days` | | 40.0% |
 
-`odd_details` looks for times off the half hour, unusual breaks, a start at 06:00 and a longer shift without a break. All of these are now common in clean rotas, so it flags every case and does as well as `flag_all`. A test fails if any probe gets more than 5 points ahead again ([decision 114](DECISIONS.md)).
+`odd_details` looks for times off the half hour, unusual breaks, a start at 06:00 and a longer shift without a break. All of these are now common in clean rotas, so it flags every case and does as well as `flag_all`. A test fails if any probe gets more than 5 points ahead again, or flags violations and lawful cases at rates more than 10 points apart ([decision 114](DECISIONS.md)).
 
-One tell is left. No clean rota has seven working days in a week, so `seven_days` finds every weekly rest case. Such a week can be lawful if the next Monday is free, and the generator does not make one ([decision 115](DECISIONS.md)).
+`seven_days` used to find every weekly rest case and nothing else, because no lawful rota had seven working days in a week. Now it flags about as many lawful cases as violations, 15 percent and 14.
 
-Tells are removed only as far as the probes can find them. A program that is trained on enough answers can also learn a rule from the surface, for example that a long shift with a short break is always a violation ([decision 116](DECISIONS.md)).
+Boosted stumps that are trained on the answers found weaker tells than the probes did, in the number of shifts and in the breaks. After the changes above they rank a violation higher than a lawful case about as often as chance would ([METHOD.md](METHOD.md#looking-for-tells)). Tells are removed only as far as the probes and the stumps can find them. A program that is trained on enough answers can also learn a rule from the surface, for example that a long shift with a short break is always a violation ([decision 116](DECISIONS.md)).
 
 ## Asking a model
 

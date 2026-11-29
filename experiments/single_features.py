@@ -8,6 +8,9 @@ says nothing. A number below 50 gives as much away as one above it.
 Two features of the wider set are shown as well. They come close to a rule. The shortest
 gap is what daily rest looks at, and weekly rest is about the days off in a week.
 
+The numbers from before those decisions cannot be measured here, because the code that
+made those cases is only in the git history.
+
 A full run takes about six seconds on six processors.
 """
 
@@ -28,19 +31,28 @@ from stumps import (
     seed_ranges,
 )
 
-# These stood out before the cases were changed.
-ONCE_A_TELL = (
-    "shifts",
-    "breaks: 19",
-    "breaks: 1 to 19",
-    "breaks: 20",
-    "lengths: over 525",
-    "starts: under 480",
-)
+DECISIONS, METHOD = "docs/DECISIONS.md", "docs/METHOD.md"
+
+# These stood out before decisions 223 to 225.
+ONCE_A_TELL = ("shifts", "breaks: 19", "breaks: 1 to 19", "breaks: 20")
+# Decision 226 leaves these.
+STILL_A_TRACE = ("shifts_in_a_week: 6", "lengths: over 525", "starts: under 480")
 CLOSE_TO_A_RULE = ("gaps: lowest", "shifts_in_a_week: highest")
 FURTHEST = "furthest from 50% among the 95 features"
 SHOWN = 5
-CLAIMS: Mapping[str, Sequence[Claim]] = {}
+CLAIMS: Mapping[str, Sequence[Claim]] = {
+    "shifts": [
+        Claim("50.6", METHOD, "number of shifts ranks a violation higher 50.6 percent"),
+    ],
+    "breaks: 19": [
+        Claim("49.7", METHOD, "the breaks of 19 minutes 49.7 percent"),
+    ],
+    "shifts_in_a_week: 6": [
+        Claim("51.3", DECISIONS, "it is 51.3 percent for the weeks of six shifts"),
+    ],
+    "lengths: over 525": [Claim("50.4", DECISIONS, "50.4 for the long shifts")],
+    "starts: under 480": [Claim("50.2", DECISIONS, "50.2 for the early starts")],
+}
 
 
 class Ranked(NamedTuple):
@@ -77,7 +89,8 @@ def measure(options: Options) -> Block:
     examples = examples_of(seeds, options)
     surface = [_rank(name, examples) for name in SURFACE_FEATURES]
     furthest = sorted(surface, key=Ranked.distance, reverse=True)[:SHOWN]
-    shown = [_rank(name, examples) for name in (*ONCE_A_TELL, *CLOSE_TO_A_RULE)]
+    names = (*ONCE_A_TELL, *STILL_A_TRACE, *CLOSE_TO_A_RULE)
+    shown = [_rank(name, examples) for name in names]
     return Block(
         question="How often does a violation have the higher number of the two?",
         parameters={
