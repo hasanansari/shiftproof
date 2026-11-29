@@ -153,15 +153,25 @@ def test_one_rule_claims_nothing_when_nothing_is_odd() -> None:
     assert ask("one_rule", spread(("06:29", "12:00"), 8)) == []
 
 
-# Each seed takes about 0.3 seconds, and 40 keep the whole suite under 30 seconds. The
-# mean of a probe over 40 seeds is good to about 1.5 points.
+# Each seed takes about 0.2 seconds. Over 40 of them the standard error is at most about
+# 1.5 points for a mean verdict and 3 for the difference between two shares.
 SEEDS = range(40)
 MOST_AHEAD = 0.05
+MOST_APART = 0.10
 
 
 class MeanRates(NamedTuple):
     verdict: float
     located: float
+    # How much more often violations are flagged than lawful cases.
+    apart: float
+
+
+def share_apart(scores: Scores) -> float:
+    verdicts = scores.verdicts
+    assert verdicts.recall is not None
+    assert verdicts.false_positive_rate is not None
+    return verdicts.recall - verdicts.false_positive_rate.rate
 
 
 @pytest.fixture(scope="module")
@@ -175,6 +185,7 @@ def mean_rates() -> dict[str, MeanRates]:
         name: MeanRates(
             verdict=fmean(scores.verdict.rate for scores in per_seed),
             located=fmean(scores.located.rate for scores in per_seed),
+            apart=fmean(map(share_apart, per_seed)),
         )
         for name, per_seed in by_name.items()
     }
@@ -186,6 +197,15 @@ def test_no_probe_has_clearly_better_verdicts_than_flag_all(
 ) -> None:
     most = mean_rates["flag_all"].verdict + MOST_AHEAD
     assert mean_rates[name].verdict <= most
+
+
+# A probe that flags most violations and half as many lawful cases only ties with
+# flag_all, so the test above lets it through.
+@pytest.mark.parametrize("name", PROBES)
+def test_no_probe_flags_violations_clearly_more_often_than_lawful_cases(
+    name: str, mean_rates: dict[str, MeanRates]
+) -> None:
+    assert abs(mean_rates[name].apart) <= MOST_APART
 
 
 # seven_days is left out, because it finds every violation of weekly rest.
