@@ -188,7 +188,7 @@ def test_no_probe_has_clearly_better_verdicts_than_flag_all(
     assert mean_rates[name].verdict <= most
 
 
-# seven_days is left out, because it applies the rule and finds all of its violations.
+# seven_days is left out, because it finds every violation of weekly rest.
 @pytest.mark.parametrize("name", [name for name in PROBES if name != "seven_days"])
 def test_no_probe_locates_clearly_more_than_null(
     name: str, mean_rates: dict[str, MeanRates]

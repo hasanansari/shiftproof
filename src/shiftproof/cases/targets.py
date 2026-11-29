@@ -50,12 +50,15 @@ DAY_CLEARLY_OVER_BY = range(15, 91)
 LEAST_CLEAR_BREAK_MISS = 5
 
 DAYS_OFF = 2
+# Also enough for an adult whose weekly rest has to come on top of daily rest (A19).
+LAWFUL_AT_ANY_AGE = YOUNG.weekly_rest
 
 
 class Margin(StrEnum):
     CLEAR = "clear"
     JUST_UNDER = "just_under"
     JUST_ENOUGH = "just_enough"
+    PLENTY = "plenty"
 
 
 class Target(NamedTuple):
@@ -208,9 +211,15 @@ def _weeks_with_two_days_off(
                 yield worker, monday, days_off
 
 
-def days_off_filled(rota: Rota, _: Margin, random: Random) -> Iterator[Target]:
+def _is_wanted(longest: timedelta, margin: Margin, limits: Limits) -> bool:
+    if margin is Margin.PLENTY:
+        return longest >= LAWFUL_AT_ANY_AGE
+    return longest < limits.weekly_rest
+
+
+def days_off_filled(rota: Rota, margin: Margin, random: Random) -> Iterator[Target]:
     for worker, monday, days_off in _weeks_with_two_days_off(rota):
         added = _shifts_on(days_off, rota, worker, random)
         longest = _longest_rest(rota, monday, [*worker.shifts, *added])
-        if longest < worker.limits.weekly_rest:
+        if _is_wanted(longest, margin, worker.limits):
             yield Target((), added, monday)

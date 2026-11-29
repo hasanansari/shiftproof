@@ -8,7 +8,14 @@ from random import Random
 from shiftproof.cases.draws import pick, shuffled
 from shiftproof.cases.generate import generate_rota
 from shiftproof.cases.key import KeyEntry
-from shiftproof.cases.mutations import MUTATIONS, Expectation, Mutated, Mutation
+from shiftproof.cases.mutations import (
+    AT_A_LIMIT,
+    LAWFUL_SEVEN_DAYS,
+    VIOLATIONS,
+    Expectation,
+    Mutated,
+    Mutation,
+)
 from shiftproof.cases.spec import RotaSpec
 from shiftproof.cases.targets import Target
 from shiftproof.checker import check_rota
@@ -19,9 +26,13 @@ BASE = RotaSpec(
     seed=0, employees=6, weeks=2, first_monday=date(2026, 11, 2), young_workers=2
 )
 BASE_SEEDS = range(10**9)
-# At worst one base rota in nine has no target for a mutation, so a search that fails 20
-# times has another cause and should stop.
-BASES_TO_TRY = 20
+# Two base rotas in three have no week that can lawfully be filled, and at most one in
+# eight lacks a target for another mutation. A search that fails 100 times has another
+# cause and should stop.
+BASES_TO_TRY = 100
+# One violation in seven has a week of seven working days. A copy has four lawful cases,
+# so this gives one lawful case in seven such a week as well (decision 223).
+LAWFUL_SEVEN_DAYS_SHARE = 4 / 7
 
 
 class DisagreementError(Exception):
@@ -117,10 +128,22 @@ def _build_case(case_id: str, mutation: Mutation | None, random: Random) -> Case
     )
 
 
+def _lawful_changes(random: Random) -> list[Mutation]:
+    at_a_limit = shuffled(AT_A_LIMIT, random)
+    if random.random() < LAWFUL_SEVEN_DAYS_SHARE:
+        return [LAWFUL_SEVEN_DAYS, *at_a_limit[1:]]
+    return at_a_limit
+
+
 def build_cases(seed: int, copies: int) -> tuple[Case, ...]:
-    """Each copy has one clean case and one case for every mutation."""
+    """Each copy has one clean case, seven violations and three lawful changes."""
     random = Random(seed)
-    order = shuffled([None, *MUTATIONS] * copies, random)
+    kinds = [
+        kind
+        for _ in range(copies)
+        for kind in (None, *VIOLATIONS, *_lawful_changes(random))
+    ]
+    order = shuffled(kinds, random)
     return tuple(
         _build_case(f"case-{number:03}", mutation, random)
         for number, mutation in enumerate(order, start=1)

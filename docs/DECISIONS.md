@@ -117,7 +117,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 112. A longer day may not take the week of a 17-year-old over 40 hours ([Cases with a known answer](#cases-with-a-known-answer))
 113. `off_template` went away with the templates (102) ([Scoring](#scoring))
 114. A test fails if the mean verdict of a probe over 40 seeds with three copies is more than 5 points above `flag_all` ([Scoring](#scoring))
-115. `seven_days` finds every weekly rest case and nothing else, and this tell stays ([Scoring](#scoring))
+115. `seven_days` finds every weekly rest case and nothing else, and this tell stays. Superseded by 223 ([Scoring](#scoring))
 116. The tells are gone only as far as the probes can see ([Scoring](#scoring))
 117. Inspect AI calls the model, repeats failed requests, runs several samples at once and keeps the log ([Asking a model](#asking-a-model))
 118. The key never enters the dataset ([Asking a model](#asking-a-model))
@@ -225,6 +225,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 220. Stumps are also judged by how often they rank a violation above a lawful case ([Scoring](#scoring))
 221. The scripts for the measurements that `docs/METHOD.md` rests on are in `experiments/`, outside the package ([Tooling and layout](#tooling-and-layout))
 222. An experiment reports what it measured and does not judge it ([Tooling and layout](#tooling-and-layout))
+223. Some lawful cases have a week of seven working days as well ([Cases with a known answer](#cases-with-a-known-answer))
 <!-- index:end -->
 
 ## Time and ages
@@ -429,6 +430,8 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 **112.** A longer day may not take the week of a 17-year-old over 40 hours. That would be a second finding of the same rule, which looks like a disagreement and stops the build (89). No changed shift has more than 9h30 of work, the most that an adult has in a clean rota. Of 2,000 base rotas, 227 had no usable target for weekly rest and 186 none for a clear gap, and another one is drawn as before (90).
 
+**223.** Some lawful cases have a week of seven working days as well. Such a week used to mean a violation every time (115), and nobody even had to count to seven to see it. In a base rota the number of shifts, plus the weeks with four of them, minus the weeks with six, is always 60. One week of seven makes it 62, however the days off are filled. With a chance of four in seven, a copy now replaces one of its three cases at a limit by a lawful week of seven days. One lawful case in seven then has such a week, the same share as among the violations. The two days off are filled as they are in a violation, but in a week with at least 48 hours off right before or after it. That rest counts for both weeks (A17) and is enough at any age, also where an adult's 24 hours come on top of daily rest (A19). The case has a margin of its own, `plenty`, because it is not near a limit. A copy still has 11 cases, seven of them with a violation. How many cases of each kind at a limit a set has now depends on the seed. Two base rotas in three have no such week, so up to 100 are drawn for a case where it used to be 20 (90).
+
 ## Scoring
 
 **93.** A case passes when the claims match the key exactly, in rule, employee and business date. A vague answer sends someone to check a whole rota again, so it does not count as correct. This is known to be unfair in one way. A daily rest finding is dated to the shift before the short gap, and an agent that names the later day has understood the problem. The located level leaves the date out and shows how many failures are of that kind. An agent will have to be told the convention, and the task text now does so (122).
@@ -461,7 +464,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 **114.** A test fails if the mean verdict of a probe over 40 seeds with three copies is more than 5 points above `flag_all`. The standard error of such a mean is at most about 1.5 points, so chance alone does not reach 5. The number is weaker than it looks. A probe that flags 60 percent of the violations and 30 percent of the other cases has a real tell and only ties with `flag_all`. I therefore also compare those two shares. Apart from `seven_days` the largest difference is 7 points, for `odd_breaks`. A `just_under` case leaves an adult a break of 19 minutes, and 41 percent of the clean cases have such a break too. [probe_shares.py](../experiments/probe_shares.py) measures all three numbers. The test also stops any probe but `seven_days` from locating more than 5 points above `null`.
 
-**115.** `seven_days` finds every weekly rest case and nothing else, and this tell stays. In these sets seven working days in a week always mean a violation, so counting them comes close to applying the rule. It is not quite the rule. A rest across Sunday midnight counts for both weeks (A17), so someone who works from Monday to Sunday and has the next Monday off can be within the law. The generator makes no such week. Adding one would remove this tell.
+**115.** `seven_days` finds every weekly rest case and nothing else, and this tell stays. In these sets seven working days in a week always mean a violation, so counting them comes close to applying the rule. It is not quite the rule. A rest across Sunday midnight counts for both weeks (A17), so someone who works from Monday to Sunday and has the next Monday off can be within the law. The generator makes no such week. Adding one would remove this tell. Superseded by 223.
 
 **116.** The tells are gone only as far as the probes can see. As a harder test I trained boosted decision stumps on 95 surface features of 9,900 cases, and on 9,900 others they got 63.6 percent of the verdicts right, the same as `flag_all`. They were given no feature that joins two numbers of one shift. A break under 20 minutes in a shift over 6h20 is a violation whatever the script calls it, so a program that is shown enough answers can learn that rule from the surface. [stumps.py](../experiments/stumps.py) trains them again, and 220 says why this result shows little.
 

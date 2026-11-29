@@ -5,7 +5,7 @@
     "rules": "unspecified",
     "epochs": 1,
     "cases": 33,
-    "set": "444d8cd1aee003f9fc3035cc42d5d4b00ad25fef4317b7748d05d7d2d1b3278e"
+    "set": "4094c2d46072b3f3d91cc479949bd35d47b648aaeacfec2bed8d532ea60a5d38"
   },
   "runs": [
     {
@@ -17,16 +17,34 @@
           "claims": []
         },
         "case-003": {
-          "claims": []
+          "claims": [
+            {
+              "rule_id": "weekly_rest",
+              "employee_id": "e04",
+              "business_date": "2026-11-09"
+            }
+          ]
         },
         "case-004": {
           "claims": []
         },
         "case-005": {
-          "claims": []
+          "claims": [
+            {
+              "rule_id": "weekly_rest",
+              "employee_id": "e06",
+              "business_date": "2026-11-02"
+            }
+          ]
         },
         "case-006": {
-          "claims": []
+          "claims": [
+            {
+              "rule_id": "weekly_rest",
+              "employee_id": "e06",
+              "business_date": "2026-11-09"
+            }
+          ]
         },
         "case-007": {
           "claims": []
@@ -35,13 +53,7 @@
           "claims": []
         },
         "case-009": {
-          "claims": [
-            {
-              "rule_id": "weekly_rest",
-              "employee_id": "e05",
-              "business_date": "2026-11-09"
-            }
-          ]
+          "claims": []
         },
         "case-010": {
           "claims": []
@@ -53,7 +65,13 @@
           "claims": []
         },
         "case-013": {
-          "claims": []
+          "claims": [
+            {
+              "rule_id": "weekly_rest",
+              "employee_id": "e03",
+              "business_date": "2026-11-02"
+            }
+          ]
         },
         "case-014": {
           "claims": []
@@ -83,13 +101,7 @@
           "claims": []
         },
         "case-023": {
-          "claims": [
-            {
-              "rule_id": "weekly_rest",
-              "employee_id": "e03",
-              "business_date": "2026-11-09"
-            }
-          ]
+          "claims": []
         },
         "case-024": {
           "claims": []
@@ -111,7 +123,7 @@
             {
               "rule_id": "weekly_rest",
               "employee_id": "e04",
-              "business_date": "2026-11-02"
+              "business_date": "2026-11-09"
             }
           ]
         },

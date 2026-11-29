@@ -73,7 +73,7 @@ The generator and the rules share one reading of the law, so a mistake in it wou
 
 ## Cases with a known answer
 
-`cases` changes generated rotas in ten known ways, such as a break one minute too short, and leaves some as they are. Each rota gets its own file in `rotas/`, and `key.json` holds the findings each should have. `manifest.json` has the seed and a fingerprint of the rotas. An agent must only see `rotas/`.
+`cases` changes generated rotas in eleven known ways, such as a break one minute too short, and leaves some as they are. Each rota gets its own file in `rotas/`, and `key.json` holds the findings each should have. `manifest.json` has the seed and a fingerprint of the rotas. An agent must only see `rotas/`.
 
 ```sh
 uv run shiftproof cases --seed 1 --copies 3 --out suite
@@ -95,17 +95,17 @@ uv run shiftproof baselines suite
 method        verdict          false positives  located          exact
 null          36% (22-53)      0% (0-24)        36% (22-53)      36% (22-53)
 flag_all      64% (47-78)      100% (76-100)    0% (0-10)        0% (0-10)
-random        49% (33-65)      50% (25-75)      21% (10-37)      18% (9-34)
+random        39% (25-56)      63% (36-84)      15% (6-30)       13% (6-29)
 odd_details*  64% (47-78)      100% (76-100)    0% (0-10)        0% (0-10)
-long_shifts*  52% (35-67)      67% (39-86)      12% (5-27)       12% (5-27)
-odd_breaks*   64% (47-78)      33% (14-61)      24% (13-41)      24% (13-41)
-late_ends*    39% (25-56)      25% (9-53)       27% (15-44)      27% (15-44)
-many_shifts*  48% (33-65)      25% (9-53)       27% (15-44)      27% (15-44)
-one_rule*     64% (47-78)      92% (65-99)      18% (9-34)       12% (5-27)
-seven_days*   45% (30-62)      0% (0-24)        45% (30-62)      45% (30-62)
+long_shifts*  64% (47-78)      50% (25-75)      18% (9-34)       18% (9-34)
+odd_breaks*   58% (41-73)      42% (19-68)      21% (11-38)      21% (11-38)
+late_ends*    55% (38-70)      0% (0-24)        36% (22-53)      36% (22-53)
+many_shifts*  39% (25-56)      83% (55-95)      6% (2-20)        6% (2-20)
+one_rule*     67% (50-80)      67% (39-86)      21% (11-38)      21% (11-38)
+seven_days*   39% (25-56)      17% (5-45)       39% (25-56)      39% (25-56)
 ```
 
-No probe gets more verdicts right than `flag_all`, which flags every rota. `seven_days` finds three violations, because no clean rota here has seven working days in a week.
+`flag_all` flags every rota. A probe can be a case or two ahead of it on a single set, and over many sets none is. `seven_days` finds the three violations of weekly rest and also flags two lawful rotas, in which somebody works seven days with two free ones right before or after.
 
 Every set has the same case ids, so `score` compares the fingerprint in an answers file with the one in `manifest.json`. If the answers were made on another set it exits 2 without a score.
 
@@ -315,16 +315,16 @@ B
 
 33 cases compared on exact answers, with 95% intervals
 A passed: 36% (22-53), 12 of 33
-B passed: 45% (30-62), 15 of 33
-B minus A: +9.1 points (0.0 to +21.2)
-cases passed by A only 0, by B only 3, by both 12, by neither 18
+B passed: 39% (25-56), 13 of 33
+B minus A: +3.0 points (-9.1 to +15.2)
+cases passed by A only 2, by B only 3, by both 10, by neither 18
   (a case counts as passed here if at least half of its runs passed)
 
 no clear difference
 the set is too small to tell, use more copies
 ```
 
-B passed three more cases and lost none. Three of 33 could still be the luck of which rotas are in the set, so the verdict stays open. It does not say that the two are equally good.
+B passed three cases that A did not, and lost two. That could be the luck of which rotas are in the set, so the verdict stays open. It does not say that the two are equally good.
 
 With `--fail-if-worse` the command exits 1 when A is better. A pipeline can use that to hold a changed prompt or model against a saved run:
 
