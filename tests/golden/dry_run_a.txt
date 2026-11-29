@@ -5,15 +5,15 @@ Suite A has no repairs
 calls for first attempts: 11, 11 cases x 1 epoch
 
 prompt of a first attempt        characters       tokens
-shortest                              9,935        4,968
-median                               10,583        5,292
-longest                              10,977        5,489
-all calls                           116,284       58,146
+shortest                             10,189        5,095
+median                               10,581        5,291
+longest                              11,101        5,551
+all calls                           117,159       58,583
 
 tokens: an estimate, characters / 2, that can be off by a quarter in either direction and is not the count of any provider
 
 the whole run                         calls    tokens in   tokens out         cost
-one attempt for each case                11       58,146        6,600       0.0845
+one attempt for each case                11       58,583        6,600       0.0850
 
 a guess: 600 tokens in an answer (--assume-answer-tokens)
 not included: a model that reasons before it answers can use many times more tokens out

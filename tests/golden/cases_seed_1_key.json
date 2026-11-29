@@ -13,8 +13,8 @@
       {
         "rule_id": "breaks",
         "severity": "VIOLATION",
-        "employee_id": "e06",
-        "business_date": "2026-11-05"
+        "employee_id": "e04",
+        "business_date": "2026-11-02"
       }
     ]
   },
@@ -26,8 +26,8 @@
       {
         "rule_id": "daily_rest",
         "severity": "VIOLATION",
-        "employee_id": "e05",
-        "business_date": "2026-11-04"
+        "employee_id": "e04",
+        "business_date": "2026-11-08"
       }
     ]
   },
@@ -39,7 +39,7 @@
       {
         "rule_id": "weekly_rest",
         "severity": "VIOLATION",
-        "employee_id": "e05",
+        "employee_id": "e02",
         "business_date": "2026-11-02"
       }
     ]
@@ -77,8 +77,8 @@
       {
         "rule_id": "breaks",
         "severity": "VIOLATION",
-        "employee_id": "e05",
-        "business_date": "2026-11-09"
+        "employee_id": "e03",
+        "business_date": "2026-11-05"
       }
     ]
   },
@@ -110,7 +110,7 @@
         "rule_id": "young_hours",
         "severity": "VIOLATION",
         "employee_id": "e02",
-        "business_date": "2026-11-12"
+        "business_date": "2026-11-09"
       }
     ]
   }

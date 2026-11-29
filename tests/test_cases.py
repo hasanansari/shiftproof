@@ -77,6 +77,8 @@ FIRST_MONDAYS = [
 # The rotas of these seeds have a target for every mutation. In the rota of seed 703 no
 # day of the 17-year-old can be made longer.
 SEEDS, SEED_WITHOUT_TARGET = (19, 23, 25, 29, 121), 703
+# This one has no break of 19 or 29 minutes that could be traded.
+SEED_WITHOUT_SHORT_BREAK = 42
 BASES = [
     generate_rota(SPEC.model_copy(update={"seed": seed, "first_monday": monday}))
     for monday in FIRST_MONDAYS
@@ -742,9 +744,39 @@ def test_another_base_rota_is_drawn_when_one_has_no_target(
     longer_days = [
         case for case in build_cases(1, copies=4) if case.family is Family.YOUNG_HOURS
     ]
-    assert len(longer_days) == 12
+    assert len(longer_days) >= 8
     for case in longer_days:
         assert len({*case.rota.shifts} - {*base.shifts}) == 1
+
+
+def of_the_sixteen_year_old(rota: Rota) -> list[Shift]:
+    """No change touches these, so they show which base rota a case comes from."""
+    return [shift for shift in rota.shifts if shift.employee_id == AGED_16_ID]
+
+
+def test_lawful_case_starts_from_a_rota_that_the_drawn_violation_fits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    just_under = mutation_of(Family.BREAKS, Margin.JUST_UNDER)
+    without, fitting = (
+        generate_rota(SPEC.model_copy(update={"seed": seed}))
+        for seed in (SEED_WITHOUT_SHORT_BREAK, SEEDS[0])
+    )
+    assert just_under.targets(without, Random(0)) == []
+    seeds = (SEED_WITHOUT_SHORT_BREAK, SEEDS[0])
+    monkeypatch.setattr("shiftproof.cases.build.BASE_SEEDS", seeds)
+    monkeypatch.setattr("shiftproof.cases.build.VIOLATIONS_PAST_A_LIMIT", (just_under,))
+    cases = build_cases(1, copies=4)
+    matched = [
+        case.rota
+        for case in cases
+        if case.family is None or case.margin is Margin.JUST_ENOUGH
+    ]
+    assert len(matched) > 8
+    wanted = of_the_sixteen_year_old(fitting)
+    assert all(of_the_sixteen_year_old(rota) == wanted for rota in matched)
+    # The other kinds of violation still use the rota that has no such break.
+    assert any(of_the_sixteen_year_old(case.rota) != wanted for case in cases)
 
 
 def test_disagreement_is_not_answered_with_another_base_rota(

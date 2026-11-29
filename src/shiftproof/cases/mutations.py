@@ -113,9 +113,12 @@ def _with_margin(margin: Margin) -> tuple[Mutation, ...]:
     )
 
 
-VIOLATIONS = (
+VIOLATIONS_PAST_A_LIMIT = (
     *_with_margin(Margin.CLEAR),
     *_with_margin(Margin.JUST_UNDER),
+)
+VIOLATIONS = (
+    *VIOLATIONS_PAST_A_LIMIT,
     Mutation(
         Family.WEEKLY_REST,
         Margin.CLEAR,

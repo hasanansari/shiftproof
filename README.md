@@ -95,17 +95,17 @@ uv run shiftproof baselines suite
 method        verdict          false positives  located          exact
 null          36% (22-53)      0% (0-24)        36% (22-53)      36% (22-53)
 flag_all      64% (47-78)      100% (76-100)    0% (0-10)        0% (0-10)
-random        39% (25-56)      63% (36-84)      13% (6-29)       13% (6-29)
+random        39% (25-56)      63% (36-84)      14% (6-29)       14% (6-29)
 odd_details*  64% (47-78)      100% (76-100)    0% (0-10)        0% (0-10)
-long_shifts*  61% (44-75)      58% (32-81)      15% (7-31)       15% (7-31)
-odd_breaks*   58% (41-73)      33% (14-61)      24% (13-41)      24% (13-41)
-late_ends*    45% (30-62)      8% (1-35)        33% (20-50)      33% (20-50)
-many_shifts*  42% (27-59)      42% (19-68)      21% (11-38)      21% (11-38)
-one_rule*     64% (47-78)      75% (47-91)      9% (3-24)        9% (3-24)
+long_shifts*  61% (44-75)      50% (25-75)      18% (9-34)       18% (9-34)
+odd_breaks*   48% (33-65)      42% (19-68)      21% (11-38)      21% (11-38)
+late_ends*    48% (33-65)      17% (5-45)       30% (17-47)      30% (17-47)
+many_shifts*  45% (30-62)      42% (19-68)      21% (11-38)      21% (11-38)
+one_rule*     67% (50-80)      75% (47-91)      12% (5-27)       12% (5-27)
 seven_days*   39% (25-56)      17% (5-45)       39% (25-56)      39% (25-56)
 ```
 
-No probe gets more verdicts right than `flag_all`, which flags every rota. `seven_days` finds the three violations of weekly rest and also flags two lawful rotas, in which somebody works seven days with two free ones right before or after.
+`flag_all` flags every rota. Only `one_rule` gets more verdicts right here, by a single case, and over 50 sets it is five points behind. `seven_days` finds the three violations of weekly rest and also flags two lawful rotas, in which somebody works seven days with two free ones right before or after.
 
 Every set has the same case ids, so `score` compares the fingerprint in an answers file with the one in `manifest.json`. If the answers were made on another set it exits 2 without a score.
 

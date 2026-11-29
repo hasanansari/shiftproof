@@ -12,6 +12,7 @@ from shiftproof.cases.mutations import (
     AT_A_LIMIT,
     LAWFUL_SEVEN_DAYS,
     VIOLATIONS,
+    VIOLATIONS_PAST_A_LIMIT,
     Expectation,
     Mutated,
     Mutation,
@@ -86,6 +87,14 @@ def _from_a_random_start(targets: Sequence[Target], random: Random) -> list[Targ
     return [*targets[start:], *targets[:start]]
 
 
+def _without_a_target(rota: Rota, mutation: Mutation, tried: int) -> NoTargetError:
+    return NoTargetError(
+        f"{rota.id}, {mutation.family} {mutation.margin}: "
+        f"none of {tried} targets causes only the intended answer. "
+        f"It needs {mutation.needs}"
+    )
+
+
 def mutate(rota: Rota, mutation: Mutation, random: Random) -> Mutated:
     targets = mutation.targets(rota, random)
     for target in _from_a_random_start(targets, random):
@@ -94,11 +103,7 @@ def mutate(rota: Rota, mutation: Mutation, random: Random) -> Mutated:
         _require_agreement(mutation, mutated, found)
         if found == mutated.answer:
             return mutated
-    raise NoTargetError(
-        f"{rota.id}, {mutation.family} {mutation.margin}: "
-        f"none of {len(targets)} targets causes only the intended answer. "
-        f"It needs {mutation.needs}"
-    )
+    raise _without_a_target(rota, mutation, len(targets))
 
 
 def _base_rota(case_id: str, random: Random) -> Rota:
@@ -107,22 +112,41 @@ def _base_rota(case_id: str, random: Random) -> Rota:
     return generate_rota(spec).model_copy(update={"id": case_id})
 
 
-def _mutate_some_base(case_id: str, mutation: Mutation, random: Random) -> Mutated:
+def _violation_to_match(kind: Mutation | None, random: Random) -> Mutation | None:
+    """The violation that the base rota of a lawful case has to have a target for.
+
+    Not every base rota has one, for example for a break of 19 or 29 minutes. If lawful
+    cases started from any rota, that would tell them apart (decision 225). A week of
+    seven days is matched by LAWFUL_SEVEN_DAYS_SHARE.
+    """
+    if kind is None or kind in AT_A_LIMIT:
+        return pick(VIOLATIONS_PAST_A_LIMIT, random)
+    return None
+
+
+def _change_a_base(
+    case_id: str, kind: Mutation | None, to_match: Mutation | None, random: Random
+) -> Mutated:
+    base = _base_rota(case_id, random)
+    if to_match is not None and not to_match.targets(base, random):
+        raise _without_a_target(base, to_match, 0)
+    return Mutated(base, ()) if kind is None else mutate(base, kind, random)
+
+
+def _change_some_base(case_id: str, kind: Mutation | None, random: Random) -> Mutated:
+    to_match = _violation_to_match(kind, random)
     for _ in range(BASES_TO_TRY - 1):
         with suppress(NoTargetError):
-            return mutate(_base_rota(case_id, random), mutation, random)
-    return mutate(_base_rota(case_id, random), mutation, random)
+            return _change_a_base(case_id, kind, to_match, random)
+    return _change_a_base(case_id, kind, to_match, random)
 
 
-def _build_case(case_id: str, mutation: Mutation | None, random: Random) -> Case:
-    if mutation is None:
-        rota = _base_rota(case_id, random)
-        return Case(id=case_id, family=None, margin=None, answer=(), rota=rota)
-    rota, answer = _mutate_some_base(case_id, mutation, random)
+def _build_case(case_id: str, kind: Mutation | None, random: Random) -> Case:
+    rota, answer = _change_some_base(case_id, kind, random)
     return Case(
         id=case_id,
-        family=mutation.family,
-        margin=mutation.margin,
+        family=kind.family if kind else None,
+        margin=kind.margin if kind else None,
         answer=answer,
         rota=rota,
     )
@@ -145,6 +169,6 @@ def build_cases(seed: int, copies: int) -> tuple[Case, ...]:
     ]
     order = shuffled(kinds, random)
     return tuple(
-        _build_case(f"case-{number:03}", mutation, random)
-        for number, mutation in enumerate(order, start=1)
+        _build_case(f"case-{number:03}", kind, random)
+        for number, kind in enumerate(order, start=1)
     )
