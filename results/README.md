@@ -8,3 +8,5 @@ uv run shiftproof results table
 ```
 
 `verify` builds the sets again and proves that each file is a set of answers to these exact cases. It cannot tell whether a model was really run.
+
+A change to what a set contains must come before the results that use it. It gives the set a new fingerprint, so `verify` fails for every file that was stored for the old one, and the models have to be run again. The cases of Suite A were last changed while this directory was empty ([decision 227](../docs/DECISIONS.md#stored-results)).

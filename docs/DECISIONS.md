@@ -229,6 +229,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 224. A break that is too short comes from another shift of the same rota ([Cases with a known answer](#cases-with-a-known-answer))
 225. A lawful case starts from a base rota that a violation would have fitted as well ([Cases with a known answer](#cases-with-a-known-answer))
 226. Three small traces are left in the cases, and I kept them ([Cases with a known answer](#cases-with-a-known-answer))
+227. A change to what a set contains comes before the results that use it ([Stored results](#stored-results))
 <!-- index:end -->
 
 ## Time and ages
@@ -660,6 +661,8 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 **185.** The table has token counts and no prices, for the reason in 127. Whoever wants a cost can give their prices to `score`, with a set built from the seed in the heading. The count is the mean of the runs.
 
 **186.** The code is in the package `shiftproof.results`, which does not know the command line, and its commands are in `results_cli.py`. It raises `ResultError` with one line of text, and the command decides whether that line is a refusal or one of many. The code that writes the files of a set moved from the commands to `set_files.py`, because a set is now also built where no command asks for it.
+
+**227.** A change to what a set contains comes before the results that use it. It moves the fingerprint of the set, and then every stored result for that set is stale (181) and the models have to be run and paid for again. That is why I looked for weak tells in Suite A and changed its cases (223 to 225) while `results/` was still empty. A tell that turns up once there are results needs a choice between the old cases with the tell written down and a new run of every model. Suites B and C were not touched by those changes and build the same sets as before.
 
 ## Tooling and layout
 

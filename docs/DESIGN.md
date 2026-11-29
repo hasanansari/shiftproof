@@ -391,6 +391,8 @@ A result is one answers file, as `run` writes it. It lies in a directory for its
 
 A change to the generator moves the fingerprint, and the stored results are then stale. They answer rotas that this version no longer makes. `verify` fails until the same models have been run on the new set, and CI fails with it. I want that, because a table that kept the old rows would hold a new model against an old one on other cases ([decision 181](DECISIONS.md)). A change to a rule can do the same, because the rules help to choose the cases. If the rotas stay as they were and only the key moves, `verify` still passes. The scores can change then, and the test of the README asks for a new table.
 
+A change to what a set contains must therefore come before the results that use it. The weak tells in Suite A were looked for and removed while `results/` was empty, so no run of a model was lost ([decision 227](DECISIONS.md)).
+
 A file that passes `verify` is a set of answers to these exact cases, and the numbers in the table are what the scorer says about it. That is all it proves. The answers could be copied from the key, the name of the model is text that anyone can write, and nothing here signs a file.
 
 The table shows the baselines and the probes on the same cases below the results. A pass rate of 60 percent in Suite B could pass for a good one without the row of `least_loaded`, which knows no rule and passes about two cases in three ([decision 183](DECISIONS.md)). The first column has the prompt version, the limit on attempts and, if a run was limited, how many of the cases it was asked about. Without them two runs of one model could look alike.
