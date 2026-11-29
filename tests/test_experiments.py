@@ -10,6 +10,7 @@ import probe_means
 import probe_shares
 import pytest
 import random_cover
+import single_features
 import stumps
 from measurement import Claim, run
 
@@ -22,6 +23,7 @@ SCRIPTS = [
     random_cover,
     probe_means,
     probe_shares,
+    single_features,
     stumps,
 ]
 CLAIMS = [
@@ -56,6 +58,11 @@ def test_the_document_still_makes_the_claim(claim: Claim) -> None:
 
 def test_the_stumps_get_the_95_features_that_the_decision_counts() -> None:
     assert len(stumps.SURFACE_FEATURES) == 95
+
+
+def test_a_tie_is_half_a_win_in_a_ranking() -> None:
+    assert single_features.how_often_higher([2, 1], [1, 0]) == 3.5 / 4
+    assert single_features.how_often_higher([1, 1], [1]) == 0.5
 
 
 def test_what_the_stumps_see_of_a_rota() -> None:

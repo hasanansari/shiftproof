@@ -229,7 +229,7 @@ def _examples(job: Job) -> list[Example]:
     return [Example(bool(case.answer), surface_of(case.rota)) for case in cases]
 
 
-def _answers(examples: Sequence[Example]) -> list[bool]:
+def answers_of(examples: Sequence[Example]) -> list[bool]:
     return [example.is_violation for example in examples]
 
 
@@ -244,8 +244,8 @@ def _train(training: Training) -> Result:
         return [[look(each.surface) for look in features.values()] for each in examples]
 
     stumps = AdaBoostClassifier(random_state=training.seed)
-    stumps.fit(rows(training.train), _answers(training.train))
-    unseen, answers = rows(training.test), _answers(training.test)
+    stumps.fit(rows(training.train), answers_of(training.train))
+    unseen, answers = rows(training.test), answers_of(training.test)
     verdicts = [bool(verdict) for verdict in stumps.predict(unseen)]
     return Result(
         right=sum(a == b for a, b in zip(verdicts, answers, strict=True)),
@@ -273,14 +273,14 @@ def _rows(results: Sequence[Result], cases: int) -> dict[str, str]:
     }
 
 
-def _by_chance(answers: Sequence[bool]) -> str:
+def by_chance(answers: Sequence[bool]) -> str:
     """What the Mann-Whitney statistic does if the scores say nothing."""
     violations, lawful = answers.count(True), answers.count(False)
     margin = Z_95 * sqrt((len(answers) + 1) / (12 * violations * lawful))
     return with_interval(0.5, Bounds(0.5 - margin, 0.5 + margin))
 
 
-def _ranges(options: Options) -> list[range]:
+def seed_ranges(options: Options) -> list[range]:
     """The seeds to test on, and then those of every training."""
     size = QUICK_SEEDS if options.quick else SEEDS
     starts = [options.seed + size * number for number in range(TRAININGS + 1)]
@@ -289,25 +289,25 @@ def _ranges(options: Options) -> list[range]:
     return ranges
 
 
-def _examples_of(seeds: range, options: Options) -> list[Example]:
+def examples_of(seeds: range, options: Options) -> list[Example]:
     copies = QUICK_COPIES if options.quick else COPIES
     jobs = [Job(seed, copies) for seed in seeds]
     return list(chain(*for_each(jobs, _examples, options)))
 
 
 def measure(options: Options) -> Block:
-    ranges = _ranges(options)
-    test, *trains = [_examples_of(seeds, options) for seeds in ranges]
+    ranges = seed_ranges(options)
+    test, *trains = [examples_of(seeds, options) for seeds in ranges]
     trainings = [
         Training(feature_set, train, test, seeds.start)
         for feature_set in FEATURE_SETS
         for seeds, train in zip(ranges[1:], trains, strict=True)
     ]
     results = for_each(trainings, _train, options)
-    answers = _answers(test)
+    answers = answers_of(test)
     measured = {
         FLAG_ALL: share_of(answers.count(True), len(test)),
-        BY_CHANCE: _by_chance(answers),
+        BY_CHANCE: by_chance(answers),
     }
     for number, feature_set in enumerate(FEATURE_SETS):
         own = results[number * TRAININGS : (number + 1) * TRAININGS]
