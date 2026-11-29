@@ -96,7 +96,7 @@ def test_fingerprint_does_not_change_with_anything_else(case_directory: Path) ->
 # A change to the generator or to the way a case is written moves these. Answers that
 # were stored before can then no longer be scored with a set that is built again.
 FINGERPRINTS = {
-    "a": "4bfcc71e20248f8bc8cabbfd066c9fb22f75062b3641b97f3166dc09484d05a0",
+    "a": "3190aafb1b6d5d552f90e963ded2dbe843d6a6484290719bf7fc1d4ce48481db",
     "b": "40a8a4be9650ac0c704fe82b40892cc77eb3071b1ea5864f973489a431a3ad1f",
 }
 

@@ -13,7 +13,7 @@ from shiftproof.cases.targets import (
     Margin,
     Target,
     TargetFinder,
-    breaks_made_shorter,
+    breaks_traded,
     days_made_longer,
     days_off_filled,
     shifts_moved_earlier,
@@ -93,8 +93,9 @@ _CHANGES_AT_A_LIMIT: tuple[tuple[Family, TargetFinder, str], ...] = (
     ),
     (
         Family.BREAKS,
-        breaks_made_shorter,
-        "a shift of an adult or a 17-year-old with a longer break than that",
+        breaks_traded,
+        "a shift of an adult or a 17-year-old with a longer break than that, "
+        "and another shift that has that break and can take the longer one",
     ),
     (
         Family.YOUNG_HOURS,

@@ -226,6 +226,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 221. The scripts for the measurements that `docs/METHOD.md` rests on are in `experiments/`, outside the package ([Tooling and layout](#tooling-and-layout))
 222. An experiment reports what it measured and does not judge it ([Tooling and layout](#tooling-and-layout))
 223. Some lawful cases have a week of seven working days as well ([Cases with a known answer](#cases-with-a-known-answer))
+224. A break that is too short comes from another shift of the same rota ([Cases with a known answer](#cases-with-a-known-answer))
 <!-- index:end -->
 
 ## Time and ages
@@ -431,6 +432,8 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 **112.** A longer day may not take the week of a 17-year-old over 40 hours. That would be a second finding of the same rule, which looks like a disagreement and stops the build (89). No changed shift has more than 9h30 of work, the most that an adult has in a clean rota. Of 2,000 base rotas, 227 had no usable target for weekly rest and 186 none for a clear gap, and another one is drawn as before (90).
 
 **223.** Some lawful cases have a week of seven working days as well. Such a week used to mean a violation every time (115), and nobody even had to count to seven to see it. In a base rota the number of shifts, plus the weeks with four of them, minus the weeks with six, is always 60. One week of seven makes it 62, however the days off are filled. With a chance of four in seven, a copy now replaces one of its three cases at a limit by a lawful week of seven days. One lawful case in seven then has such a week, the same share as among the violations. The two days off are filled as they are in a violation, but in a week with at least 48 hours off right before or after it. That rest counts for both weeks (A17) and is enough at any age, also where an adult's 24 hours come on top of daily rest (A19). The case has a margin of its own, `plenty`, because it is not near a limit. A copy still has 11 cases, seven of them with a violation. How many cases of each kind at a limit a set has now depends on the seed. Two base rotas in three have no such week, so up to 100 are drawn for a case where it used to be 20 (90).
+
+**224.** A break that is too short comes from another shift of the same rota. The two shifts swap their breaks. When a break was only cut, the rota had one more short break than a clean one, and stumps found the 19 minutes that `just_under` had added and the 20 of `just_enough`. After a swap the rota has the same breaks as before, and only their places say that something is wrong. The other shift has to stay one that the generator could have drawn with the longer break, so it is never at fault. I still count this as one change (82), because only one of the two shifts can be in the answer. A `clear` break now takes its length from the rota, where 110 drew it. In 1,200 such cases, 21 percent have no break at all, up from 4. The swap also moves cases towards the 17-year-old, because a break of 29 minutes is more common in these rotas than one of 19. Of the `just_under` cases 64 percent are about them, up from 25. One base rota in five has no break that fits such a case, and then another one is drawn (90).
 
 ## Scoring
 

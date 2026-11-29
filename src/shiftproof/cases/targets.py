@@ -3,13 +3,13 @@
 No rule is called here, so the checker stays an outside check of the cases.
 """
 
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 from itertools import pairwise
 from operator import attrgetter
 from random import Random
-from typing import NamedTuple
+from typing import NamedTuple, Self
 from zoneinfo import ZoneInfo
 
 from shiftproof.cases.draws import pick
@@ -23,6 +23,7 @@ from shiftproof.cases.limits import (
 from shiftproof.cases.shifts import (
     ADULT_TERMS,
     MINUTE,
+    SHORTEST_WORK,
     YOUNG_TERMS,
     WorkTerms,
     daytime_of,
@@ -79,6 +80,27 @@ class _Worker(NamedTuple):
         return YOUNG_TERMS if self.limits is YOUNG else ADULT_TERMS
 
 
+class _Worked(NamedTuple):
+    worker: _Worker
+    shift: Shift
+
+    def with_break_of(self, other: Self) -> Self:
+        unpaid = other.shift.unpaid_break_minutes
+        changed = self.shift.model_copy(update={"unpaid_break_minutes": unpaid})
+        return self._replace(shift=changed)
+
+    def needs_a_break(self) -> bool:
+        work = working_time(self.shift)
+        needed_from = self.worker.limits.longest_work_without_break
+        return needed_from < work <= ADULT_TERMS.longest_day * MINUTE
+
+    def could_be_generated(self) -> bool:
+        work = working_time(self.shift) // MINUTE
+        shortest, longest = self.worker.terms().shortest_and_longest_break(work)
+        fits = shortest <= self.shift.unpaid_break_minutes <= longest
+        return fits and work >= SHORTEST_WORK
+
+
 def _workers_with_limits(rota: Rota) -> Iterator[_Worker]:
     # Nobody has a birthday during a generated rota, so one date settles the limits.
     first_day = min(map(rota.business_date, rota.shifts))
@@ -104,21 +126,21 @@ def _in_the_daytime(rota: Rota, day: date, shift: Shift) -> bool:
     return contains(daytime, working_interval(shift))
 
 
-def _minutes_past_the_limit(margin: Margin, clear: range, random: Random) -> int:
-    allowed = {
+def _minutes_past_the_limit(margin: Margin, clear: range) -> range:
+    return {
         Margin.CLEAR: clear,
         Margin.JUST_UNDER: range(1, 2),
         Margin.JUST_ENOUGH: range(1),
     }[margin]
-    return pick(allowed, random)
 
 
 def shifts_moved_earlier(
     rota: Rota, margin: Margin, random: Random
 ) -> Iterator[Target]:
+    allowed = _minutes_past_the_limit(margin, GAP_CLEARLY_SHORT_BY)
     for worker in _workers_with_limits(rota):
         for previous, shift in pairwise(worker.shifts):
-            short_by = _minutes_past_the_limit(margin, GAP_CLEARLY_SHORT_BY, random)
+            short_by = pick(allowed, random)
             start = previous.end + worker.limits.daily_rest - short_by * MINUTE
             moved = _retimed(rota, shift, start, shift.end - shift.start)
             in_daytime = _in_the_daytime(rota, rota.business_date(shift), moved)
@@ -127,19 +149,47 @@ def shifts_moved_earlier(
                 yield Target((shift,), (moved,), rota.business_date(previous))
 
 
-def breaks_made_shorter(rota: Rota, margin: Margin, random: Random) -> Iterator[Target]:
-    for worker in _workers_with_limits(rota):
-        required = worker.limits.break_minutes
-        clear = range(LEAST_CLEAR_BREAK_MISS, required + 1)
-        for shift in worker.shifts:
-            minutes = required - _minutes_past_the_limit(margin, clear, random)
-            changed = shift.model_copy(update={"unpaid_break_minutes": minutes})
-            work = working_time(changed)
-            still_needed = work > worker.limits.longest_work_without_break
-            is_drawn_too = work <= ADULT_TERMS.longest_day * MINUTE
-            is_shorter = minutes < shift.unpaid_break_minutes
-            if still_needed and is_drawn_too and is_shorter:
-                yield Target((shift,), (changed,), rota.business_date(shift))
+def _breaks_too_short_for(worker: _Worker, margin: Margin) -> Collection[int]:
+    required = worker.limits.break_minutes
+    clear = range(LEAST_CLEAR_BREAK_MISS, required + 1)
+    return {required - each for each in _minutes_past_the_limit(margin, clear)}
+
+
+def _can_trade(longer: _Worked, shorter: _Worked) -> bool:
+    return (
+        shorter.shift.unpaid_break_minutes < longer.shift.unpaid_break_minutes
+        and longer.with_break_of(shorter).needs_a_break()
+        and shorter.with_break_of(longer).could_be_generated()
+    )
+
+
+def _partners(
+    longer: _Worked, everyone: Sequence[_Worked], margin: Margin
+) -> Sequence[_Worked]:
+    too_short = _breaks_too_short_for(longer.worker, margin)
+    return [
+        each
+        for each in everyone
+        if each.shift.unpaid_break_minutes in too_short and _can_trade(longer, each)
+    ]
+
+
+def breaks_traded(rota: Rota, margin: Margin, random: Random) -> Iterator[Target]:
+    """Two shifts swap their breaks, so the rota has the same breaks as before.
+
+    A break that was only cut would be one more short break than a clean rota has.
+    """
+    workers = _workers_with_limits(rota)
+    everyone = [_Worked(worker, shift) for worker in workers for shift in worker.shifts]
+    for longer in everyone:
+        if partners := _partners(longer, everyone, margin):
+            shorter = pick(partners, random)
+            cut, given = longer.with_break_of(shorter), shorter.with_break_of(longer)
+            yield Target(
+                replaced=(longer.shift, shorter.shift),
+                replacements=(cut.shift, given.shift),
+                finding_date=rota.business_date(longer.shift),
+            )
 
 
 def _weeks_of_young_workers(rota: Rota) -> Iterator[Sequence[Shift]]:
@@ -154,9 +204,10 @@ def _work_on_other_days(shift: Shift, in_week: Sequence[Shift]) -> timedelta:
 
 
 def days_made_longer(rota: Rota, margin: Margin, random: Random) -> Iterator[Target]:
+    allowed = _minutes_past_the_limit(margin, DAY_CLEARLY_OVER_BY)
     for in_week in _weeks_of_young_workers(rota):
         for shift in in_week:
-            over_by = _minutes_past_the_limit(margin, DAY_CLEARLY_OVER_BY, random)
+            over_by = pick(allowed, random)
             work = YOUNG_LONGEST_DAY + over_by * MINUTE
             longer = _retimed(rota, shift, shift.start, work + unpaid_break(shift))
             day = rota.business_date(shift)

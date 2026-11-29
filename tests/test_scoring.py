@@ -415,13 +415,13 @@ def measure(method: Method) -> Measured:
 MEASURED = {
     "null": Measured(0, 0, 21, 12, located=12, exact=12),
     "flag_all": Measured(21, 12, 0, 0, located=0, exact=0),
-    "random": Measured(43, 38, 62, 22, located=24, exact=22),
+    "random": Measured(43, 38, 62, 22, located=22, exact=22),
     "odd_details": Measured(21, 12, 0, 0, located=0, exact=0),
-    "long_shifts": Measured(15, 6, 6, 6, located=6, exact=6),
-    "odd_breaks": Measured(12, 5, 9, 7, located=7, exact=7),
-    "late_ends": Measured(6, 0, 15, 12, located=12, exact=12),
-    "many_shifts": Measured(11, 10, 10, 2, located=2, exact=2),
-    "one_rule": Measured(18, 8, 3, 4, located=7, exact=7),
+    "long_shifts": Measured(15, 7, 6, 5, located=5, exact=5),
+    "odd_breaks": Measured(11, 4, 10, 8, located=8, exact=8),
+    "late_ends": Measured(4, 1, 17, 11, located=11, exact=11),
+    "many_shifts": Measured(7, 5, 14, 7, located=7, exact=7),
+    "one_rule": Measured(18, 9, 3, 3, located=3, exact=3),
     "seven_days": Measured(3, 2, 18, 10, located=13, exact=13),
 }
 METHODS = {method.name: method for method in (*baselines(), *probes())}

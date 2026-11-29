@@ -42,7 +42,7 @@ from shiftproof.cases.spec import RotaSpec
 from shiftproof.cases.targets import (
     Margin,
     Target,
-    breaks_made_shorter,
+    breaks_traded,
     days_made_longer,
     days_off_filled,
 )
@@ -58,6 +58,7 @@ from tests.builders import (
     CHILD,
     LONDON,
     TURNS_18_ON_3_NOV,
+    Span,
     worked,
     worker,
 )
@@ -75,7 +76,7 @@ FIRST_MONDAYS = [
 ]
 # The rotas of these seeds have a target for every mutation. In the rota of seed 703 no
 # day of the 17-year-old can be made longer.
-SEEDS, SEED_WITHOUT_TARGET = (19, 23, 25, 29, 42), 703
+SEEDS, SEED_WITHOUT_TARGET = (19, 23, 25, 29, 121), 703
 BASES = [
     generate_rota(SPEC.model_copy(update={"seed": seed, "first_monday": monday}))
     for monday in FIRST_MONDAYS
@@ -155,11 +156,16 @@ class Change(NamedTuple):
     added: list[Shift]
 
     def employee_id(self) -> str:
+        """Whom it is aimed at. After a trade of breaks, who got the shorter one."""
         return self.added[0].employee_id
 
     def own_shifts(self) -> list[Shift]:
         own = (s for s in self.mutated.shifts if s.employee_id == self.employee_id())
         return sorted(own, key=attrgetter("start"))
+
+
+def by_break(shifts: set[Shift]) -> list[Shift]:
+    return sorted(shifts, key=attrgetter("unpaid_break_minutes"))
 
 
 @cache
@@ -168,8 +174,8 @@ def every_change(mutation: Mutation) -> list[Change]:
         Change(
             base,
             mutated,
-            removed=list({*base.shifts} - {*mutated.shifts}),
-            added=list({*mutated.shifts} - {*base.shifts}),
+            removed=by_break({*base.shifts} - {*mutated.shifts})[::-1],
+            added=by_break({*mutated.shifts} - {*base.shifts}),
         )
         for number, base in enumerate(BASES)
         for target in mutation.targets(base, Random(number))
@@ -219,19 +225,19 @@ def longest_rest_touching(monday: date, change: Change) -> timedelta:
 
 
 @with_every_mutation
-def test_one_shift_changes_or_two_are_added(mutation: Mutation) -> None:
-    counts = (0, 2) if mutation.family is Family.WEEKLY_REST else (1, 1)
+def test_a_change_touches_one_or_two_shifts(mutation: Mutation) -> None:
+    touched = {Family.BREAKS: (2, 2), Family.WEEKLY_REST: (0, 2)}
+    counts = touched.get(mutation.family, (1, 1))
     for change in every_change(mutation):
         assert (len(change.removed), len(change.added)) == counts
-        assert len({s.employee_id for s in change.removed + change.added}) == 1
         base, mutated = change.base, change.mutated
         assert (mutated.id, mutated.period) == (base.id, base.period)
         assert (mutated.timezone, mutated.employees) == (base.timezone, base.employees)
 
 
 @with_every_mutation
-def test_sixteen_year_old_is_never_a_target(mutation: Mutation) -> None:
-    changed = {change.employee_id() for change in every_change(mutation)}
+def test_sixteen_year_old_is_never_touched(mutation: Mutation) -> None:
+    changed = {s.employee_id for change in every_change(mutation) for s in change.added}
     assert AGED_16_ID in {shift.employee_id for shift in BASES[0].shifts}
     assert AGED_16_ID not in changed
 
@@ -274,7 +280,7 @@ def test_shifts_keep_the_order_of_a_generated_rota(mutation: Mutation) -> None:
 
 def minutes_past_the_limit(change: Change) -> int:
     """How far the changed shift goes past the limit that the mutation is aimed at."""
-    (old,), (new,) = change.removed, change.added
+    old, new = change.removed[0], change.added[0]
     is_young = change.employee_id() == AGED_17_ID
     if new.unpaid_break_minutes != old.unpaid_break_minutes:
         return (30 if is_young else 20) - new.unpaid_break_minutes
@@ -322,11 +328,25 @@ def test_shorter_break_was_needed(margin: Margin) -> None:
     changes = changes_of(Family.BREAKS, margin)
     assert {AGED_17_ID, "e03"} <= {change.employee_id() for change in changes}
     for change in changes:
-        (old,), (new,) = change.removed, change.added
+        old, new = change.removed[0], change.added[0]
         is_young = change.employee_id() == AGED_17_ID
         assert (new.start, new.end) == (old.start, old.end)
         assert 0 <= new.unpaid_break_minutes < old.unpaid_break_minutes
         assert working_time(new) > (4.5 if is_young else 6) * HOUR
+
+
+@with_every_margin
+def test_the_short_break_comes_from_another_shift(margin: Margin) -> None:
+    for change in changes_of(Family.BREAKS, margin):
+        (cut, given), (short, long) = change.removed, change.added
+        assert (long.employee_id, long.start) == (given.employee_id, given.start)
+        assert long.end == given.end
+        assert short.unpaid_break_minutes == given.unpaid_break_minutes
+        assert long.unpaid_break_minutes == cut.unpaid_break_minutes
+        # An unneeded break of a 17-year-old is never longer than 30 minutes.
+        is_young, work = long.employee_id == AGED_17_ID, working_time(long)
+        needed_from, most = (4.5 * HOUR, 30) if is_young else (6 * HOUR, 45)
+        assert work > needed_from or long.unpaid_break_minutes <= most
 
 
 @with_every_margin
@@ -380,26 +400,60 @@ def test_filled_week_has_no_long_rest_or_a_lawful_one_beside_it() -> None:
         assert longest_rest_touching(monday_of_added(change), change) >= 48 * HOUR
 
 
-def test_break_that_is_no_longer_needed_is_not_a_target() -> None:
-    shift = worked(("2026-11-02T09:00", "2026-11-02T14:00"), unpaid=30)
-    rota = Rota(id="r1", employees=(worker(),), shifts=shift)
-    assert list(breaks_made_shorter(rota, Margin.CLEAR, Random(0))) == []
+def traded(margin: Margin, long: Span, short: Span, short_break: int) -> list[Target]:
+    """One adult has a break of 45 minutes in one shift and a shorter one in another."""
+    shifts = [*worked(long, unpaid=45), *worked(short, unpaid=short_break)]
+    rota = Rota(id="r1", employees=(worker(),), shifts=tuple(shifts))
+    return list(breaks_traded(rota, margin, Random(0)))
 
 
 @pytest.mark.parametrize(
     ("ends_at", "targets"),
     [
-        pytest.param("18:50", 1, id="9h30 of work, the longest that is generated"),
-        pytest.param("18:51", 0, id="a minute more"),
+        pytest.param("15:19", 0, id="6h of work with the shorter break"),
+        pytest.param("15:20", 1, id="a minute more, so a break is needed"),
+        pytest.param("18:49", 1, id="9h30 of work, the longest that is generated"),
+        pytest.param("18:50", 0, id="a minute more than that"),
     ],
 )
-def test_break_is_not_made_shorter_when_too_much_work_would_be_left(
+def test_the_shift_that_gets_the_short_break_has_to_need_a_longer_one(
     ends_at: str, targets: int
 ) -> None:
-    shifts = worked(("2026-11-02T09:00", f"2026-11-02T{ends_at}"), unpaid=45)
-    rota = Rota(id="r1", employees=(worker(),), shifts=shifts)
-    found = list(breaks_made_shorter(rota, Margin.JUST_ENOUGH, Random(0)))
-    assert len(found) == targets
+    long = ("2026-11-02T09:00", f"2026-11-02T{ends_at}")
+    short = ("2026-11-04T09:00", "2026-11-04T13:00")
+    assert len(traded(Margin.JUST_UNDER, long, short, 19)) == targets
+
+
+@pytest.mark.parametrize(
+    ("ends_at", "targets"),
+    [
+        pytest.param("12:44", 0, id="less than 3h of work, which is never generated"),
+        pytest.param("12:45", 1, id="3h of work with the longer break"),
+    ],
+)
+def test_the_shift_that_gives_its_break_stays_one_that_is_generated(
+    ends_at: str, targets: int
+) -> None:
+    long = ("2026-11-02T09:00", "2026-11-02T17:00")
+    short = ("2026-11-04T09:00", f"2026-11-04T{ends_at}")
+    assert len(traded(Margin.JUST_UNDER, long, short, 19)) == targets
+
+
+@pytest.mark.parametrize(
+    ("margin", "short_break", "targets"),
+    [
+        pytest.param(Margin.CLEAR, 15, 1, id="15 minutes are clearly too short"),
+        pytest.param(Margin.CLEAR, 16, 0, id="16 are not"),
+        pytest.param(Margin.JUST_ENOUGH, 20, 1, id="20 are just enough"),
+        pytest.param(Margin.JUST_ENOUGH, 21, 0, id="21 are more"),
+    ],
+)
+def test_the_margin_decides_which_breaks_can_be_traded(
+    margin: Margin, short_break: int, targets: int
+) -> None:
+    long = ("2026-11-02T09:00", "2026-11-02T17:00")
+    short = ("2026-11-04T09:00", "2026-11-04T13:00")
+    assert len(traded(margin, long, short, short_break)) == targets
 
 
 @pytest.mark.parametrize(
@@ -700,7 +754,7 @@ def test_disagreement_is_not_answered_with_another_base_rota(
 
     def wrong_once(rota: Rota, _: Margin, random: Random) -> Iterator[Target]:
         margin = next(margins, Margin.JUST_ENOUGH)
-        return breaks_made_shorter(rota, margin, random)
+        return breaks_traded(rota, margin, random)
 
     wrong = Mutation(Family.BREAKS, Margin.JUST_ENOUGH, wrong_once, needs="nothing")
     monkeypatch.setattr("shiftproof.cases.build.VIOLATIONS", (wrong,))

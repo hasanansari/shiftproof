@@ -27,7 +27,7 @@ BASE = RotaSpec(
 )
 BASE_SEEDS = range(10**9)
 # Two base rotas in three have no week that can lawfully be filled, and at most one in
-# eight lacks a target for another mutation. A search that fails 100 times has another
+# five lacks a target for another mutation. A search that fails 100 times has another
 # cause and should stop.
 BASES_TO_TRY = 100
 # One violation in seven has a week of seven working days. A copy has four lawful cases,
