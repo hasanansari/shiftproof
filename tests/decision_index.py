@@ -20,12 +20,15 @@ class Decision(NamedTuple):
     text: str
     section: str
 
+    def anchor(self) -> str:
+        return self.section.lower().replace(" ", "-")
+
     def index_line(self) -> str:
         first_sentence = self.text.split(". ")[0].removesuffix(".")
         superseded = SUPERSEDED.search(self.text)
         note = f". Superseded by {superseded[1]}" if superseded else ""
-        anchor = self.section.lower().replace(" ", "-")
-        return f"{self.number}. {first_sentence}{note} ([{self.section}](#{anchor}))\n"
+        link = f"[{self.section}](#{self.anchor()})"
+        return f"{self.number}. {first_sentence}{note} ({link})\n"
 
 
 def decisions_in(document: str) -> list[Decision]:

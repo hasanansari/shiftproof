@@ -16,6 +16,7 @@ from measurement import Claim, run
 
 from shiftproof.model import Rota
 from tests.builders import worked, worker
+from tests.documents import ROOT
 
 SCRIPTS = [
     interval_coverage,
@@ -29,6 +30,11 @@ SCRIPTS = [
 CLAIMS = [
     claim for script in SCRIPTS for claims in script.CLAIMS.values() for claim in claims
 ]
+
+
+def test_no_script_is_left_out() -> None:
+    files = {path.stem for path in (ROOT / "experiments").glob("*.py")}
+    assert files - {"measurement"} == {script.__name__ for script in SCRIPTS}
 
 
 @pytest.mark.parametrize("script", SCRIPTS, ids=lambda script: script.__name__)
