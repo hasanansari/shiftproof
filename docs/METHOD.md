@@ -117,8 +117,13 @@ Nothing in scoring asks a model. Inspect AI has a scoring step that could, and [
 - Only the checker covers Ireland. The generated rotas, the prompts and all three suites are Great Britain only ([README](../README.md#limits)).
 - The cases are synthetic and small. A rota of Suite A has [six employees and two weeks](../src/shiftproof/cases/build.py), and a week of Suite C has at most [40 slots](../src/shiftproof/roster/build.py). No generated rota has a night shift or a split shift ([decision 75](DECISIONS.md#generated-rotas)).
 - Nothing here says how a model would do on the rota of a real workplace.
+- A rota of Suite A has one fault or none, and no right answer is a NEEDS_REVIEW. The score does not show whether a model finds a second fault or knows when to leave a decision to a person ([DESIGN.md](DESIGN.md#cases-with-a-known-answer)).
+- No rule adds up an adult's week. An answer that passes in Suite B or C, and a lawful case of Suite A, can have somebody working more than 48 hours ([decision 111](DECISIONS.md#generated-rotas)).
+- With `--rules unspecified`, Suite A also tests a reading that its text does not mention, that a rest over Sunday midnight counts for both weeks. A model that judges each week alone gets 131 of 3,300 cases wrong for that reason ([decision 121](DECISIONS.md#asking-a-model)).
+- Each suite has one prompt for each of the two modes. Nothing here measures how much a score depends on its wording.
 - Seeds, cases and keys are public, so a model may have been trained on them. A set from an unpublished seed avoids that, and runs on it cannot be compared with the stored ones ([DESIGN.md](DESIGN.md#keeping-results)).
 - A file that passes `shiftproof results verify` is a set of answers to these exact cases. It does not prove that a model gave them ([DESIGN.md](DESIGN.md#keeping-results)).
+- The stumps and the ranking by one feature ran on Suite A only. For the other two suites there are three probes, one in Suite B and two in Suite C, and no program was trained to look for tells in them.
 - Three small traces are left in the cases of Suite A ([decision 226](DECISIONS.md#cases-with-a-known-answer)). [The stumps](#looking-for-tells) did not find them, and a program that learns better or sees more cases may.
 - The numbers of the stumps, the simulations, the random names and the probes of Suite A come from the scripts in [experiments/](../experiments/README.md), and each is one measurement with one seed. The pass rates of the probes in Suites B and C have no script there ([decision 221](DECISIONS.md#tooling-and-layout)).
 - No result of a real model is in the repository yet ([results/](../results)).

@@ -360,7 +360,7 @@ uv run shiftproof results verify
 
 Only the checker covers Ireland. Everything else is Great Britain only, which means the generated rotas, all three suites, the baselines and the prompts for models. Northern Ireland has regulations of its own and no file here, so a rota that names it is refused. US law is out of scope. Both countries limit night work for young workers, and no rule checks that.
 
-A VIOLATION can describe a lawful rota. Both countries relax every rule in cases that a rota does not show (A10 and A24 in [ASSUMPTIONS.md](ASSUMPTIONS.md)), a paid break looks like no break (A14), and a night shift counts wholly toward the day it starts (A12). A clean result can hide a short night, because one long rest anywhere in the 24 hours from a shift start is enough (A7). No rule adds up an adult's week, so a week filled in Suite C can pass with more than 48 hours for somebody.
+A VIOLATION can describe a lawful rota. Both countries relax every rule in cases that a rota does not show (A10 and A24 in [ASSUMPTIONS.md](ASSUMPTIONS.md)), a paid break looks like no break (A14), and a night shift counts wholly toward the day it starts (A12). A clean result can hide a short night, because one long rest anywhere in the 24 hours from a shift start is enough (A7). No rule adds up an adult's week, so a week filled in Suite C can pass with more than 48 hours for somebody, and some lawful cases of Suite A have such a week.
 
 Suite C assigns a fixed list of slots for one week. It has no availability, no preferences and no forecast of demand. The model is told that every week can be filled, so the suite does not show whether it would notice one that cannot.
 
