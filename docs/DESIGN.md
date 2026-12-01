@@ -52,7 +52,7 @@ Each of these is a field in the configuration, and leaving it out gives the Brit
 
 Another test takes clean British rotas and puts everybody under Irish law. Four kinds of finding appear, for an adult's breaks, for weekly rest of adults and of young workers, and for the 40 hours. All four are differences described above, and the test fails if another kind turns up or one of them stays away.
 
-Some Irish rules are not checked, such as the Sunday that weekly rest has to include (A24 in [ASSUMPTIONS.md](../ASSUMPTIONS.md)), and rest in lieu is accepted in the wrong order (A30). The generator, the cases, both suites, the baselines and the prompts still know one country. An Irish suite would need the limits in `cases/limits.py` and the text of the prompts a second time, and that has not been written.
+Some Irish rules are not checked, such as the Sunday that weekly rest has to include (A24 in [ASSUMPTIONS.md](../ASSUMPTIONS.md)), and rest in lieu is accepted in the wrong order (A30). The generator, all three suites, the baselines and the prompts still know one country. An Irish suite would need the limits in `cases/limits.py` and the text of the prompts a second time, and that has not been written.
 
 ## What a rota can declare
 
@@ -364,7 +364,7 @@ Each case has a pass rate in each file, which is the share of its runs that pass
 
 The report starts with the pass rate of each file and its interval, as `score` prints them. Those two intervals cannot settle the question. Each allows for the luck of getting easy or hard cases, but both files had the same cases and the same luck. The comparison therefore takes the difference between B and A in every case and asks how far the mean of these differences depends on which cases are in the set. It draws as many cases as there are, with repeats, and takes the mean of their differences. That is done 10,000 times, and the middle 95 percent of the results are the interval. This is a paired bootstrap, and its seed is fixed so that the same files always print the same text ([decision 161](DECISIONS.md)).
 
-In the README, B passes three cases of 33 that A fails, and A passes none that B fails. A draw of 33 cases misses all three about 4 percent of the time. That is more than the 2.5 percent cut off at the lower end, so the interval starts at 0 and the verdict is `no clear difference`. With a fourth such case it would be `B is better`.
+In the README, B passes three cases of 33 that A fails, and A passes two that B fails. The interval runs from -9.1 to +15.2 points, so the verdict is `no clear difference`. Three cases would not be enough even if A had none of its own. A draw of 33 cases misses all three about 4 percent of the time. That is more than the 2.5 percent cut off at the lower end, and the interval would start at 0. With a fourth such case it would be `B is better`.
 
 The verdict comes from the interval alone. `B is better` means that all of it is above 0, `A is better` that all of it is below, and anything else is `no clear difference`. That last one does not say that the two runs are equally good. If the interval is also wider than 20 points, the report adds that the set is too small to tell. The counts of cases that only one side passed are there to be read and decide nothing ([decisions 162 and 163](DECISIONS.md)).
 

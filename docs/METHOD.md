@@ -120,5 +120,5 @@ Nothing in scoring asks a model. Inspect AI has a scoring step that could, and [
 - Seeds, cases and keys are public, so a model may have been trained on them. A set from an unpublished seed avoids that, and runs on it cannot be compared with the stored ones ([DESIGN.md](DESIGN.md#keeping-results)).
 - A file that passes `shiftproof results verify` is a set of answers to these exact cases. It does not prove that a model gave them ([DESIGN.md](DESIGN.md#keeping-results)).
 - Three small traces are left in the cases of Suite A ([decision 226](DECISIONS.md#cases-with-a-known-answer)). [The stumps](#looking-for-tells) did not find them, and a program that learns better or sees more cases may.
-- The numbers of the probes, the stumps, the simulations and the random names come from the scripts in [experiments/](../experiments/README.md), and each is one measurement with one seed.
+- The numbers of the stumps, the simulations, the random names and the probes of Suite A come from the scripts in [experiments/](../experiments/README.md), and each is one measurement with one seed. The pass rates of the probes in Suites B and C have no script there ([decision 221](DECISIONS.md#tooling-and-layout)).
 - No result of a real model is in the repository yet ([results/](../results)).
