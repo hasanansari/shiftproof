@@ -69,3 +69,9 @@ jobs:
           shiftproof cases --seed 1 --copies 3 --out suite
           # These answers name their set, so score fails if the package builds another.
           shiftproof score suite/key.json null.json
+          shiftproof run suite --model openai/example --dry-run
+          shiftproof cover build --seed 1 --copies 1 --out sick-calls
+          shiftproof roster build --seed 1 --copies 1 --out open-weeks
+          # Without a stored result, verify would have nothing to build again.
+          shiftproof results add suite null.json
+          shiftproof results verify

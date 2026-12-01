@@ -385,7 +385,7 @@ uv run ruff format --check
 uv run mypy
 ```
 
-It runs everything without the `eval` extra, and mypy and the tests again with it. Another job installs the built package on its own and tries a few commands.
+It runs everything without the `eval` extra, and mypy and the tests again with it. Another job installs the built package on its own and builds a set of each suite with it.
 
 The scripts in [experiments/](experiments/README.md) measure the numbers that [docs/METHOD.md](docs/METHOD.md) gives for the probes, the stumps and the simulations.
 
