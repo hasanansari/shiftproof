@@ -9,9 +9,10 @@ from pydantic import ValidationError
 from typer.testing import CliRunner, Result
 
 from shiftproof.cli import app
-from shiftproof.scoring.answers import read_predictions
+from shiftproof.scoring.answers import Tokens, read_predictions
 from shiftproof.scoring.key import read_key
 from shiftproof.scoring.summary import ScoreReport, score_runs
+from shiftproof.scoring.usage import Prices
 
 PLACE = {"rule_id": "breaks", "employee_id": "e03", "business_date": "2026-11-05"}
 KEY = [
@@ -84,6 +85,11 @@ def test_cost_is_the_whole_bill_shared_among_the_passing_cases(files: Files) -> 
         "\ncost per passing case: 0.017000, "
         "at your prices of 2 in and 7.5 out per million tokens\n"
     ) in text
+
+
+def test_a_price_is_for_exactly_a_million_tokens() -> None:
+    tokens = Tokens(input=1_000_000, output=2_000_000)
+    assert Prices(input=3, output=0.5).cost_of(tokens) == 4
 
 
 def test_json_has_the_same_details(files: Files) -> None:

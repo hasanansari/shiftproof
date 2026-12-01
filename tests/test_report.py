@@ -4,7 +4,8 @@ import pytest
 
 from shiftproof.checker import CheckResult
 from shiftproof.model import Finding, Severity
-from shiftproof.report import render_text
+from shiftproof.report import as_json, render_text
+from shiftproof.report_lines import render_as_json
 from tests.builders import local
 
 FINDING = Finding(
@@ -31,6 +32,10 @@ def test_a_finding_is_one_line() -> None:
         "VIOLATION e1 2026-11-02 breaks: what was found [Some Regulations, reg. 1]\n"
         "1 violation, 0 need review\n"
     )
+
+
+def test_a_report_and_a_key_are_json_in_the_same_layout() -> None:
+    assert render_as_json(FINDING) == as_json(FINDING.model_dump(mode="json"))
 
 
 def test_line_break_in_an_id_does_not_split_the_line() -> None:

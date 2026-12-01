@@ -135,6 +135,11 @@ def test_attempts_that_do_not_fit_the_answers_are_rejected(
         read_decisions(recorded(attempts=attempts))
 
 
+def test_a_file_without_a_run_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="at least 1 item"):
+        read_decisions(b'{"runs": []}')
+
+
 def test_an_attempt_that_python_takes_for_the_answer_is_not_the_answer() -> None:
     one = {"cover": {"employee_id": "able", "unpaid_break_minutes": 1}}
     true = json.dumps(one).replace(": 1}", ": true}")

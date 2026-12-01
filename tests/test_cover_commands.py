@@ -189,6 +189,15 @@ def test_text_for_a_set_that_nobody_can_cover(files: Files) -> None:
     assert "\npass^1 50%, pass^2 0%\n" in text
 
 
+def test_text_gives_the_reason_why_an_answer_could_not_be_read(files: Files) -> None:
+    files.key.write_bytes(document({"a": SOMEONE}))
+    files.answers.write_bytes(answers({"a": giving("able", 61)}))
+    assert run_score(files).stdout.splitlines()[-1] == (
+        "  no answer: cover.unpaid_break_minutes: "
+        "Input should be less than or equal to 60"
+    )
+
+
 def test_what_an_agent_wrote_cannot_start_a_line_of_the_report(files: Files) -> None:
     files.key.write_bytes(document({"a": SOMEONE, "b": SOMEONE}))
     chosen = giving("nobody\nfailures: none") | {"explanation": "free\nall day"}

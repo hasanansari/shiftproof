@@ -182,6 +182,15 @@ def test_random_assign_differs_between_its_five_runs_and_can_be_repeated() -> No
     assert runs == every_method()["random_assign"].answer_all(briefs)
 
 
+def test_random_assign_draws_every_break_that_an_answer_can_give() -> None:
+    random_assign = every_method()["random_assign"]
+    drawn = [random_assign.fill(case.brief) for case in CASES * 5]
+    breaks = {
+        each.unpaid_break_minutes for each in chain(*(r.assignments for r in drawn))
+    }
+    assert breaks == {*range(61)}
+
+
 # The type checker enforces the signature as well.
 @pytest.mark.parametrize(
     "method", [*baselines(), *probes()], ids=lambda method: method.name

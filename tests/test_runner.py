@@ -22,6 +22,7 @@ from shiftproof.cases.build import Case, build_cases
 from shiftproof.cases.targets import Margin
 from shiftproof.cli import app
 from shiftproof.model import Rota
+from shiftproof.report import as_json
 from shiftproof.runner import run
 from shiftproof.runner.prompt import task_text
 from shiftproof.runner.task import suite_a
@@ -173,6 +174,13 @@ def test_answers_file_has_the_replies_and_where_they_come_from(
     }
     run = {"tokens": {"input": 11 * 1200, "output": 11 * 50}, "cases": expected}
     assert document["runs"] == [run, run]
+
+
+def test_answers_file_is_json_in_the_layout_of_the_other_files(
+    finished: Finished,
+) -> None:
+    written = (finished.out / "answers.json").read_text(encoding="utf-8")
+    assert written == as_json(json.loads(written))
 
 
 def test_report_counts_the_failures_and_is_the_one_that_score_prints(

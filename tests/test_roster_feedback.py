@@ -139,6 +139,12 @@ def test_overlaps_and_reasons_stop_after_20_lines_too() -> None:
     assert (len(reasons), reasons[-1]) == (21, "and 60 more")
 
 
+def test_a_single_line_too_many_is_left_out_and_counted() -> None:
+    without_a_break = {"slot": "s01", "employee_id": "e01"}
+    reasons = said_about({"assignments": [without_a_break] * 21})
+    assert (len(reasons), reasons[-1]) == (21, "and 1 more")
+
+
 def wrong_answer(brief: Brief, random: Random) -> Roster:
     """Uses only half of the team and breaks under 10 minutes, and leaves out slots."""
     team = shuffled(brief.employees, random)[: len(brief.employees) // 2]

@@ -2,9 +2,11 @@
 
 from fractions import Fraction
 from math import comb
+from unittest.mock import Mock
 
 import pytest
 
+from shiftproof.cases.draws import pick
 from shiftproof.scoring.paired import (
     CasesPassed,
     PairedComparison,
@@ -119,6 +121,15 @@ def test_the_interval_alone_gives_the_verdict(
     comparison = PairedComparison(Fraction(0), low, high, NONE_COUNTED)
     assert comparison.verdict() is verdict
     assert comparison.has_too_few_cases() is too_few
+
+
+def test_the_interval_comes_from_ten_thousand_draws(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pick_a_case = Mock(wraps=pick)
+    monkeypatch.setattr("shiftproof.scoring.paired.pick", pick_a_case)
+    compare_paired(once(0, 1), once(1, 1))
+    assert pick_a_case.call_count == 2 * 10_000
 
 
 def test_the_resamples_are_the_same_every_time_and_everywhere() -> None:

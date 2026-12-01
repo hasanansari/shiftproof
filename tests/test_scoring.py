@@ -553,6 +553,16 @@ def test_text_says_when_an_interval_is_wide(
     assert line.endswith(f", n is {cases}{note}")
 
 
+def test_text_gives_the_reason_why_an_answer_could_not_be_read(files: Files) -> None:
+    files.key.write_text(json.dumps([violation("case-001")]))
+    broken = {"claims": [RIGHT | {"rule_id": 7}]}
+    files.predictions.write_bytes(predictions({"case-001": broken}))
+    lines = run_command("score", *files).stdout.splitlines()
+    assert lines[-1] == (
+        "  no answer: claims.0.rule_id: Input should be a valid string"
+    )
+
+
 def test_text_of_a_perfect_score_lists_no_failures(files: Files) -> None:
     files.key.write_text(json.dumps([violation("case-001")]))
     files.predictions.write_bytes(predictions({"case-001": claiming(RIGHT)}))
