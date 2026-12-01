@@ -1,4 +1,4 @@
-"""Deterministic, code-scored evals for LLM shift-scheduling agents."""
+"""Deterministic, code-scored evals for language models that work on shift rotas."""
 
 from importlib import metadata
 

@@ -1,6 +1,6 @@
 # Design
 
-A language model gets one of three jobs in shiftproof, to say what is wrong with a rota, to find cover when somebody calls in sick or to fill a week of open slots. Everything after that is code.
+A language model gets one of three jobs in shiftproof, to say what is wrong with a rota, to find cover when somebody calls in sick or to fill a week of open slots. Code builds the task and judges the answer.
 
 The checker runs four rules on a rota, under dated legal parameters with their sources. A generator writes rotas that pass all of the rules, and changing one in a known way gives a case with a known answer. Taking a shift out of one gives a sick call, and taking all of them out gives a week to fill. A runner puts these cases to a model, a scorer compares the answers with the key, and the answers of real runs can be kept and scored again. The runner has been tried on a few cases with a model on a local Ollama server, to see that the parts work together. Only the checker knows Ireland. The rest is Great Britain only.
 

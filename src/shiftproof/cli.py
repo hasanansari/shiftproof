@@ -116,7 +116,7 @@ def handle_global_options(
         ),
     ] = False,
 ) -> None:
-    """Deterministic, code-scored evals for LLM shift-scheduling agents."""
+    """Deterministic, code-scored evals for language models that work on shift rotas."""
 
 
 @app.command()
