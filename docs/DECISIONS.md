@@ -231,6 +231,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 226. Three small traces are left in the cases, and I kept them ([Cases with a known answer](#cases-with-a-known-answer))
 227. A change to what a set contains comes before the results that use it ([Stored results](#stored-results))
 228. Tests check the links, ids and commands that the documents give ([Tooling and layout](#tooling-and-layout))
+229. A test builds the wheel and looks at the files in it ([Tooling and layout](#tooling-and-layout))
 <!-- index:end -->
 
 ## Time and ages
@@ -718,3 +719,5 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 **222.** An experiment reports what it measured and does not judge it. It prints its number next to the one in the document and exits 0 whatever the two are. A number in a document stays if it lies inside the 95 percent interval of the script, or if it is the measured number after rounding. If it does neither, the document changes, and the script, its seed and its sample size do not. The first full runs changed three numbers. In 98 it was 65 percent and is now 66. In the table of `docs/DESIGN.md` on small drops, 9 percent became 7 and 91 became 89. The test suite runs every script with `--quick`, which only shows that it still works. It also looks for each claimed number in its document, so that neither changes without the other.
 
 **228.** Tests check the links, ids and commands that the documents give. Every relative link in a Markdown file has to lead to a file, and to a heading if it names one. A link to a decision goes to the section that the decision is in. Each decision or assumption cited in the documents, the code, the tests or the experiments has to exist, and so does each `shiftproof` command and option in a shell block or between backticks. Before this a test followed the links of six documents, and none looked at the ids or the commands. A command that exists can still do something other than the sentence says, which only a reader notices. The output blocks of the README have tests of their own (50).
+
+**229.** A test builds the wheel and looks at the files in it. The test before it read the setting in `pyproject.toml`, which says what should be packed and not what is. The wheel has to hold the package, its metadata and every jurisdiction file, and nothing else. hatchling is in the `dev` group for this, so the test needs no network. The job in 188 stays, because only an installed package shows that its commands work.

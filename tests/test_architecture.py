@@ -1,11 +1,13 @@
 import ast
 import re
-import tomllib
 from itertools import chain
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
+from hatchling.builders.wheel import WheelBuilder
 
+from shiftproof import __version__
 from shiftproof.model import Jurisdiction
 
 ROOT = Path(__file__).parents[1]
@@ -50,10 +52,23 @@ def test_the_package_imports_no_experiment() -> None:
         assert not named & {"experiments", *experiments}, path
 
 
-def test_the_wheel_holds_the_package_and_nothing_else() -> None:
-    settings = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    wheel = settings["tool"]["hatch"]["build"]["targets"]["wheel"]
-    assert wheel == {"packages": [PACKAGE.relative_to(ROOT).as_posix()]}
+@pytest.fixture(scope="module")
+def wheel(tmp_path_factory: pytest.TempPathFactory) -> set[str]:
+    """The names of the files in the wheel, which is built as `uv build` does it."""
+    directory = tmp_path_factory.mktemp("dist")
+    (built,) = WheelBuilder(str(ROOT)).build(directory=str(directory))
+    return set(ZipFile(built).namelist())
+
+
+def test_the_wheel_holds_the_package_and_nothing_else(wheel: set[str]) -> None:
+    folders = {name.split("/")[0] for name in wheel}
+    assert folders == {"shiftproof", f"shiftproof-{__version__}.dist-info"}
+
+
+def test_the_wheel_has_every_jurisdiction_file(wheel: set[str]) -> None:
+    files = {path.name for path in (PACKAGE / "jurisdictions").iterdir()}
+    assert {"gb.yaml", "ie.yaml"} <= files
+    assert {f"shiftproof/jurisdictions/{name}" for name in files} <= wheel
 
 
 def test_the_model_runner_imports_nothing_private_from_inspect_ai() -> None:

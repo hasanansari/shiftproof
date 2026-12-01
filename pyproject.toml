@@ -84,6 +84,7 @@ filterwarnings = [
 
 [dependency-groups]
 dev = [
+    "hatchling>=1.33.0",
     "hypothesis>=6.170.14",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
