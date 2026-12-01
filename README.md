@@ -1,8 +1,16 @@
 # shiftproof
 
-An eval harness for language models that work on shift rotas. It asks a model to find the breaches of working time law in a rota, to choose who covers a shift when somebody calls in sick, or to say who works the open shifts of a week. Plain Python scores the answers, and no model judges another.
+An eval harness for language models that work on shift rotas. It gives a model one of three tasks and scores the answer with plain Python, under the working time law of Great Britain. No model judges another.
 
-Someone closes at 23:00 and opens at 07:00 the next day. That leaves 8 hours of rest, and daily rest for an adult has to be 11. A model that reads the rota may or may not notice. Whether it was right should not depend on the opinion of a second model, which would be hard to reproduce or audit. Here the same rules judge every rota in the same way, and each finding names the regulation it comes from.
+| Suite | What the model is asked | Commands |
+| --- | --- | --- |
+| [A](#suite-a-cases-with-a-known-answer) | Which rules does this rota break? | `cases`, `run`, `score` |
+| [B](#suite-b-covering-a-sick-call) | Who can lawfully cover for a sick colleague? | `cover` |
+| [C](#suite-c-filling-a-week) | Who works each open slot of this week? | `roster` |
+
+This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful. No results of a real model are in the repository yet.
+
+Someone closes at 23:00 and opens at 07:00 the next day. That leaves 8 hours of rest, and daily rest for an adult has to be 11. Whether a model was right about such a night should not depend on the opinion of a second model, which would be hard to reproduce or audit. Here the same rules judge every rota in the same way, and each finding names the regulation it comes from.
 
 You need [uv](https://docs.astral.sh/uv/) and no API key to check that rota:
 
@@ -20,7 +28,7 @@ VIOLATION e1 2026-11-02 daily_rest: longest rest in the 24 hours from a shift st
 1 violation, 0 need review
 ```
 
-There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours, for Great Britain and Ireland. No model writes a rota from nothing. The nearest thing is Suite C, where it fills the fixed slots of a week. This is a toy harness and not legal advice, and it must not be used to decide whether a real rota is lawful. [Limits](#limits) says what else it leaves out.
+There are four rules, daily rest, breaks, weekly rest and a cap on a young worker's hours. The checker knows them for Great Britain and for [Ireland](#great-britain-and-ireland). No model writes a rota from nothing. The nearest thing is Suite C, where it fills the fixed slots of a week. [Limits](#limits) says what else is left out.
 
 [docs/METHOD.md](docs/METHOD.md) says where the answers to the cases come from, how I looked for shortcuts that would give them away, and what a score leaves open.
 
@@ -36,44 +44,9 @@ uv run shiftproof config GB --as-of 2026-06-01
 
 Once the dependencies are installed, the tests and every command except `run`, `cover run` and `roster run` need no network and no API key. With `--dry-run` those three do without them as well ([What a run costs](#what-a-run-costs)).
 
-## Great Britain and Ireland
+## Suite A: cases with a known answer
 
-The four rules have figures for Great Britain and for Ireland, and each employee in a rota names one of them. In `side_by_side.json` two colleagues work the same two shifts, one in Dublin and one in London:
-
-```sh
-uv run shiftproof check examples/rotas/side_by_side.json
-```
-
-```text
-VIOLATION dublin 2026-11-02 breaks: 5h30m of working time, longest break 0m, 15m required [Organisation of Working Time Act 1997, s. 12]
-VIOLATION dublin 2026-11-03 breaks: 6h40m of working time, longest break 20m, 30m required [Organisation of Working Time Act 1997, s. 12]
-2 violations, 0 need review
-```
-
-Great Britain asks for a break of 20 minutes after 6 hours of work. Ireland asks for 15 minutes after 4 hours 30 minutes, and for 30 after 6 hours. The London colleague had enough on both days.
-
-The figures of each country are in a file of their own, and no rule names a country. The plan was that Ireland would need only its file. It also took five new kinds of parameter, which [docs/DESIGN.md](docs/DESIGN.md) goes through.
-
-## Generating a rota
-
-An eval needs rotas whose answer is known. `generate` writes one that passes every rule, and the same options always give the same file.
-
-```sh
-uv run shiftproof generate --seed 7 --employees 4 --weeks 1 --young 1 --out rota.json
-uv run shiftproof check rota.json
-```
-
-The check prints:
-
-```text
-no findings
-```
-
-The generator and the rules share one reading of the law, so a mistake in it would not show here. [docs/DESIGN.md](docs/DESIGN.md) says what else the generator leaves out.
-
-## Cases with a known answer
-
-`cases` changes generated rotas in eleven known ways, such as a break one minute too short, and leaves some as they are. Each rota gets its own file in `rotas/`, and `key.json` holds the findings each should have. `manifest.json` has the seed and a fingerprint of the rotas. An agent must only see `rotas/`.
+An eval needs rotas whose answer is known. `cases` changes [generated rotas](#generating-a-rota) in eleven known ways, such as a break one minute too short, and leaves some as they are. Each rota gets its own file in `rotas/`, and `key.json` holds the findings each should have. `manifest.json` has the seed and a fingerprint of the rotas. An agent must only see `rotas/`.
 
 ```sh
 uv run shiftproof cases --seed 1 --copies 3 --out suite
@@ -83,7 +56,7 @@ uv run shiftproof cases --seed 1 --copies 3 --out suite
 33 cases: 21 with a violation, 12 clean
 ```
 
-## Scoring answers
+### Scoring answers
 
 An agent's task is to say what is wrong with each rota. `shiftproof score` compares its answers with `key.json`, and a case passes when the rule, employee and date of every finding match. `baselines` puts ten methods without a model through the same scorer. Those with a star are probes, which look for traces of how the cases were built. The brackets hold 95 percent intervals.
 
@@ -109,46 +82,7 @@ seven_days*   39% (25-56)      17% (5-45)       39% (25-56)      39% (25-56)
 
 Every set has the same case ids, so `score` compares the fingerprint in an answers file with the one in `manifest.json`. If the answers were made on another set it exits 2 without a score.
 
-## What a run costs
-
-`run`, `cover run` and `roster run` ask a model about the cases of Suites A, B and C. With `--dry-run` they build the same prompts, print how many tokens the run would take and ask nobody. Suite C, in which a model fills a week, may answer each case up to three times. The model name and the prices here are made up.
-
-```sh
-uv run shiftproof roster build --seed 1 --copies 10 --out thirty-weeks
-uv run shiftproof roster run thirty-weeks --model openai/example --dry-run --price-in 1 --price-out 4
-```
-
-The second command prints:
-
-```text
-dry run of Suite C, no model was asked
-model: openai/example
-prompt v1, rules given, 1 epoch of 30 cases
-up to 3 attempts for each case
-calls for first attempts: 30, 30 cases x 1 epoch
-
-prompt of a first attempt        characters       tokens
-shortest                              4,670        2,335
-median                                5,957        2,979
-longest                               7,430        3,715
-all calls                           180,033       90,024
-
-tokens: an estimate, characters / 2, that can be off by a quarter in either direction and is not the count of any provider
-
-the whole run                         calls    tokens in   tokens out         cost
-every case passes at once                30       90,024       18,000       0.1620
-every case uses every attempt            90      351,072       54,000       0.5671
-
-each later attempt sends the whole conversation again
-a guess: 600 tokens in an answer (--assume-answer-tokens)
-a guess: 300 tokens in the feedback to an answer (--assume-feedback-tokens)
-not included: a model that reasons before it answers can use many times more tokens out
-cost at your prices: 1 in and 4 out per million tokens
-```
-
-The figures are an estimate from the length of the prompts and two guesses, they leave out what a model spends on reasoning, and the prices are the ones you give.
-
-## Running a model
+### Running a model
 
 `run` asks a model about every rota in a set and scores its answers. It calls the model through [Inspect AI](https://inspect.aisi.org.uk), which is an optional extra. The only provider tried so far is Ollama on my own machine, with a few cases of each suite to check that it works.
 
@@ -179,9 +113,9 @@ A local Ollama server needs a window that fits the text. Mine starts with 4,096 
 
 `mock-run` then holds Inspect's log and an `answers.json` that `shiftproof score` reads. With `--price-in` and `--price-out`, `score` adds what a passing case cost at your prices.
 
-## Covering a sick call
+## Suite B: covering a sick call
 
-The second suite asks for a decision. An employee calls in sick, and a colleague has to take exactly that shift. The agent names the colleague and the unpaid break, as in `{"cover": {"employee_id": "e03", "unpaid_break_minutes": 30}}`, or answers `{"cover": null}` if nobody can take it lawfully.
+Suite B asks for a decision. An employee calls in sick, and a colleague has to take exactly that shift. The agent names the colleague and the unpaid break, as in `{"cover": {"employee_id": "e03", "unpaid_break_minutes": 30}}`, or answers `{"cover": null}` if nobody can take it lawfully.
 
 ```sh
 uv run shiftproof cover build --seed 1 --copies 3 --out sick-calls
@@ -207,9 +141,9 @@ solver+         100% (76-100)    0% (0-24)        0% (0-30)
 
 An unlawful cover is one that leaves a finding. `random_cover` fails mostly in another way, because it picks colleagues who are already at work. `least_loaded` gives the shift to whoever has the fewest hours that week and never looks at the law. `shiftproof cover score` compares a file of answers with the key, and like `score` it refuses answers that were made on another set.
 
-## Running Suite B
+### Running Suite B
 
-Suite B is the one with the sick calls, and `cover run` asks a model about them. An answer that fails the checks goes back with what they found, and the model may answer again. A refusal ends the case, right or wrong. There are three attempts for each case unless `--attempts` says otherwise.
+`cover run` asks a model about the sick calls. An answer that fails the checks goes back with what they found, and the model may answer again. A refusal ends the case, right or wrong. There are three attempts for each case unless `--attempts` says otherwise.
 
 ```sh
 uv run shiftproof cover run sick-calls --model mockllm/model --limit 3 --out mock-cover
@@ -233,7 +167,7 @@ mean number of attempts: 3.0
 
 The first attempt shows what a model makes of the rules, and the final one also whether it can use a checker. For a real run, build the set with `--copies 10` or more, because half of 12 cases passed gives an interval from 25 to 75 percent, and half of 40 gives 35 to 65.
 
-## Filling a week
+## Suite C: filling a week
 
 Suite C hands over a whole week. The agent gets four to eight employees and a list of slots with a start and an end, and says who works each slot and with what unpaid break, as in `{"assignments": [{"slot": "s01", "employee_id": "e03", "unpaid_break_minutes": 30}]}`.
 
@@ -271,7 +205,7 @@ A case passes if every slot is filled once, nobody is in two places and the chec
 
 The slots are fixed, so this is not free scheduling. An agent cannot move or split a slot, and it is told nothing about availability, preferences or demand. Each week comes from a generated rota that keeps the rules, so all of its slots can be filled. `shiftproof roster score` judges a file of answers with the checker. It needs the `cases` directory next to the key, because the key has no times in it.
 
-## Running Suite C
+### Running Suite C
 
 `roster run` asks a model to fill the weeks. An answer that fails goes back with a list of the empty, repeated and overlapping slots and with what the checker found, and the model may answer again. As in Suite B there are three attempts unless `--attempts` says otherwise.
 
@@ -297,9 +231,48 @@ The dry run in [What a run costs](#what-a-run-costs) is one of this suite.
 
 The lawful rate and the coverage follow, also for both attempts. For a real run, build the set with `--copies 10` or more, because one week in three passed gives an interval from 12 to 65 percent on these 9 weeks and from 19 to 51 on 30.
 
+## What a run costs
+
+With `--dry-run`, the commands `run`, `cover run` and `roster run` build the same prompts, print how many tokens the run would take and ask nobody. The model name and the prices here are made up.
+
+```sh
+uv run shiftproof roster build --seed 1 --copies 10 --out thirty-weeks
+uv run shiftproof roster run thirty-weeks --model openai/example --dry-run --price-in 1 --price-out 4
+```
+
+The second command prints:
+
+```text
+dry run of Suite C, no model was asked
+model: openai/example
+prompt v1, rules given, 1 epoch of 30 cases
+up to 3 attempts for each case
+calls for first attempts: 30, 30 cases x 1 epoch
+
+prompt of a first attempt        characters       tokens
+shortest                              4,670        2,335
+median                                5,957        2,979
+longest                               7,430        3,715
+all calls                           180,033       90,024
+
+tokens: an estimate, characters / 2, that can be off by a quarter in either direction and is not the count of any provider
+
+the whole run                         calls    tokens in   tokens out         cost
+every case passes at once                30       90,024       18,000       0.1620
+every case uses every attempt            90      351,072       54,000       0.5671
+
+each later attempt sends the whole conversation again
+a guess: 600 tokens in an answer (--assume-answer-tokens)
+a guess: 300 tokens in the feedback to an answer (--assume-feedback-tokens)
+not included: a model that reasons before it answers can use many times more tokens out
+cost at your prices: 1 in and 4 out per million tokens
+```
+
+The figures are an estimate from the length of the prompts and two guesses, they leave out what a model spends on reasoning, and the prices are the ones you give.
+
 ## Comparing two runs
 
-`compare` goes through two answers files case by case and says whether one run did better. No model wrote the two files below. I filled them in with `null` and `seven_days`, two of the methods in the table further up, so that you can try the command on `suite`.
+`compare` goes through two answers files case by case and says whether one run did better. No model wrote the two files below. I filled them in with `null` and `seven_days`, two of the methods in the table of Suite A, so that you can try the command on `suite`.
 
 ```sh
 uv run shiftproof compare suite/key.json examples/answers/null.json examples/answers/seven_days.json
@@ -355,6 +328,41 @@ uv run shiftproof results add SET_DIR RUN_DIR/answers.json
 uv run shiftproof results table --write-readme
 uv run shiftproof results verify
 ```
+
+## Great Britain and Ireland
+
+The four rules have figures for Great Britain and for Ireland, and each employee in a rota names one of them. In `side_by_side.json` two colleagues work the same two shifts, one in Dublin and one in London:
+
+```sh
+uv run shiftproof check examples/rotas/side_by_side.json
+```
+
+```text
+VIOLATION dublin 2026-11-02 breaks: 5h30m of working time, longest break 0m, 15m required [Organisation of Working Time Act 1997, s. 12]
+VIOLATION dublin 2026-11-03 breaks: 6h40m of working time, longest break 20m, 30m required [Organisation of Working Time Act 1997, s. 12]
+2 violations, 0 need review
+```
+
+Great Britain asks for a break of 20 minutes after 6 hours of work. Ireland asks for 15 minutes after 4 hours 30 minutes, and for 30 after 6 hours. The London colleague had enough on both days.
+
+The figures of each country are in a file of their own, and no rule names a country. The plan was that Ireland would need only its file. It also took five new kinds of parameter, which [docs/DESIGN.md](docs/DESIGN.md) goes through.
+
+## Generating a rota
+
+Every case of the three suites starts as a generated rota. `generate` writes one that passes every rule, and the same options always give the same file.
+
+```sh
+uv run shiftproof generate --seed 7 --employees 4 --weeks 1 --young 1 --out rota.json
+uv run shiftproof check rota.json
+```
+
+The check prints:
+
+```text
+no findings
+```
+
+The generator and the rules share one reading of the law, so a mistake in it would not show here. [docs/DESIGN.md](docs/DESIGN.md) says what else the generator leaves out.
 
 ## Limits
 
