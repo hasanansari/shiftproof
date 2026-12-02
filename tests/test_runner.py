@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import signal
 from collections import Counter
 from collections.abc import Mapping
 from datetime import timedelta
@@ -347,6 +348,27 @@ def test_a_run_that_breaks_off_leaves_a_log_and_no_answers(
     assert exported.exit_code == 2
     assert exported.stderr.startswith("the run did not finish: No model specified")
     assert not (tmp_path / "answers.json").exists()
+
+
+def test_a_run_that_is_stopped_says_so_and_names_its_log(
+    cases_directory: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def press_ctrl_c(*_: object) -> ModelOutput:
+        signal.raise_signal(signal.SIGINT)
+        return ModelOutput.from_content("scripted", "{}")
+
+    stopped = get_model("mockllm/model", custom_outputs=press_ctrl_c)
+    monkeypatch.setattr(run, "get_model", lambda _: stopped)
+    out = tmp_path / "out"
+    options = ("--model", "mockllm/model", "--limit", 1, "--out", out)
+    result = command("run", cases_directory, *options)
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr.endswith(
+        f"\nthe run was stopped before it finished\nits log is in {out / 'logs'}\n"
+    )
+    assert [path.name for path in out.iterdir()] == ["logs"]
+    (log_file,) = (out / "logs").iterdir()
+    assert read_eval_log(log_file).status == "cancelled"
 
 
 def test_run_refuses_a_directory_in_use(cases_directory: Path, tmp_path: Path) -> None:

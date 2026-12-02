@@ -35,7 +35,7 @@ def ask(task: Task, model: str | Model, epochs: int, log_directory: Path) -> Eva
     try:
         # Inspect prints its progress, and stdout is for the report.
         with redirect_stdout(sys.stderr):
-            (log,) = eval(
+            logs = eval(
                 task,
                 model=opened,
                 epochs=epochs,
@@ -47,7 +47,12 @@ def ask(task: Task, model: str | Model, epochs: int, log_directory: Path) -> Eva
             )
     except (ValueError, OSError) as error:
         raise NoAnswersError(_in_plain_text(error)) from error
-    return log
+    if not logs:
+        # After Ctrl-C Inspect finishes the log and returns none.
+        raise NoAnswersError(
+            f"the run was stopped before it finished\nits log is in {log_directory}"
+        )
+    return logs[0]
 
 
 def write_answers(
