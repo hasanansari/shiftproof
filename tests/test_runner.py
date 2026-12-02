@@ -4,7 +4,7 @@ import json
 import shutil
 import signal
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from datetime import timedelta
 from pathlib import Path
 from typing import NamedTuple
@@ -350,8 +350,19 @@ def test_a_run_that_breaks_off_leaves_a_log_and_no_answers(
     assert not (tmp_path / "answers.json").exists()
 
 
+@pytest.fixture
+def ctrl_c_is_heard() -> Iterator[None]:
+    # A shell starts its background jobs with Ctrl-C ignored, and Python leaves it so.
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
+    yield
+    signal.signal(signal.SIGINT, before)
+
+
 def test_a_run_that_is_stopped_says_so_and_names_its_log(
-    cases_directory: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ctrl_c_is_heard: None,
+    cases_directory: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def press_ctrl_c(*_: object) -> ModelOutput:
         signal.raise_signal(signal.SIGINT)
