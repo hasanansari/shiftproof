@@ -17,8 +17,9 @@ START, END = "<!-- results:start -->\n", "<!-- results:end -->"
 def _limits(meta: Meta, cases: int) -> list[str]:
     most = meta.most_attempts()
     attempts = [f"up to {counted(most, 'attempt', 'attempts')}"] if most else []
+    tokens = [f"token limit {meta.max_tokens:,}"] if meta.max_tokens else []
     asked = [f"{meta.cases} of {cases} cases"] if meta.cases < cases else []
-    return [*attempts, *asked]
+    return [*attempts, *tokens, *asked]
 
 
 def _row_of(result: StoredResult, cases: int) -> Row:

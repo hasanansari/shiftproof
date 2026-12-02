@@ -33,6 +33,7 @@ from shiftproof.command_options import (
     Format,
     KeyFile,
     LogFile,
+    MaxTokens,
     ModelName,
     MostAttempts,
     NewAnswers,
@@ -201,13 +202,14 @@ def _first_messages(directory: Path, options: RunOptions) -> FirstMessages:
 def _ask(directory: Path, out: Path, options: RunOptions, attempts: int) -> None:
     with needing_inspect():
         from shiftproof.runner.cover_task import export_cover_log, suite_b
-        from shiftproof.runner.run import add_scores, write_answers
+        from shiftproof.runner.run import add_scores, with_token_limit, write_answers
         from shiftproof.runner.scorer import lawful_cover
 
         require_unused(out)
         situations = _read_situations_to_ask(directory)
         fingerprint = verified_fingerprint(directory / "cases")
         task = suite_b(situations, options.rules, attempts, fingerprint, options.limit)
+        task = with_token_limit(task, options.max_tokens)
         log = write_answers(task, options.model, options.epochs, out, export_cover_log)
         # Read only now, after the model has answered.
         key = _read_key_of(directory, situations)
@@ -216,7 +218,7 @@ def _ask(directory: Path, out: Path, options: RunOptions, attempts: int) -> None
     typer.echo(render_cover_scores(score_covers(key, predictions)), nl=False)
 
 
-# Typer reads the options from the parameters, so twelve of them need twelve.
+# Typer reads the options from the parameters, so thirteen of them need thirteen.
 @cover_app.command("run")
 def run_model(  # noqa: PLR0913
     directory: Annotated[Path, typer.Argument(metavar="CASES_DIR")],
@@ -231,6 +233,7 @@ def run_model(  # noqa: PLR0913
     limit: Annotated[
         int | None, typer.Option(min=1, help="Ask about the first cases only.")
     ] = None,
+    max_tokens: MaxTokens = None,
     dry_run: DryRun = False,
     price_in: RunPriceIn = None,
     price_out: RunPriceOut = None,
@@ -242,7 +245,7 @@ def run_model(  # noqa: PLR0913
     An answer that fails the checks is sent back with what they found. Exits 0 however
     poor the score is, and 2 if there are no answers to score.
     """
-    options = RunOptions(model, epochs, rules, limit)
+    options = RunOptions(model, epochs, rules, limit, max_tokens)
     for_dry_run = DryRunOptions(
         price_in, price_out, assume_answer_tokens, assume_feedback_tokens
     )

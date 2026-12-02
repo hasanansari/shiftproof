@@ -5,9 +5,9 @@ from collections.abc import Callable
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from inspect_ai import Task, eval, score
+from inspect_ai import Task, eval, score, task_with
 from inspect_ai.log import EvalLog, write_eval_log
-from inspect_ai.model import Model, get_model
+from inspect_ai.model import GenerateConfig, Model, get_model
 from inspect_ai.scorer import Scorer
 from rich.text import Text
 
@@ -28,6 +28,11 @@ def _open(model: str | Model) -> Model:
         # For a missing key or package Inspect raises a type that it does not export.
         # Nothing but the model is opened here, so any error is about that model.
         raise NoAnswersError(_in_plain_text(error)) from error
+
+
+def with_token_limit(task: Task, most: int | None) -> Task:
+    """Limits each answer, whichever attempt it is."""
+    return task_with(task, config=GenerateConfig(max_tokens=most))
 
 
 def ask(task: Task, model: str | Model, epochs: int, log_directory: Path) -> EvalLog:

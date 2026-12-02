@@ -138,6 +138,24 @@ def test_the_guesses_can_be_set(sets: BuiltSets) -> None:
     assert "\na guess: 7 tokens in the feedback " in two
 
 
+def test_a_limit_on_tokens_is_shown_and_keeps_the_guess_below_it(
+    sets: BuiltSets,
+) -> None:
+    name = "one attempt for each case" if not sets.suite.group else "every case passes"
+    without, high, low = (
+        dry_run(sets, *options)
+        for options in ((), ("--max-tokens", 5000), ("--max-tokens", 500))
+    )
+    assert "token limit" not in without
+    line = "token limit for each answer: 5,000\n"
+    assert line in high
+    assert high.replace(line, "") == without
+    assert "\na guess: 500 tokens in an answer " in low
+    (outcome,) = [line for line in low.splitlines() if line.startswith(name)]
+    calls, _, tokens_out = outcome.replace(",", "").split()[-3:]
+    assert int(tokens_out) == 500 * int(calls)
+
+
 @WITH_REPAIRS
 def test_a_single_attempt_makes_both_outcomes_the_same(sets: BuiltSets) -> None:
     one = dry_run(sets, "--epochs", 2, "--attempts", 1)

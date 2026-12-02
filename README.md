@@ -111,6 +111,8 @@ For a real model, `--model` takes the name that [Inspect's provider page](https:
 
 A local Ollama server needs a window that fits the text. Mine starts with 4,096 tokens and cut a prompt of 5,911 down to 2,050 without an error, so I start it with `OLLAMA_CONTEXT_LENGTH=16384 ollama serve`.
 
+A model that reasons can go on for a very long time, and Ollama does not stop it. `--max-tokens 50000` ends each answer after 50,000 tokens, also in `cover run` and `roster run`. An answer that is cut before its JSON is complete counts as `no answer`, and the report names the limit.
+
 `mock-run` then holds Inspect's log and an `answers.json` that `shiftproof score` reads. With `--price-in` and `--price-out`, `score` adds what a passing case cost at your prices.
 
 ## Suite B: covering a sick call
@@ -268,7 +270,7 @@ not included: a model that reasons before it answers can use many times more tok
 cost at your prices: 1 in and 4 out per million tokens
 ```
 
-The figures are an estimate from the length of the prompts and two guesses, they leave out what a model spends on reasoning, and the prices are the ones you give.
+The figures are an estimate from the length of the prompts and two guesses, they leave out what a model spends on reasoning, and the prices are the ones you give. In a run with `--max-tokens`, the same number for `--assume-answer-tokens` shows how many tokens out there can be at most.
 
 ## Comparing two runs
 

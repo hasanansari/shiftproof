@@ -71,9 +71,10 @@ def samples_by_epoch(log: EvalLog) -> list[list[EvalSample]]:
 
 def meta_of(log: EvalLog, runs: Sequence[RunInFile], shape: type[MetaT]) -> MetaT:
     counts = {"epochs": len(runs), "cases": len(runs[0].cases)}
+    used = {"model": log.eval.model, "max_tokens": log.plan.config.max_tokens}
     try:
         # The task put the rest into the metadata when it was asked.
-        return shape.model_validate({"model": log.eval.model} | counts | log.metadata)
+        return shape.model_validate(used | counts | log.metadata)
     except ValidationError as error:
         raise NoAnswersError(
             f"{log.location} is not the log of a shiftproof run\n"

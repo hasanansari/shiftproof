@@ -37,6 +37,7 @@ from shiftproof.command_options import (
     Format,
     KeyFile,
     LogFile,
+    MaxTokens,
     ModelName,
     NewAnswers,
     NewDirectory,
@@ -333,7 +334,7 @@ def _first_messages(cases_directory: Path, options: RunOptions) -> FirstMessages
 def _ask(cases_directory: Path, out: Path, options: RunOptions) -> None:
     with needing_inspect():
         from shiftproof.runner.export import export_log
-        from shiftproof.runner.run import add_scores, write_answers
+        from shiftproof.runner.run import add_scores, with_token_limit, write_answers
         from shiftproof.runner.scorer import exact_match
         from shiftproof.runner.task import suite_a
 
@@ -341,6 +342,7 @@ def _ask(cases_directory: Path, out: Path, options: RunOptions) -> None:
         rotas = _read_rotas_to_ask(cases_directory)
         fingerprint = verified_fingerprint(cases_directory / "rotas")
         task = suite_a(rotas, options.rules, fingerprint, options.limit)
+        task = with_token_limit(task, options.max_tokens)
         log = write_answers(task, options.model, options.epochs, out, export_log)
         # Read only now, after the model has answered.
         key = _read_key_of(cases_directory, rotas)
@@ -363,6 +365,7 @@ def run_model(  # noqa: PLR0913
     limit: Annotated[
         int | None, typer.Option(min=1, help="Ask about the first rotas only.")
     ] = None,
+    max_tokens: MaxTokens = None,
     dry_run: DryRun = False,
     price_in: RunPriceIn = None,
     price_out: RunPriceOut = None,
@@ -372,7 +375,7 @@ def run_model(  # noqa: PLR0913
 
     Exits 0 however poor the score is, and 2 if there are no answers to score.
     """
-    options = RunOptions(model, epochs, rules, limit)
+    options = RunOptions(model, epochs, rules, limit, max_tokens)
     for_dry_run = DryRunOptions(price_in, price_out, assume_answer_tokens)
     if dry_run:
         messages = _first_messages(cases_directory, options)

@@ -170,6 +170,8 @@ A run goes in one direction. The rotas become samples that hold the task text an
 
 With `--dry-run` a run stops before the first request and says how large it would be. The texts are built by the code of a real run, so their number and length are right. The tokens are estimated from the characters. In Suites B and C a model can answer again, and how often it will is not known beforehand. The dry run therefore gives two ends, one where every case passes at once and one where every case uses every attempt. The sum is done in `shiftproof.dry_run`, which gets finished texts and a few numbers and knows neither the files of a suite nor the command line ([decisions 214 to 217](DECISIONS.md#announcing-a-run)).
 
+An answer can be as long as the provider allows. On my machine I stopped a reasoning model after 40 minutes on one case of Suite B, and it had not answered. `--max-tokens` ends each answer at a number of tokens, and every attempt gets the whole number. A cut answer is read as strictly as any other, so half a JSON object is `no answer`. The log gives `max_tokens` as the reason why such a reply stopped ([decision 231](DECISIONS.md)).
+
 The answers file has the format shown above, with two optional parts that a run fills in. `meta` says where the answers come from, and `tokens` counts what each run used:
 
 ```json
@@ -179,7 +181,7 @@ The answers file has the format shown above, with two optional parts that a run 
 }}]}
 ```
 
-`meta` also gets `set`, a fingerprint of the rotas in the set ([below](#which-set-the-answers-belong-to)).
+`meta` also gets `max_tokens`, which is `null` without `--max-tokens`, and `set`, a fingerprint of the rotas in the set ([below](#which-set-the-answers-belong-to)).
 
 The entry above is a reply that could not be read, kept as text. A reply is an answer if all of it is one JSON object, or one fenced block that holds one. Any other text around it makes the case `no answer`, even if a person could see what the model meant. The report counts those cases apart, so a low score shows whether the model misjudged the rotas or ignored the format ([decision 119](DECISIONS.md)).
 
@@ -385,7 +387,7 @@ The two models failed independently of each other here. If they mostly fail on t
 
 A number in the README should come from a file that anyone can score again. Those files go into `results/`, and `shiftproof results table` makes the table in the README from them. A test compares the two, so a number that somebody typed there fails it. No model has been run for it yet, and the table is one line that says so.
 
-A result is one answers file, as `run` writes it. It lies in a directory for its set, such as `results/a/seed-1-copies-10/`, next to the `manifest.json` of that set. The cases and the key are left out. The same seed gives the same set, so the manifest is enough to build both again ([decisions 176 and 177](DECISIONS.md)). `shiftproof results add` checks the fingerprint as `score` does and names the copy after the model, the rules, the attempts and the prompt version. If that name is taken, the older file has to be removed by hand first.
+A result is one answers file, as `run` writes it. It lies in a directory for its set, such as `results/a/seed-1-copies-10/`, next to the `manifest.json` of that set. The cases and the key are left out. The same seed gives the same set, so the manifest is enough to build both again ([decisions 176 and 177](DECISIONS.md)). `shiftproof results add` checks the fingerprint as `score` does and names the copy after the model, the rules, the limits on attempts and tokens, and the prompt version. If that name is taken, the older file has to be removed by hand first.
 
 `shiftproof results verify` builds every set in a temporary directory and compares its fingerprint with the manifest. Then it scores each answers file with the new key. It needs no network and no key for a provider.
 
@@ -395,7 +397,7 @@ A change to what a set contains must therefore come before the results that use 
 
 A file that passes `verify` is a set of answers to these exact cases, and the numbers in the table are what the scorer says about it. That is all it proves. The answers could be copied from the key, the name of the model is text that anyone can write, and nothing here signs a file.
 
-The table shows the baselines and the probes on the same cases below the results. A pass rate of 60 percent in Suite B could pass for a good one without the row of `least_loaded`, which knows no rule and passes about two cases in three ([decision 183](DECISIONS.md)). The first column has the prompt version, the limit on attempts and, if a run was limited, how many of the cases it was asked about. Without them two runs of one model could look alike.
+The table shows the baselines and the probes on the same cases below the results. A pass rate of 60 percent in Suite B could pass for a good one without the row of `least_loaded`, which knows no rule and passes about two cases in three ([decision 183](DECISIONS.md)). The first column has the prompt version, the limits on attempts and tokens and, if a run was limited, how many of the cases it was asked about. Without them two runs of one model could look alike.
 
 The seeds, the cases and the keys are public, since anyone can build them with this package. A model that was trained after a seed was published here could have seen the rotas and their answers, and its score would say less. The way around that is a set from a seed that nobody has published. `compare` only takes runs on one set, so the numbers of such a run cannot be compared with the stored ones. Every model in that comparison has to be run on the new seed.
 

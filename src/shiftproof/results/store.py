@@ -35,9 +35,12 @@ def slug(text: str) -> str:
 
 
 def file_name(meta: Meta) -> str:
-    most = meta.most_attempts()
-    attempts = [] if most is None else [f"attempts-{most}"]
-    parts = (meta.model, f"rules-{meta.rules}", *attempts, meta.prompt_version)
+    most, tokens = meta.most_attempts(), meta.max_tokens
+    limits = [
+        *([] if most is None else [f"attempts-{most}"]),
+        *([] if tokens is None else [f"max-tokens-{tokens}"]),
+    ]
+    parts = (meta.model, f"rules-{meta.rules}", *limits, meta.prompt_version)
     return "__".join(map(slug, parts)) + ANSWERS
 
 

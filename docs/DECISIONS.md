@@ -233,6 +233,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 228. Tests check the links, ids and commands that the documents give ([Tooling and layout](#tooling-and-layout))
 229. A test builds the wheel and looks at the files in it ([Tooling and layout](#tooling-and-layout))
 230. The package job uses each suite once ([Tooling and layout](#tooling-and-layout))
+231. `--max-tokens` ends each answer after that many tokens, and it has no default ([Asking a model](#asking-a-model))
 <!-- index:end -->
 
 ## Time and ages
@@ -509,6 +510,8 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 **128.** No API key, header or environment variable is written. Inspect can log raw requests, which hold some of the provider's extra headers, and that is switched off. I ran it against a stand-in server on my own machine with a made-up key and searched every file for it. Inspect does record the commit and the git remote of the directory it runs in, with any password removed.
 
+**231.** `--max-tokens` ends each answer after that many tokens, and it has no default. I added it after a reasoning model on my machine had spent 40 minutes on one case of Suite B without an answer. A default would cut the answers of people who never asked for one, and the right number depends on the model. Without the option Inspect decides. In version 0.3.287 that is no limit for Ollama and 2,048 tokens for Groq, which a model that reasons can use up before it answers. A limit can lower a score, so it is in the answers file, in the report, in the file name of a stored result and in its row of the table. Every attempt gets all of it. The dry run lowers its guess for an answer to the limit. With this option `run` has eleven parameters, and `cover run` and `roster run` have thirteen (218).
+
 ## Covering a sick call
 
 **131.** The commands of Suite B are a sub-app, `shiftproof cover`. They need a `build`, a `score` and a `baselines` of their own, and new names next to the old ones would have been hard to tell apart. No command has more than three options, so the limit in 81 holds without a `noqa`. The sub-app is in `cover_cli.py`, and what all commands share is in `command_io.py`. Superseded by 153 for the number of options.
@@ -679,7 +682,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 **213.** `roster run` has the same seven parameters and carries the fourth `noqa` for the limit in 15. Superseded by 218 for the number.
 
-**218.** With the options of the dry run, `run` has ten parameters and `cover run` and `roster run` have twelve. Each keeps its `noqa`. A command of its own for the dry run would have needed the same model, rules, epochs, limit and attempts again, and somebody could then announce one run and start another.
+**218.** With the options of the dry run, `run` has ten parameters and `cover run` and `roster run` have twelve. Each keeps its `noqa`. A command of its own for the dry run would have needed the same model, rules, epochs, limit and attempts again, and somebody could then announce one run and start another. Superseded by 231 for the number.
 
 **1.** I develop on Python 3.15 and support 3.11 onwards. That gives me the newest interpreter locally without raising the floor for users.
 

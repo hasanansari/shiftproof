@@ -38,6 +38,9 @@ Rules = Annotated[
 MostAttempts = Annotated[
     int, typer.Option(min=1, help="The most answers to a case. 1 allows no repair.")
 ]
+MaxTokens = Annotated[
+    int | None, typer.Option(min=1, help="End each answer after this many tokens.")
+]
 
 AnswersDirectory = Annotated[
     Path | None,
@@ -98,6 +101,7 @@ class RunOptions(NamedTuple):
     epochs: int
     rules: RulesMode
     limit: int | None
+    max_tokens: int | None
 
 
 class DryRunOptions(NamedTuple):

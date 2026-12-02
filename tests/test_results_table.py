@@ -131,6 +131,15 @@ def test_every_method_without_a_model_is_marked(
     ]
 
 
+def test_a_limit_on_tokens_is_in_the_name_of_the_row(
+    sets: BuiltSets, results: Path
+) -> None:
+    add(sets, results, sets.answers("name", "++", changes={"max_tokens": 50_000}))
+    first, *_ = names(printed(results))
+    asked = f"2 of {len(sets.right_answers())} cases"
+    assert first == f"maker/name, prompt v1, token limit 50,000, {asked}"
+
+
 @ONLY_SUITE_A
 def test_a_name_cannot_break_the_table(sets: BuiltSets, results: Path) -> None:
     model = "a|b\n<!-- results:end -->"

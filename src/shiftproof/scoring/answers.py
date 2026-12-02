@@ -100,6 +100,8 @@ class Meta(FrozenModel):
     rules: RulesMode
     epochs: PositiveInt
     cases: PositiveInt
+    # For each answer. A run without a limit of its own has none.
+    max_tokens: PositiveInt | None = None
     # The fingerprint of the case files. Files from before it existed have none.
     set: Fingerprint | None = None
 

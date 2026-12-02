@@ -32,10 +32,14 @@ def with_count(rate: Rate | None) -> str:
     return f"{with_interval(rate)}{counts}"
 
 
-def _limit_lines(attempts: int | None) -> list[str]:
-    if attempts is None:
+def _attempts_lines(most: int | None) -> list[str]:
+    if most is None:
         return []
-    return [f"up to {counted(attempts, 'attempt', 'attempts')} for each case"]
+    return [f"up to {counted(most, 'attempt', 'attempts')} for each case"]
+
+
+def _token_limit_lines(most: int | None) -> list[str]:
+    return [] if most is None else [f"token limit for each answer: {most:,}"]
 
 
 def origin_lines(meta: Meta | None) -> list[str]:
@@ -47,7 +51,8 @@ def origin_lines(meta: Meta | None) -> list[str]:
         f"model: {on_one_line(meta.model)}",
         f"prompt {on_one_line(meta.prompt_version)}, rules {meta.rules}, "
         f"{epochs} of {cases}",
-        *_limit_lines(meta.most_attempts()),
+        *_attempts_lines(meta.most_attempts()),
+        *_token_limit_lines(meta.max_tokens),
     ]
 
 

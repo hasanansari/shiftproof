@@ -32,10 +32,11 @@ def _require_model_name(model: str) -> None:
         refuse(f"--model has to look like provider/name, and it is {name!r}")
 
 
-def _guesses_from(given: DryRunOptions) -> Guesses:
+def _guesses_from(given: DryRunOptions, max_tokens: int | None) -> Guesses:
     usual = Guesses()
+    answer = given.answer_tokens or usual.answer
     return Guesses(
-        answer=given.answer_tokens or usual.answer,
+        answer=min(answer, max_tokens or answer),
         feedback=given.feedback_tokens or usual.feedback,
     )
 
@@ -55,12 +56,12 @@ def print_dry_run(
         rules=options.rules,
         epochs=options.epochs,
         cases=len(first.texts),
+        max_tokens=options.max_tokens,
         attempts=attempts,
     )
     planned = PlannedRun(first.suite, meta, first.texts)
-    typer.echo(
-        render_forecast(forecast(planned, _guesses_from(given), prices)), nl=False
-    )
+    guesses = _guesses_from(given, options.max_tokens)
+    typer.echo(render_forecast(forecast(planned, guesses, prices)), nl=False)
 
 
 def directory_for_answers(out: Path | None, given: DryRunOptions) -> Path:
