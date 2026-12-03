@@ -1,5 +1,6 @@
 """What a run was asked with is told apart in its name, its row and every report."""
 
+import re
 from pathlib import Path
 from typing import NamedTuple
 
@@ -15,6 +16,9 @@ from tests.test_dry_run_commands import dry_run, refusal
 from tests.test_results_add import add as try_to_add
 from tests.test_results_add import one_file_was_added
 from tests.test_results_table import add, names, printed
+
+# On GitHub, Typer colours usage errors, which splits an option name.
+COLOUR_CODES = re.compile(r"\x1b\[[0-9;]*m")
 
 
 class Example(NamedTuple):
@@ -186,7 +190,7 @@ def test_a_value_out_of_range_is_refused(
     arguments = ("--model", "maker/name", "--dry-run", *options)
     result = sets.run_command(*arguments)
     assert (result.exit_code, result.stdout) == (2, "")
-    assert str(options[0]) in result.stderr
+    assert str(options[0]) in COLOUR_CODES.sub("", result.stderr)
 
 
 def test_a_temperature_that_is_no_number_is_refused(sets: BuiltSets) -> None:
