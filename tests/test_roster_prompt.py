@@ -23,6 +23,7 @@ from shiftproof.runner.roster_prompt import (
 )
 from shiftproof.scoring.answers import RulesMode
 from tests.builders import GB, local, rosters, worker
+from tests.prompt_examples import WEEK, data_in, without_weekdays
 from tests.test_prompt import NUMBERS_IN_FORCE, numbers_by_rule, numbers_in
 
 GOLDEN = Path(__file__).parent / "golden"
@@ -60,7 +61,7 @@ def test_unspecified_rules_have_no_numbers() -> None:
 @each_mode
 def test_a_changed_text_needs_a_new_version(rules: RulesMode) -> None:
     recorded = GOLDEN / f"roster_prompt_{PROMPT_VERSION}_{rules}.txt"
-    assert instructions(GB, rules) + "\n" == recorded.read_text(encoding="utf-8")
+    assert task_text(WEEK, rules) == recorded.read_text(encoding="utf-8")
 
 
 @each_mode
@@ -97,7 +98,8 @@ def test_the_week_comes_last_with_one_slot_a_line(rules: RulesMode) -> None:
         text = task_text(case.brief, rules)
         head, shown = text.split("\n\nThe week, the employees and the slots:\n\n")
         assert head == instructions(GB, rules)
-        assert Brief.model_validate(json.loads(shown) | {"id": case.id}) == case.brief
+        data = without_weekdays(data_in(text), "slots")
+        assert Brief.model_validate(data | {"id": case.id}) == case.brief
         lines = [line.strip().rstrip(",") for line in shown.splitlines()]
         slots = [json.loads(line) for line in lines if line.startswith('{"id": "s')]
         assert slots == json.loads(shown)["slots"]

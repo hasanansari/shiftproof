@@ -93,7 +93,7 @@ def test_report_shows_the_first_and_the_final_attempt(
     head, _, rest = text.partition("all runs together")
     assert head.splitlines()[:4] == [
         "model: mockllm/model",
-        "prompt v1, rules given, 2 epochs of 3 cases",
+        "prompt v2, rules given, 2 epochs of 3 cases",
         "up to 3 attempts for each case",
         "3 cases, 2 runs",
     ]
@@ -150,7 +150,7 @@ def test_a_run_gives_three_attempts_unless_told_otherwise(
     single = command("roster", "run", directory, *options, "--out", tmp_path / "b")
     assert single.stdout.splitlines()[:5] == [
         "model: mockllm/model",
-        "prompt v1, rules unspecified, 1 epoch of 2 cases",
+        "prompt v2, rules unspecified, 1 epoch of 2 cases",
         "up to 1 attempt for each case",
         "not asked and not scored: 1 case of the key",
         "2 cases, 1 run, with 95% intervals",

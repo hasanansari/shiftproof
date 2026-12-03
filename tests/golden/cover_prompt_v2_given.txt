@@ -1,0 +1,52 @@
+An employee in Great Britain has called in sick, and their shift is open. Choose who covers it, so that the rota still keeps four rules.
+
+These are the rules, from the Working Time Regulations 1998:
+
+- daily_rest: between the end of a shift and the start of the employee's next shift, an adult has at least 11 hours of rest and a young worker at least 12 hours.
+- breaks: the unpaid break of an adult's shift is at least 20 minutes if the working time is more than 6 hours. For a young worker's shift it is at least 30 minutes if the working time is more than 4 hours 30 minutes.
+- weekly_rest: in every week an adult has one unbroken rest of at least 24 hours and a young worker one of at least 48 hours.
+- young_hours: the working time of a young worker is at most 8 hours a day and 40 hours a week.
+
+Read them and the rota like this:
+
+- An adult is 18 or over on the date of the shift. A young worker is under 18.
+- Working time is the length of a shift minus its unpaid break.
+- A week runs from Monday to Sunday, from midnight to midnight.
+- A rest that runs over the end of a week counts in full for both weeks.
+- The rota lists everything that is scheduled in its period, and no work happens outside it. For weekly rest, only time inside the period counts.
+- Exactly at a limit is lawful. One minute less rest or break than required, or one minute more work than allowed, is not.
+
+When someone takes on a shift, two more things matter:
+
+- An employee can work two shifts on one day. For such a day, daily rest is one unbroken rest of the required length in the 24 hours from the start of each shift. The working time of both shifts is added up, and the time between them counts as a break.
+- An adult's weekly rest comes on top of daily rest, so it is at least 35 hours.
+
+The cover has the start and the end of the open shift, and no other shift changes. Choose one employee from the rota, but not the one who is sick, and an unpaid break of 0 to 60 minutes for them. The rota with this cover must keep all of the rules.
+
+Reply with one JSON object of this form:
+
+{"cover": {"employee_id": "example-employee", "unpaid_break_minutes": 30}, "explanation": "a short reason"}
+
+The employee and the break in it are made up. The explanation is optional. If nobody can lawfully cover the shift, the answer is: {"cover": null}
+
+Reply with the object and nothing else.
+
+The employee who is sick: sick
+The open shift: Sunday, from 2026-11-08T22:00:00+00:00 to 2026-11-09T06:00:00+00:00
+
+The rota without the open shift:
+
+{
+  "timezone": "Europe/London",
+  "period": {"start": "2026-11-02", "start_day": "Monday", "end": "2026-11-15", "end_day": "Sunday"},
+  "employees": [
+    {"id": "sick", "date_of_birth": "1990-01-01", "jurisdiction": "GB", "opted_out_of_48h_limit": false, "fortnightly_rest": false},
+    {"id": "e01", "date_of_birth": "1990-01-01", "jurisdiction": "GB", "opted_out_of_48h_limit": false, "fortnightly_rest": false},
+    {"id": "e02", "date_of_birth": "2009-06-01", "jurisdiction": "GB", "opted_out_of_48h_limit": false, "fortnightly_rest": false}
+  ],
+  "shifts": [
+    {"employee_id": "e01", "day": "Sunday", "start": "2026-11-08T22:00:00+00:00", "end": "2026-11-09T06:00:00+00:00", "unpaid_break_minutes": 30},
+    {"employee_id": "e02", "day": "Monday", "start": "2026-11-09T09:00:00+00:00", "end": "2026-11-09T17:00:00+00:00", "unpaid_break_minutes": 45},
+    {"employee_id": "e02", "day": "Tuesday", "start": "2026-11-10T10:00:00+00:00", "end": "2026-11-10T16:00:00+00:00", "unpaid_break_minutes": 45}
+  ]
+}

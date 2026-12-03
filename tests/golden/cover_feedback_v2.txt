@@ -1,0 +1,7 @@
+Your answer was checked. This is the result:
+
+NEEDS_REVIEW e06 2026-11-09 weekly_rest: longest rest in the week of 2026-11-09 is 28h28m, 35h required [Working Time Regulations 1998, reg. 11]
+VIOLATION e06 2026-11-14 breaks: 7h34m of working time, longest break 10m, 20m required [Working Time Regulations 1998, reg. 12]
+1 violation, 1 needs review
+
+Answer again with one JSON object of the same form and nothing else.

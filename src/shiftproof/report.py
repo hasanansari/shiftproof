@@ -2,12 +2,12 @@
 
 import json
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 
 from shiftproof.cases.build import Case
 from shiftproof.checker import CheckResult
-from shiftproof.model import Finding, FrozenModel, Rota, Severity
+from shiftproof.model import Finding, Rota, Severity
 from shiftproof.wording import counted, on_one_line
 
 
@@ -61,14 +61,11 @@ def _with_a_line_for_each(value: object) -> str:
     return f"[\n{items}\n  ]"
 
 
-def render_by_line(shown: FrozenModel) -> str:
-    """The JSON of a case with one employee or shift a line, so a model can point at it.
-
-    The id is left out, because in a set it is the id of the case.
-    """
+def render_by_line(document: Mapping[str, object]) -> str:
+    """JSON with one employee or shift a line, so that a model can point at it."""
     fields = (
         f'  "{name}": {_with_a_line_for_each(value)}'
-        for name, value in shown.model_dump(exclude={"id"}).items()
+        for name, value in document.items()
     )
     return "{\n" + ",\n".join(fields) + "\n}\n"
 

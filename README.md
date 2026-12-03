@@ -95,7 +95,7 @@ uv run shiftproof run suite --model mockllm/model --limit 3 --out mock-run
 
 ```text
 model: mockllm/model
-prompt v1, rules given, 1 epoch of 3 cases
+prompt v2, rules given, 1 epoch of 3 cases
 not asked and not scored: 30 cases of the key
 3 cases, 1 run, with 95% intervals
 verdict: 0% (0-56), 0 of 3
@@ -159,7 +159,7 @@ The mock never gives a readable answer, so it uses up its attempts. The report o
 
 ```text
 model: mockllm/model
-prompt v1, rules given, 1 epoch of 3 cases
+prompt v2, rules given, 1 epoch of 3 cases
 up to 3 attempts for each case
 not asked and not scored: 9 cases of the key
 3 cases, 1 run, with 95% intervals
@@ -223,7 +223,7 @@ The mock cannot answer this either. The report of this mock run of Suite C start
 
 ```text
 model: mockllm/model
-prompt v1, rules given, 1 epoch of 3 cases
+prompt v2, rules given, 1 epoch of 3 cases
 up to 3 attempts for each case
 not asked and not scored: 6 cases of the key
 3 cases, 1 run, with 95% intervals
@@ -251,21 +251,21 @@ The second command prints:
 ```text
 dry run of Suite C, no model was asked
 model: openai/example
-prompt v1, rules given, 1 epoch of 30 cases
+prompt v2, rules given, 1 epoch of 30 cases
 up to 3 attempts for each case
 calls for first attempts: 30, 30 cases x 1 epoch
 
 prompt of a first attempt        characters       tokens
-shortest                              4,670        2,335
-median                                5,957        2,979
-longest                               7,430        3,715
-all calls                           180,033       90,024
+shortest                              4,998        2,499
+median                                6,492        3,246
+longest                               8,195        4,098
+all calls                           196,425       98,221
 
 tokens: an estimate, characters / 2, that can be off by a quarter in either direction and is not the count of any provider
 
 the whole run                         calls    tokens in   tokens out         cost
-every case passes at once                30       90,024       18,000       0.1620
-every case uses every attempt            90      351,072       54,000       0.5671
+every case passes at once                30       98,221       18,000       0.1702
+every case uses every attempt            90      375,663       54,000       0.5917
 
 each later attempt sends the whole conversation again
 a guess: 600 tokens in an answer (--assume-answer-tokens)

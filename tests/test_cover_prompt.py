@@ -1,6 +1,5 @@
 """What a model is told about a sick call. None of this needs Inspect AI."""
 
-import json
 import re
 from collections.abc import Iterator, Sequence
 from datetime import date, datetime, timedelta
@@ -26,6 +25,7 @@ from shiftproof.runner.cover_prompt import (
 )
 from shiftproof.scoring.answers import RulesMode
 from tests.builders import GB, covers, worked, worker
+from tests.prompt_examples import SICK_CALL, data_in, without_weekdays
 from tests.test_cover_scoring import giving
 from tests.test_prompt import numbers_by_rule, numbers_in
 
@@ -71,7 +71,7 @@ def test_unspecified_rules_have_no_numbers() -> None:
 @each_mode
 def test_a_changed_text_needs_a_new_version(rules: RulesMode) -> None:
     recorded = GOLDEN / f"cover_prompt_{PROMPT_VERSION}_{rules}.txt"
-    assert instructions(GB, rules) + "\n" == recorded.read_text(encoding="utf-8")
+    assert task_text(SICK_CALL, rules) == recorded.read_text(encoding="utf-8")
 
 
 @each_mode
@@ -110,9 +110,9 @@ def test_situation_comes_after_the_instructions(rules: RulesMode) -> None:
         )
         assert (sick, vacancy) == (situation.sick_employee_id, situation.vacancy)
         assert start.endswith("+00:00")
-        _, shown = facts.split("The rota without the open shift:\n\n")
-        with_id = json.loads(shown) | {"id": situation.rota.id}
-        assert Rota.model_validate(with_id) == situation.rota
+        assert "\n\nThe rota without the open shift:\n\n{" in facts
+        data = without_weekdays(data_in(text), "shifts")
+        assert Rota.model_validate(data | {"id": situation.rota.id}) == situation.rota
 
 
 def test_the_law_is_that_of_the_first_day_with_the_open_shift() -> None:

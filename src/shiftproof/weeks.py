@@ -8,6 +8,20 @@ from shiftproof.intervals import Interval
 from shiftproof.model import Period
 
 MONDAY = 0
+# Python's own names are in the language that the computer is set to.
+_DAYS = (
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+)
+
+
+def name_of_day(day: date) -> str:
+    return _DAYS[day.weekday()]
 
 
 def first_day_of_week(day: date, weekday: int) -> date:

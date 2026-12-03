@@ -159,7 +159,7 @@ def test_answers_file_has_the_replies_and_where_they_come_from(
     document = json.loads((finished.out / "answers.json").read_bytes())
     assert document["meta"] == {
         "model": "mockllm/model",
-        "prompt_version": "v1",
+        "prompt_version": "v2",
         "rules": "given",
         "epochs": 2,
         "cases": 11,
@@ -191,7 +191,7 @@ def test_report_counts_the_failures_and_is_the_one_that_score_prints(
 ) -> None:
     text = finished.result.stdout
     assert text.startswith(
-        "model: mockllm/model\nprompt v1, rules given, 2 epochs of 11"
+        "model: mockllm/model\nprompt v2, rules given, 2 epochs of 11"
     )
     kinds = "6 no answer, 2 missed, 2 false alarm, 2 wrong date"
     assert f"\nfailures: {kinds}\n" in text
@@ -275,7 +275,7 @@ def test_a_limited_run_says_so(cases_directory: Path, tmp_path: Path) -> None:
     result = command("run", cases_directory, *options, "--out", tmp_path / "out")
     assert result.stdout.splitlines()[:4] == [
         "model: mockllm/model",
-        "prompt v1, rules unspecified, 1 epoch of 3 cases",
+        "prompt v2, rules unspecified, 1 epoch of 3 cases",
         "not asked and not scored: 8 cases of the key",
         "3 cases, 1 run, with 95% intervals",
     ]

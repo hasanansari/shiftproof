@@ -7,12 +7,13 @@ from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.resolve import ResolvedConfig
 from shiftproof.cover.situation import LONGEST_BREAK, Situation
 from shiftproof.model import Jurisdiction
-from shiftproof.report import render_by_line
 from shiftproof.runner.prompt import checked_text, further_readings, rules_text
+from shiftproof.runner.shown import rota_shown
 from shiftproof.scoring.answers import RulesMode
+from shiftproof.weeks import name_of_day
 
 # Change it with every change of the text, that of the feedback included.
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 
 # The employee appears in no rota, so copying the example is never a right answer.
 EXAMPLE = {
@@ -49,6 +50,8 @@ Reply with the object and nothing else."""
 
 def task_text(situation: Situation, rules: RulesMode) -> str:
     rota, vacancy = situation.rota, situation.vacancy
+    missed = situation.replacement(situation.sick_employee_id, 0)
+    day = name_of_day(rota.business_date(missed))
     # The open shift can be the first of the rota, and every cover puts it back.
     before = situation.covered_by(situation.sick_employee_id, 0)
     config = load_jurisdiction(Jurisdiction.GB, first_business_date(before))
@@ -56,11 +59,11 @@ def task_text(situation: Situation, rules: RulesMode) -> str:
 {instructions(config, rules)}
 
 The employee who is sick: {situation.sick_employee_id}
-The open shift: from {vacancy.start.isoformat()} to {vacancy.end.isoformat()}
+The open shift: {day}, from {vacancy.start.isoformat()} to {vacancy.end.isoformat()}
 
 The rota without the open shift:
 
-{render_by_line(rota)}"""
+{rota_shown(rota)}"""
 
 
 def feedback_text(what_is_wrong: str) -> str:

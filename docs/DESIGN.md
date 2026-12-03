@@ -177,8 +177,8 @@ An answer can be as long as the provider allows. On my machine I stopped a reaso
 The answers file has the format shown above, with two optional parts that a run fills in. `meta` says where the answers come from, and `tokens` counts what each run used:
 
 ```json
-{"meta": {"model": "mockllm/model", "prompt_version": "v1", "rules": "given", "epochs": 1, "cases": 1},
- "runs": [{"tokens": {"input": 4777, "output": 33}, "cases": {
+{"meta": {"model": "mockllm/model", "prompt_version": "v2", "rules": "given", "epochs": 1, "cases": 1},
+ "runs": [{"tokens": {"input": 4812, "output": 33}, "cases": {
    "case-001": "Default output from mockllm/model"
 }}]}
 ```
@@ -188,6 +188,8 @@ The answers file has the format shown above, with two optional parts that a run 
 The entry above is a reply that could not be read, kept as text. A reply is an answer if all of it is one JSON object, or one fenced block that holds one. Any other text around it makes the case `no answer`, even if a person could see what the model meant. The report counts those cases apart, so a low score shows whether the model misjudged the rotas or ignored the format ([decision 119](DECISIONS.md)).
 
 The task text comes in two modes. With `--rules given` it states the four rules with their numbers and says how to read them, for example that exactly 11 hours of rest is lawful. That tests whether a model can apply a rule to a rota. With `--rules unspecified` it only names the rules and the Working Time Regulations 1998, which also tests whether the model knows them. That text does not say that a rest over Sunday midnight counts for both weeks, and the answer to about one case in 25 depends on it ([decision 121](DECISIONS.md)). Both modes say which date to report for each rule and how to answer ([decisions 120 to 122](DECISIONS.md)).
+
+Every shift and slot in the data has the weekday of its start, as in `"day": "Monday"`, and so have both ends of the period. Version 1 of the prompts gave the dates alone. `gpt-oss:20b` then took 31 October 2026, a Saturday, for a Monday while it reasoned about a case of Suite A. Where a week begins matters for two of the four rules, and the suites are not meant to test whether a model knows the calendar. Version 2 adds the weekdays in all three suites and keeps the instructions word for word ([decision 234](DECISIONS.md)).
 
 Suite A has narrow limits. Every rota has one fault or none, so it does not show whether a model finds a second one. Nobody works twice in a day, and the text describes daily rest in a way that only fits such rotas ([decision 123](DECISIONS.md)). No rota crosses a clock change, so the offsets are there to read and never change. No employee has fortnightly rest, and the text does not mention it. The rota is always JSON, and a model might do better or worse with a table. The suite asks only for violations in a finished rota and says nothing about whether a model could write a lawful one.
 
@@ -346,7 +348,7 @@ The loop measures whether a model can use a checker on a hard assignment. One an
 
 The report gives the pass rate, the lawful rate and the coverage for the first and for the final attempt ([decision 208](DECISIONS.md)). The pass rate can stay the same while the answers change a lot. Say a model leaves 8 of 38 slots empty at first and breaks no rule, and then fills all of them and breaks one. Both attempts fail. The coverage rises from 79 to 100 percent and the lawful rate falls, so the two together show that it filled the week at the cost of a rule.
 
-A brief is long. The longest of 540 has 40 slots and makes a text of 3,031 tokens, counted with the `o200k_base` encoding of tiktoken, and another model's own encoding can need more. Every attempt sends the text again with all the answers and messages so far, and the window of a local model has to hold all of it.
+A brief is long. The longest of 540 has 40 slots and makes a text of 3,285 tokens, counted with the `o200k_base` encoding of tiktoken, and another model's own encoding can need more. Every attempt sends the text again with all the answers and messages so far, and the window of a local model has to hold all of it.
 
 ## Which set the answers belong to
 

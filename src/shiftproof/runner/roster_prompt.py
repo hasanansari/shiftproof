@@ -6,13 +6,13 @@ from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.resolve import ResolvedConfig
 from shiftproof.cover.situation import LONGEST_BREAK
 from shiftproof.model import Jurisdiction
-from shiftproof.report import render_by_line
 from shiftproof.roster.brief import Brief
 from shiftproof.runner.prompt import checked_text, further_readings, rules_text
+from shiftproof.runner.shown import brief_shown
 from shiftproof.scoring.answers import RulesMode
 
 # Change it with every change of the text, that of the feedback included.
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 
 # No brief has this slot or this employee, so copying them is never a right answer.
 EXAMPLE = {
@@ -60,7 +60,7 @@ def task_text(brief: Brief, rules: RulesMode) -> str:
 
 The week, the employees and the slots:
 
-{render_by_line(brief)}"""
+{brief_shown(brief)}"""
 
 
 def feedback_text(what_is_wrong: str) -> str:

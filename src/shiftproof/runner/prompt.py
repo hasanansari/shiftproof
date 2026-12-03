@@ -9,13 +9,13 @@ from shiftproof.config.loader import load_jurisdiction
 from shiftproof.config.resolve import ResolvedConfig
 from shiftproof.config.schema import BreakTier, RestOption
 from shiftproof.model import Jurisdiction, Rota
-from shiftproof.report import render_by_line
 from shiftproof.rules.daily_rest import WINDOW_LENGTH
+from shiftproof.runner.shown import rota_shown
 from shiftproof.scoring.answers import RulesMode
 from shiftproof.wording import counted
 
 # Change it with every change of the text, or runs of two texts would look alike.
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 
 LAW = "the Working Time Regulations 1998"
 NAMES = {
@@ -202,4 +202,4 @@ Reply with the object and nothing else."""
 
 def task_text(rota: Rota, rules: RulesMode) -> str:
     config = load_jurisdiction(Jurisdiction.GB, first_business_date(rota))
-    return f"{instructions(config, rules)}\n\nThe rota:\n\n{render_by_line(rota)}"
+    return f"{instructions(config, rules)}\n\nThe rota:\n\n{rota_shown(rota)}"

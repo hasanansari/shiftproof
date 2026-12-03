@@ -84,7 +84,7 @@ def test_a_price_of_nothing_is_still_a_price(sets: BuiltSets) -> None:
 
 def test_a_limit_leaves_out_the_other_cases(sets: BuiltSets) -> None:
     two, one = (dry_run(sets, "--limit", limit) for limit in (2, 1))
-    assert "\nprompt v1, rules given, 1 epoch of 2 cases\n" in two
+    assert "\nprompt v2, rules given, 1 epoch of 2 cases\n" in two
     assert "\ncalls for first attempts: 2, 2 cases x 1 epoch\n" in two
     assert row(one, "shortest") == row(one, "longest") == row(one, "all calls")
     both = zip(row(two, "shortest"), row(two, "longest"), strict=True)
@@ -94,7 +94,7 @@ def test_a_limit_leaves_out_the_other_cases(sets: BuiltSets) -> None:
 
 def test_rules_by_name_make_a_shorter_prompt(sets: BuiltSets) -> None:
     unspecified = dry_run(sets, "--rules", "unspecified")
-    assert "\nprompt v1, rules unspecified, " in unspecified
+    assert "\nprompt v2, rules unspecified, " in unspecified
     assert row(unspecified, "longest") < row(dry_run(sets), "longest")
 
 

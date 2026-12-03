@@ -1,20 +1,20 @@
 dry run of Suite B, no model was asked
 model: maker/name
-prompt v1, rules given, 1 epoch of 4 cases
+prompt v2, rules given, 1 epoch of 4 cases
 up to 3 attempts for each case
 calls for first attempts: 4, 4 cases x 1 epoch
 
 prompt of a first attempt        characters       tokens
-shortest                             13,301        6,651
-median                               13,569        6,785
-longest                              14,213        7,107
-all calls                            55,039       27,521
+shortest                             14,691        7,346
+median                               14,999        7,500
+longest                              15,733        7,867
+all calls                            60,856       30,430
 
 tokens: an estimate, characters / 2, that can be off by a quarter in either direction and is not the count of any provider
 
 the whole run                         calls    tokens in   tokens out         cost
-every case passes at once                 4       27,521        2,400       0.0371
-every case uses every attempt            12       93,363        7,200       0.1222
+every case passes at once                 4       30,430        2,400       0.0400
+every case uses every attempt            12      102,090        7,200       0.1309
 
 each later attempt sends the whole conversation again
 a guess: 600 tokens in an answer (--assume-answer-tokens)

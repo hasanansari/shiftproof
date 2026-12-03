@@ -26,6 +26,7 @@ from shiftproof.runner.prompt import PROMPT_VERSION, instructions, task_text
 from shiftproof.scoring.answers import Claims, Place, RulesMode, read_answer
 from shiftproof.selection import shifts_by_start
 from tests.builders import GB, worked, worker
+from tests.prompt_examples import ROTA, data_in, without_weekdays
 
 GOLDEN = Path(__file__).parent / "golden"
 CASES = build_cases(1, 3)
@@ -91,9 +92,10 @@ def test_the_law_is_that_of_the_first_day_of_the_rota() -> None:
 
 @each_mode
 def test_a_changed_text_needs_a_new_version(rules: RulesMode) -> None:
-    # A new version gets files of its own, and the old ones show what was asked before.
+    # It holds the whole message. A new version gets files of its own, and the old ones
+    # show what was asked before.
     recorded = GOLDEN / f"prompt_{PROMPT_VERSION}_{rules}.txt"
-    assert instructions(GB, rules) + "\n" == recorded.read_text(encoding="utf-8")
+    assert task_text(ROTA, rules) == recorded.read_text(encoding="utf-8")
 
 
 @each_mode
@@ -134,7 +136,8 @@ def test_rota_comes_last_with_one_shift_a_line(rules: RulesMode) -> None:
     text = task_text(rota, rules)
     assert text.startswith(instructions(GB, rules))
     _, shown = text.split("\n\nThe rota:\n\n")
-    assert Rota.model_validate(json.loads(shown) | {"id": rota.id}) == rota
+    data = without_weekdays(data_in(text), "shifts")
+    assert Rota.model_validate(data | {"id": rota.id}) == rota
     lines = [line.strip().rstrip(",") for line in shown.splitlines()]
     on_a_line = [json.loads(line) for line in lines if '"unpaid_break_minutes"' in line]
     assert on_a_line == json.loads(shown)["shifts"]

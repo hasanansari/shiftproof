@@ -236,6 +236,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 231. `--max-tokens` ends each answer after that many tokens, and it has no default ([Asking a model](#asking-a-model))
 232. A run records four settings, `--max-tokens`, `--reasoning-effort`, `--temperature` and `--sampling-seed`, and only those that were given ([Asking a model](#asking-a-model))
 233. `--max-connections` limits how many requests are open at once, and it is no setting ([Asking a model](#asking-a-model))
+234. The prompts give the weekday of every shift and slot, and with that all three are at version 2 ([Asking a model](#asking-a-model))
 <!-- index:end -->
 
 ## Time and ages
@@ -518,6 +519,8 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 **233.** `--max-connections` limits how many requests are open at once, and it is no setting. Inspect starts with 20 in version 0.3.287. My Ollama server answers one at a time, so the others waited there, and the log counted that as time of their cases. With a limit of 1, Inspect finishes all attempts at a case before it starts the next. The number is in the answers file and in the report, for whoever reads the times in the log. It is left out of the file name and the table, because no model is told about it. With this option and those of 232 `run` has fifteen parameters, and `cover run` and `roster run` have seventeen.
 
+**234.** The prompts give the weekday of every shift and slot, and with that all three are at version 2. A shift or a slot has a `day`, the period has a `start_day` and an `end_day`, and the line about the open shift in Suite B names its day. In version 1 a model had to work the weekdays out. `gpt-oss:20b` took 31 October 2026 for a Monday while it reasoned about a case of Suite A, and weekly rest and weekly hours depend on where a week begins. The suites are about rotas, and that mistake is about the calendar. The day is that of the local date on which a shift starts, also if it ends after midnight. Only the data changed, and a test compares the instructions of both versions. I left out a list of the weeks. It would tell a model in `unspecified` mode that weeks start on a Monday, which the text of Suites B and C does not say there. For the same reason the `unspecified` text of Suite A still does not mention rest over Sunday midnight (121). The recorded texts of version 1 hold the instructions alone, so a change to the layout of the rota could have gone unnoticed. Those of version 2 hold a whole message. Its case is written by hand, because a change to the generator should not look like one to the prompt. The prompts are about 10 percent longer than before. They have 2.5 to 2.6 characters per token in the two encodings of 215, so its estimate still holds.
+
 ## Covering a sick call
 
 **131.** The commands of Suite B are a sub-app, `shiftproof cover`. They need a `build`, a `score` and a `baselines` of their own, and new names next to the old ones would have been hard to tell apart. No command has more than three options, so the limit in 81 holds without a `noqa`. The sub-app is in `cover_cli.py`, and what all commands share is in `command_io.py`. Superseded by 153 for the number of options.
@@ -564,7 +567,7 @@ The decisions are grouped by subject. Their numbers follow the order in which th
 
 **152.** The rules in the text are word for word those of Suite A, and two readings follow that only Suite B needs. An employee can work twice in a day (143), and an adult's weekly rest comes on top of daily rest, which makes it 35 hours. A cover that leaves 24 to 35 hours gets a NEEDS_REVIEW and fails (134). I followed the text without these readings with a separate script. In 48 of 480 cases it refused wrongly or found only colleagues who fail. With them it agreed with the key on every colleague and break it tried in 1,200 cases. The script is not part of the repository. The `unspecified` text has both readings without the numbers.
 
-**154.** `export` and `cover export` each refuse a log of the other suite. Both prompts are called `v1`, so an answers file made from the wrong log would look right until every case in it failed.
+**154.** `export` and `cover export` each refuse a log of the other suite. Both prompts can have the same version, so an answers file made from the wrong log would look right until every case in it failed.
 
 ## Filling a week
 
