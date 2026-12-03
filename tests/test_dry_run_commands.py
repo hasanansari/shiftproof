@@ -23,14 +23,13 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def dry_run(sets: BuiltSets, *options: object) -> str:
-    arguments = (*sets.suite.group, "run", sets.first, *MODEL, "--dry-run", *options)
-    result = command(*arguments)
+    result = sets.run_command(*MODEL, "--dry-run", *options)
     assert (result.exit_code, result.stderr) == (0, "")
     return result.stdout
 
 
 def refusal(sets: BuiltSets, *options: object) -> str:
-    result = command(*sets.suite.group, "run", sets.first, *options)
+    result = sets.run_command(*options)
     assert (result.exit_code, result.stdout) == (2, "")
     (line,) = result.stderr.splitlines()
     return line
@@ -138,18 +137,9 @@ def test_the_guesses_can_be_set(sets: BuiltSets) -> None:
     assert "\na guess: 7 tokens in the feedback " in two
 
 
-def test_a_limit_on_tokens_is_shown_and_keeps_the_guess_below_it(
-    sets: BuiltSets,
-) -> None:
+def test_a_limit_on_tokens_keeps_the_guess_below_it(sets: BuiltSets) -> None:
     name = "one attempt for each case" if not sets.suite.group else "every case passes"
-    without, high, low = (
-        dry_run(sets, *options)
-        for options in ((), ("--max-tokens", 5000), ("--max-tokens", 500))
-    )
-    assert "token limit" not in without
-    line = "token limit for each answer: 5,000\n"
-    assert line in high
-    assert high.replace(line, "") == without
+    low = dry_run(sets, "--max-tokens", 500)
     assert "\na guess: 500 tokens in an answer " in low
     (outcome,) = [line for line in low.splitlines() if line.startswith(name)]
     calls, _, tokens_out = outcome.replace(",", "").split()[-3:]

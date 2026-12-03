@@ -131,13 +131,15 @@ def test_every_method_without_a_model_is_marked(
     ]
 
 
-def test_a_limit_on_tokens_is_in_the_name_of_the_row(
+def test_the_name_of_a_row_has_the_settings_before_the_cases(
     sets: BuiltSets, results: Path
 ) -> None:
-    add(sets, results, sets.answers("name", "++", changes={"max_tokens": 50_000}))
+    settings = {"settings": {"max_tokens": 50_000, "reasoning_effort": "low"}}
+    add(sets, results, sets.answers("name", "++", changes=settings))
     first, *_ = names(printed(results))
     asked = f"2 of {len(sets.right_answers())} cases"
-    assert first == f"maker/name, prompt v1, token limit 50,000, {asked}"
+    words = "max tokens 50,000, reasoning effort low"
+    assert first == f"maker/name, prompt v1, {words}, {asked}"
 
 
 @ONLY_SUITE_A

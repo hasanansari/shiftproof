@@ -23,6 +23,7 @@ from shiftproof.case_set import Fingerprint
 from shiftproof.model import FrozenModel
 from shiftproof.rules.registry import registered_rule_ids
 from shiftproof.scoring.completion import object_in
+from shiftproof.scoring.settings import Settings
 from shiftproof.wording import describe_invalid
 
 ShapeT = TypeVar("ShapeT", bound=FrozenModel)
@@ -100,8 +101,10 @@ class Meta(FrozenModel):
     rules: RulesMode
     epochs: PositiveInt
     cases: PositiveInt
-    # For each answer. A run without a limit of its own has none.
-    max_tokens: PositiveInt | None = None
+    settings: Settings = Settings()
+    # The most requests that could be open at once. A model never sees this number, so
+    # it is no setting.
+    max_connections: PositiveInt | None = None
     # The fingerprint of the case files. Files from before it existed have none.
     set: Fingerprint | None = None
 

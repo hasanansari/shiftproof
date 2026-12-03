@@ -149,7 +149,8 @@ def answers(directory: Path) -> Path:
         "rules": "given",
         "epochs": 1,
         "cases": 9,
-        "max_tokens": None,
+        "settings": {},
+        "max_connections": None,
         "set": set_fingerprint(directory / "cases"),
     }
     run = {

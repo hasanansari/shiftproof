@@ -23,6 +23,7 @@ from shiftproof.command_io import (
     require_same_set,
     require_token_counts,
     require_unused,
+    settings_for,
     verified_fingerprint,
     write,
     write_manifest,
@@ -37,6 +38,7 @@ from shiftproof.command_options import (
     Format,
     KeyFile,
     LogFile,
+    MaxConnections,
     MaxTokens,
     ModelName,
     NewAnswers,
@@ -44,10 +46,13 @@ from shiftproof.command_options import (
     NewFile,
     PriceIn,
     PriceOut,
+    ReasoningEffort,
     Rules,
     RunOptions,
     RunPriceIn,
     RunPriceOut,
+    SamplingSeed,
+    Temperature,
 )
 from shiftproof.compare_command import print_comparison, require_one_set
 from shiftproof.config.loader import load_jurisdiction
@@ -334,7 +339,7 @@ def _first_messages(cases_directory: Path, options: RunOptions) -> FirstMessages
 def _ask(cases_directory: Path, out: Path, options: RunOptions) -> None:
     with needing_inspect():
         from shiftproof.runner.export import export_log
-        from shiftproof.runner.run import add_scores, with_token_limit, write_answers
+        from shiftproof.runner.run import add_scores, with_settings, write_answers
         from shiftproof.runner.scorer import exact_match
         from shiftproof.runner.task import suite_a
 
@@ -342,7 +347,7 @@ def _ask(cases_directory: Path, out: Path, options: RunOptions) -> None:
         rotas = _read_rotas_to_ask(cases_directory)
         fingerprint = verified_fingerprint(cases_directory / "rotas")
         task = suite_a(rotas, options.rules, fingerprint, options.limit)
-        task = with_token_limit(task, options.max_tokens)
+        task = with_settings(task, options.settings, options.max_connections)
         log = write_answers(task, options.model, options.epochs, out, export_log)
         # Read only now, after the model has answered.
         key = _read_key_of(cases_directory, rotas)
@@ -366,6 +371,10 @@ def run_model(  # noqa: PLR0913
         int | None, typer.Option(min=1, help="Ask about the first rotas only.")
     ] = None,
     max_tokens: MaxTokens = None,
+    reasoning_effort: ReasoningEffort = None,
+    temperature: Temperature = None,
+    sampling_seed: SamplingSeed = None,
+    max_connections: MaxConnections = None,
     dry_run: DryRun = False,
     price_in: RunPriceIn = None,
     price_out: RunPriceOut = None,
@@ -375,7 +384,10 @@ def run_model(  # noqa: PLR0913
 
     Exits 0 however poor the score is, and 2 if there are no answers to score.
     """
-    options = RunOptions(model, epochs, rules, limit, max_tokens)
+    settings = settings_for(
+        epochs, max_tokens, reasoning_effort, temperature, sampling_seed
+    )
+    options = RunOptions(model, epochs, rules, limit, settings, max_connections)
     for_dry_run = DryRunOptions(price_in, price_out, assume_answer_tokens)
     if dry_run:
         messages = _first_messages(cases_directory, options)

@@ -56,11 +56,12 @@ def print_dry_run(
         rules=options.rules,
         epochs=options.epochs,
         cases=len(first.texts),
-        max_tokens=options.max_tokens,
+        settings=options.settings,
+        max_connections=options.max_connections,
         attempts=attempts,
     )
     planned = PlannedRun(first.suite, meta, first.texts)
-    guesses = _guesses_from(given, options.max_tokens)
+    guesses = _guesses_from(given, options.settings.max_tokens)
     typer.echo(render_forecast(forecast(planned, guesses, prices)), nl=False)
 
 

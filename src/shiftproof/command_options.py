@@ -8,6 +8,7 @@ import typer
 from shiftproof.command_io import OutputFormat
 from shiftproof.dry_run.forecast import Guesses
 from shiftproof.scoring.answers import RulesMode
+from shiftproof.scoring.settings import Effort, Settings
 
 KeyFile = Annotated[Path, typer.Argument(metavar="KEY")]
 AnswersFile = Annotated[Path, typer.Argument(metavar="ANSWERS")]
@@ -38,8 +39,24 @@ Rules = Annotated[
 MostAttempts = Annotated[
     int, typer.Option(min=1, help="The most answers to a case. 1 allows no repair.")
 ]
+FirstCases = Annotated[
+    int | None, typer.Option(min=1, help="Ask about the first cases only.")
+]
 MaxTokens = Annotated[
     int | None, typer.Option(min=1, help="End each answer after this many tokens.")
+]
+ReasoningEffort = Annotated[
+    Effort | None, typer.Option(help="How much to reason before an answer.")
+]
+Temperature = Annotated[
+    float | None,
+    typer.Option(min=0, max=2, help="Of the sampling. 0 is the least random."),
+]
+SamplingSeed = Annotated[
+    int | None, typer.Option(min=0, help="Seed of the sampling, for one epoch.")
+]
+MaxConnections = Annotated[
+    int | None, typer.Option(min=1, help="The most requests to have open at once.")
 ]
 
 AnswersDirectory = Annotated[
@@ -101,7 +118,8 @@ class RunOptions(NamedTuple):
     epochs: int
     rules: RulesMode
     limit: int | None
-    max_tokens: int | None
+    settings: Settings
+    max_connections: int | None
 
 
 class DryRunOptions(NamedTuple):

@@ -9,6 +9,7 @@ from inspect_ai.log import EvalLog, EvalSample, read_eval_log
 from inspect_ai.model import ModelUsage
 from pydantic import ValidationError
 
+from shiftproof.runner.generation import settings_in
 from shiftproof.runner.task import TASK_NAME
 from shiftproof.scoring.answers import (
     AnswersFile,
@@ -71,7 +72,12 @@ def samples_by_epoch(log: EvalLog) -> list[list[EvalSample]]:
 
 def meta_of(log: EvalLog, runs: Sequence[RunInFile], shape: type[MetaT]) -> MetaT:
     counts = {"epochs": len(runs), "cases": len(runs[0].cases)}
-    used = {"model": log.eval.model, "max_tokens": log.plan.config.max_tokens}
+    config = log.plan.config
+    used = {
+        "model": log.eval.model,
+        "settings": settings_in(config),
+        "max_connections": config.max_connections,
+    }
     try:
         # The task put the rest into the metadata when it was asked.
         return shape.model_validate(used | counts | log.metadata)

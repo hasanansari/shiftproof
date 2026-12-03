@@ -6,6 +6,7 @@ from typing import TypeVar
 from shiftproof.model import FrozenModel
 from shiftproof.scoring.answers import Meta, Tokens
 from shiftproof.scoring.repairs import Repairs
+from shiftproof.scoring.settings import Settings
 from shiftproof.scoring.summary import Rate
 from shiftproof.scoring.usage import Cost, PassingCase, Usage
 from shiftproof.wording import counted, on_one_line
@@ -38,11 +39,18 @@ def _attempts_lines(most: int | None) -> list[str]:
     return [f"up to {counted(most, 'attempt', 'attempts')} for each case"]
 
 
-def _token_limit_lines(most: int | None) -> list[str]:
-    return [] if most is None else [f"token limit for each answer: {most:,}"]
+def _settings_lines(settings: Settings, even_if_none: bool) -> list[str]:
+    words = settings.words()
+    if not words and not even_if_none:
+        return []
+    return [f"settings: {', '.join(words) or 'none set'}"]
 
 
-def origin_lines(meta: Meta | None) -> list[str]:
+def _connections_lines(most: int | None) -> list[str]:
+    return [] if most is None else [f"requests at once: at most {most}"]
+
+
+def origin_lines(meta: Meta | None, even_without_settings: bool = False) -> list[str]:
     if meta is None:
         return []
     epochs = counted(meta.epochs, "epoch", "epochs")
@@ -52,7 +60,8 @@ def origin_lines(meta: Meta | None) -> list[str]:
         f"prompt {on_one_line(meta.prompt_version)}, rules {meta.rules}, "
         f"{epochs} of {cases}",
         *_attempts_lines(meta.most_attempts()),
-        *_token_limit_lines(meta.max_tokens),
+        *_settings_lines(meta.settings, even_without_settings),
+        *_connections_lines(meta.max_connections),
     ]
 
 

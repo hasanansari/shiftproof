@@ -163,7 +163,8 @@ def test_answers_file_has_the_replies_and_where_they_come_from(
         "rules": "given",
         "epochs": 2,
         "cases": 11,
-        "max_tokens": None,
+        "settings": {},
+        "max_connections": None,
         "set": set_fingerprint(cases_directory / "rotas"),
     }
     unreadable = (VIOLATING[2].id, VIOLATING[3].id)

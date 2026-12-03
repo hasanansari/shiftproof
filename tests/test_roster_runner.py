@@ -170,7 +170,8 @@ def test_export_has_every_attempt_and_adds_up_their_tokens(tmp_path: Path) -> No
         "epochs": 2,
         "cases": 3,
         "attempts": 3,
-        "max_tokens": None,
+        "settings": {},
+        "max_connections": None,
         "set": SOME_SET,
     }
     one, three = 1000, 1000 + 2000 + 3000

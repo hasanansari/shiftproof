@@ -7,13 +7,15 @@ from pathlib import Path
 
 from inspect_ai import Task, eval, score, task_with
 from inspect_ai.log import EvalLog, write_eval_log
-from inspect_ai.model import GenerateConfig, Model, get_model
+from inspect_ai.model import Model, get_model
 from inspect_ai.scorer import Scorer
 from rich.text import Text
 
 from shiftproof.command_io import write
 from shiftproof.runner.export import render_answers
+from shiftproof.runner.generation import config_for
 from shiftproof.scoring.answers import AnswersFile, NoAnswersError
+from shiftproof.scoring.settings import Settings
 
 
 def _in_plain_text(error: Exception) -> str:
@@ -30,9 +32,9 @@ def _open(model: str | Model) -> Model:
         raise NoAnswersError(_in_plain_text(error)) from error
 
 
-def with_token_limit(task: Task, most: int | None) -> Task:
-    """Limits each answer, whichever attempt it is."""
-    return task_with(task, config=GenerateConfig(max_tokens=most))
+def with_settings(task: Task, settings: Settings, max_connections: int | None) -> Task:
+    """Every attempt at a case is asked with all of them."""
+    return task_with(task, config=config_for(settings, max_connections))
 
 
 def ask(task: Task, model: str | Model, epochs: int, log_directory: Path) -> EvalLog:

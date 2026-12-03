@@ -70,20 +70,6 @@ def test_a_result_of_suite_c_has_the_attempts_in_its_name(
     assert place == results / files_in(results)[0]
 
 
-def test_a_limit_on_tokens_keeps_two_results_apart(
-    sets: BuiltSets, tmp_path: Path
-) -> None:
-    results, marks = tmp_path / "results", sets.everywhere("+")
-    limited = sets.answers("limited", marks, changes={"max_tokens": 50_000})
-    one_file_was_added(add(sets, limited, results))
-    other = {"model": "maker/limited", "max_tokens": 9000}
-    place = one_file_was_added(
-        add(sets, sets.answers("other", marks, changes=other), results)
-    )
-    assert place.name == "maker-limited__rules-given__max-tokens-9000__v1.answers.json"
-    assert len(files_in(results)) == 3
-
-
 def test_both_files_are_copied_byte_for_byte(sets: BuiltSets, tmp_path: Path) -> None:
     answers = sets.answers("name", sets.everywhere("+"))
     # Another layout than our own, which must survive.

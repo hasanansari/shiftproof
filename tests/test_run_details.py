@@ -97,7 +97,8 @@ def test_json_has_the_same_details(files: Files) -> None:
     report = ScoreReport.model_validate_json(result.stdout)
     assert report.meta is not None
     assert report.meta.model_dump(mode="json") == META | {
-        "max_tokens": None,
+        "settings": {},
+        "max_connections": None,
         "set": None,
     }
     assert report.usage is not None

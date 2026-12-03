@@ -126,6 +126,12 @@ class BuiltSets(NamedTuple):
     def command(self, name: str, directory: Path, *arguments: object) -> Result:
         return command(*self.suite.group, name, directory / "key.json", *arguments)
 
+    def run_command(self, *options: object) -> Result:
+        return command(*self.suite.group, "run", self.first, *options)
+
+    def export(self, log: Path, out: Path) -> Result:
+        return command(*self.suite.group, "export", log, "--out", out)
+
 
 def build_sets(suite: Suite, directory: Path) -> BuiltSets:
     sets = BuiltSets(suite, directory / "seed-1", directory / "seed-2")

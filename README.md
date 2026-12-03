@@ -111,7 +111,11 @@ For a real model, `--model` takes the name that [Inspect's provider page](https:
 
 A local Ollama server needs a window that fits the text. Mine starts with 4,096 tokens and cut a prompt of 5,911 down to 2,050 without an error, so I start it with `OLLAMA_CONTEXT_LENGTH=16384 ollama serve`.
 
-A model that reasons can go on for a very long time, and Ollama does not stop it. `--max-tokens 50000` ends each answer after 50,000 tokens, also in `cover run` and `roster run`. An answer that is cut before its JSON is complete counts as `no answer`, and the report names the limit.
+A model that reasons can go on for a very long time, and Ollama does not stop it. `--max-tokens 50000` ends each answer after 50,000 tokens, also in `cover run` and `roster run`. An answer that is cut before its JSON is complete counts as `no answer`.
+
+`--reasoning-effort low`, `--temperature` and `--sampling-seed` also go to the model. The report, the name of a stored result and its row in the table say which of these four were set. A provider can ignore a setting, and nothing in the files would show it.
+
+Inspect starts with up to 20 requests at once. If your server answers one at a time, add `--max-connections 1`, so that the time of a case in the log does not include waiting for others.
 
 `mock-run` then holds Inspect's log and an `answers.json` that `shiftproof score` reads. With `--price-in` and `--price-out`, `score` adds what a passing case cost at your prices.
 

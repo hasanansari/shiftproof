@@ -19,6 +19,7 @@ from shiftproof.case_set import (
 )
 from shiftproof.report_lines import render_as_json
 from shiftproof.scoring.answers import Meta, NoAnswersError, Tokens
+from shiftproof.scoring.settings import Effort, Settings
 from shiftproof.scoring.usage import Prices
 from shiftproof.wording import describe_invalid
 
@@ -119,6 +120,27 @@ def prices_from(price_in: float | None, price_out: float | None) -> Prices | Non
     if price_in is None or price_out is None:
         refuse("--price-in and --price-out go together")
     return Prices(input=price_in, output=price_out)
+
+
+def settings_for(
+    epochs: int,
+    max_tokens: int | None,
+    reasoning_effort: Effort | None,
+    temperature: float | None,
+    sampling_seed: int | None,
+) -> Settings:
+    if sampling_seed is not None and epochs > 1:
+        refuse("--sampling-seed needs --epochs 1, every epoch would get the same seed")
+    try:
+        return Settings(
+            max_tokens=max_tokens,
+            reasoning_effort=reasoning_effort,
+            temperature=temperature,
+            sampling_seed=sampling_seed,
+        )
+    except ValidationError as error:
+        # The command line takes nan for a number between 0 and 2.
+        refuse(describe_invalid(error))
 
 
 def require_token_counts(
